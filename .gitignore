@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vercel/
+.superpowers/
+.impeccable/mocks/
+.impeccable/review/
+coverage/
+.DS_Store
