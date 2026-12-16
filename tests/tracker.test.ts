@@ -427,4 +427,90 @@ describe('tracker state machine & underground dead-reckoning', () => {
       3,
     );
   });
+
+  it('clears line/t/dir/lastT when locate() returns state === "off" and prevents phantom dead-reckoning', () => {
+    const versova = idx.stationMap.get('m1_versova')!;
+    const mid = midpoint('m1_versova', 'm1_dnnagar');
+
+    let st = { ...createTrackerState(), gpsActive: true };
+    st = onGpsFix(st, idx, { lat: versova.lat, lng: versova.lng, acc: 15, time: 0 });
+    st = onGpsFix(st, idx, { lat: mid.lat, lng: mid.lng, acc: 15, time: 10_000 });
+    expect(st.line).toBe('L1');
+    expect(st.dir).toBe(1);
+    expect(st.t).not.toBeNull();
+    expect(st.lastT).not.toBeNull();
+
+    // User exits station and goes off-network (Arabian Sea well outside >600m corridor)
+    const offSt = onGpsFix(st, idx, { lat: 19.07, lng: 72.7, acc: 20, time: 20_000 });
+    expect(offSt.state?.state).toBe('off');
+    expect(offSt.state?.line).toBeNull();
+    expect(offSt.line).toBeNull();
+    expect(offSt.t).toBeNull();
+    expect(offSt.dir).toBe(0);
+    expect(offSt.lastT).toBeNull();
+    expect(offSt.estCoord).toBeNull();
+
+    // Advancing >=20s without a new fix must NOT resurrect estimating along old line
+    const afterDropout = tickDeadReckoning(offSt, idx, 50_000);
+    expect(afterDropout.estimating).toBe(false);
+    expect(afterDropout.state?.state).toBe('off');
+    expect(afterDropout.line).toBeNull();
+    expect(afterDropout.estCoord).toBeNull();
+
+    // Defensive guard in tickDeadReckoning even if stale line/dir existed alongside state === 'off'
+    const syntheticOff = {
+      ...st,
+      lastFixTime: 20_000,
+      state: offSt.state,
+    };
+    const afterSyntheticTick = tickDeadReckoning(syntheticOff, idx, 50_000);
+    expect(afterSyntheticTick.estimating).toBe(false);
+    expect(afterSyntheticTick.state?.state).toBe('off');
+    expect(afterSyntheticTick.estCoord).toBeNull();
+  });
+
+  it('switchLine() preserves estCoord, state.est, and snapped nearby when switching from GPS-dropout dead-reckoning', () => {
+    const andheri = idx.stationMap.get('m1_andheri')!;
+    const mid = midpoint('m1_andheri', 'm1_westernexpresshighway');
+    const gundavali = idx.stationMap.get('m7_gundavali')!;
+
+    let st = { ...createTrackerState(), gpsActive: true };
+    st = onGpsFix(st, idx, { lat: andheri.lat, lng: andheri.lng, acc: 15, time: 0 });
+    st = onGpsFix(st, idx, { lat: mid.lat, lng: mid.lng, acc: 15, time: 10_000 });
+    expect(st.line).toBe('L1');
+    expect(st.dir).toBe(1);
+    const staleFix = st.fix!;
+
+    // Drift along L1 via GPS-dropout dead-reckoning toward Western Express Highway / Gundavali
+    const drifted = tickDeadReckoning(st, idx, 80_000);
+    expect(drifted.mode).toBe('gps');
+    expect(drifted.estimating).toBe(true);
+    expect(drifted.estCoord).not.toBeNull();
+    expect(hav(drifted.estCoord!.lat, drifted.estCoord!.lng, staleFix.lat, staleFix.lng)).toBeGreaterThan(300);
+
+    // Switch to different-family line L7 while estimating from GPS dropout
+    const switched = switchLine(drifted, idx, 'L7', 80_000);
+    expect(switched.mode).toBe('gps');
+    expect(switched.line).toBe('L7');
+    expect(switched.lockedLine).toBe('L7');
+    expect(switched.dir).toBe(0);
+    expect(switched.estimating).toBe(false);
+    expect(switched.estCoord).not.toBeNull();
+    expect(switched.state?.est).toBe(true);
+
+    // Snapped estCoord should stay near drifted coordinate / Gundavali, not jump back to staleFix
+    const expectedSnapped = getInterpolatedCoord(idx, 'L7', switched.t!);
+    expect(switched.estCoord).toEqual(expectedSnapped);
+    expect(hav(switched.estCoord!.lat, switched.estCoord!.lng, gundavali.lat, gundavali.lng)).toBeLessThan(
+      hav(staleFix.lat, staleFix.lng, gundavali.lat, gundavali.lng),
+    );
+
+    // nearby distances must be computed from snapped estCoord, not pre-snap refCoord
+    const topNearby = switched.state!.nearby[0];
+    const topSt = idx.stationMap.get(topNearby.stationId)!;
+    expect(topNearby.distM).toBeCloseTo(
+      hav(switched.estCoord!.lat, switched.estCoord!.lng, topSt.lat, topSt.lng),
+      3,
+    );
+  });
 });

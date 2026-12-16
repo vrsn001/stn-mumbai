@@ -266,16 +266,19 @@ function processAcceptedFix(
     );
 
   const speedMps = computeSpeedMps(st.fix, st.speedMps, fix, ignorePrevFix);
-  const rMeters = lineMetersFromLocate(idx, r);
-  const { dir, lastT } = inferDirection(idx, st.line, st.lastT, st.dir, r.line, rMeters);
+  const isOff = r.state === 'off';
+  const rMeters = isOff ? null : lineMetersFromLocate(idx, r);
+  const { dir, lastT } = isOff
+    ? { dir: 0 as TravelDir, lastT: null }
+    : inferDirection(idx, st.line, st.lastT, st.dir, r.line, rMeters);
 
   return {
     ...st,
     mode: src,
     estimating: false,
-    line: r.line ?? st.line,
+    line: isOff ? null : (r.line ?? st.line),
     lockedLine,
-    t: rMeters ?? st.t,
+    t: isOff ? null : (rMeters ?? st.t),
     dir,
     lastT,
     lastFixTime: fix.time,
@@ -523,9 +526,11 @@ export function tickDeadReckoning(
   nowMs: number,
   opts?: LocateOptions,
 ): TrackerState {
-  const activeEst = Boolean(st.estimating && st.line && st.dir !== 0);
+  const notOff = st.state?.state !== 'off';
+  const activeEst = Boolean(notOff && st.estimating && st.line && st.dir !== 0);
   const gpsDropoutEst = Boolean(
-    !st.estPaused &&
+    notOff &&
+      !st.estPaused &&
       st.gpsActive &&
       st.mode === 'gps' &&
       st.line &&
@@ -580,6 +585,7 @@ export function switchLine(
   if (!line || line.stations.length === 0) return st;
 
   const refCoord = getReferenceCoord(st, idx);
+  const refFromEstCoord = Boolean(st.estCoord);
   const sameLine = st.line === lineId;
   const sameFamily =
     st.line !== null &&
@@ -588,8 +594,14 @@ export function switchLine(
 
   const nextDir: TravelDir = sameLine || sameFamily ? st.dir : 0;
   const nextEstimating = nextDir === 0 ? false : st.estimating;
+  const useEstCoord =
+    st.mode === 'manual' || nextEstimating || st.fix === null || refFromEstCoord;
+  const resultEst =
+    nextEstimating ||
+    (refFromEstCoord && (st.mode !== 'manual' || st.estimating || Boolean(st.state?.est)));
 
   let tMeters = 0;
+  let snappedCoord: { lat: number; lng: number } | null = null;
   let result: LocateResult;
 
   if (!refCoord) {
@@ -597,7 +609,8 @@ export function switchLine(
     const firstSt = idx.stationMap.get(firstId);
     if (!firstSt) return st;
     const coord = { lat: firstSt.lat, lng: firstSt.lng };
-    result = buildLineLocateResult(idx, line, 0, coord, nextEstimating, opts, EST_STATION_SNAP_M, firstId);
+    snappedCoord = coord;
+    result = buildLineLocateResult(idx, line, 0, coord, resultEst, opts, EST_STATION_SNAP_M, firstId);
   } else {
     const [px, py] = xy(refCoord.lat, refCoord.lng);
     let bestStIdx = 0;
@@ -613,11 +626,10 @@ export function switchLine(
     }
 
     const atR =
-      st.mode === 'manual' || nextEstimating
+      st.mode === 'manual' || resultEst
         ? EST_STATION_SNAP_M
         : Math.max(220, Math.min(st.fix?.acc ?? 0, 320));
 
-    const nearby = nearestStations(idx, refCoord.lat, refCoord.lng, 6, opts);
     const ambiguousLine = computeAmbiguousLine(
       idx,
       line,
@@ -627,17 +639,16 @@ export function switchLine(
       opts,
     );
 
+    let match:
+      | { state: 'at'; stationId: string; distM: number }
+      | { state: 'between'; fromId: string; toId: string; t: number; distM: number };
+
     if (bestStDist <= atR || line.stations.length < 2) {
       tMeters = line.cumDist[bestStIdx];
-      result = {
+      match = {
         state: 'at',
-        line: lineId,
         stationId: line.stations[bestStIdx],
-        t: 0,
         distM: bestStDist,
-        nearby,
-        ambiguousLine,
-        est: nextEstimating,
       };
     } else {
       let bestSegIdx = 0;
@@ -662,22 +673,42 @@ export function switchLine(
       tMeters =
         line.cumDist[bestSegIdx] +
         bestU * (line.cumDist[bestSegIdx + 1] - line.cumDist[bestSegIdx]);
-      result = {
+      match = {
         state: 'between',
-        line: lineId,
         fromId: line.stations[bestSegIdx],
         toId: line.stations[bestSegIdx + 1],
         t: bestU,
         distM: bestSegDist,
-        nearby,
-        ambiguousLine,
-        est: nextEstimating,
       };
     }
-  }
 
-  const snappedCoord = getInterpolatedCoord(idx, lineId, tMeters);
-  const useEstCoord = st.mode === 'manual' || nextEstimating || st.fix === null;
+    snappedCoord = getInterpolatedCoord(idx, lineId, tMeters);
+    const nearbyCoord = useEstCoord && snappedCoord ? snappedCoord : refCoord;
+    const nearby = nearestStations(idx, nearbyCoord.lat, nearbyCoord.lng, 6, opts);
+    result =
+      match.state === 'at'
+        ? {
+            state: 'at',
+            line: lineId,
+            stationId: match.stationId,
+            t: 0,
+            distM: match.distM,
+            nearby,
+            ambiguousLine,
+            est: resultEst,
+          }
+        : {
+            state: 'between',
+            line: lineId,
+            fromId: match.fromId,
+            toId: match.toId,
+            t: match.t,
+            distM: match.distM,
+            nearby,
+            ambiguousLine,
+            est: resultEst,
+          };
+  }
 
   return {
     ...st,
