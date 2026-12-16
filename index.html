@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STN. Mumbai</title>
+<meta name="claude:search" content="A brutalist web app that tracks which Mumbai metro or local train station you are at, which is next, and which stations are nearby. It covers every operating metro line, Navi Mumbai metro, monorail and the Western, Central, Harbour, Trans-Harbour and Uran suburban lines, with an offline route planner, a schematic network map and a stop alarm. Black-and-white type with line colours, like a station signal board or transit tracker.">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1efe8,#0b0b0b);--ink:light-dark(#0b0b0b,#f1efe8);--mut:light-dark(#5b5a55,#a3a199);--hi:#ffd400;--b:3px solid var(--ink);--lc:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Mono",ui-monospace,Menlo,monospace;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+h1,h2,.big{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:.95;margin:0;text-transform:uppercase;letter-spacing:.01em}
+button,input{font:inherit;color:inherit}
+button{background:var(--bg);border:var(--b);padding:10px 14px;min-height:46px;font-weight:700;text-transform:uppercase;cursor:pointer}
+button:active{transform:translate(2px,2px)}
+button.inv{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--hi);outline-offset:2px}
+input{background:var(--bg);border:var(--b);padding:10px 12px;font-size:16px;min-height:46px;width:100%}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px}
+.chip{display:inline-block;font-weight:700;font-size:12px;padding:2px 6px;border:2px solid var(--ink);margin-right:4px;line-height:1.3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:stretch;border-bottom:var(--b);position:sticky;top:0;background:var(--bg);z-index:20}
+.top .brand{font-family:Anton,sans-serif;font-size:28px;padding:8px 14px;border-right:var(--b);background:var(--ink);color:var(--bg);line-height:1.1}
+.top .gps{flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:700;font-size:13px;text-transform:uppercase}
+.dot{width:14px;height:14px;background:var(--mut);flex:none}
+.dot.on{background:#00c853;animation:bl 1s steps(2) infinite}.dot.est{background:#ff9100}.dot.err{background:#ec1c24}
+@keyframes bl{50%{opacity:.25}}
+</style>
+<header class="top">
+  <div class="brand">STN.</div>
+  <div class="gps"><span class="dot" id="gdot"></span><span id="gtxt">GPS off</span></div>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.status{background:var(--lc);color:var(--lcText,var(--bg));font-weight:700;text-transform:uppercase;padding:8px 14px;font-size:13px;letter-spacing:.04em;display:flex;justify-content:space-between;gap:10px}
+.hero{border-bottom:var(--b);padding:18px 14px 16px;border-left:18px solid var(--lc)}
+.hero .big{font-size:clamp(52px,15vw,120px);word-break:break-word}
+.hero .lines{margin-top:10px}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:var(--b)}
+.cells>div{padding:10px 12px;border-right:var(--b)}.cells>div:last-child{border-right:0}
+.lab{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase}
+.val{font-family:Anton,sans-serif;font-size:clamp(22px,6vw,40px);line-height:1.05;text-transform:uppercase;word-break:break-word}
+.strip{display:flex;overflow-x:auto;border-bottom:var(--b);scroll-snap-type:x proximity;padding:14px 0 10px}
+.strip .s{flex:none;width:76px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;position:relative;scroll-snap-align:center;padding:0 3px}
+.strip .s::before{content:"";position:absolute;top:8px;left:0;right:0;height:6px;background:var(--lc)}
+.strip .s:first-child::before{left:50%}.strip .s:last-child::before{right:50%}
+.strip .s i{display:block;width:22px;height:22px;margin:0 auto 6px;background:var(--bg);border:3px solid var(--ink);position:relative}
+.strip .s.me i{background:var(--ink);outline:4px solid var(--hi)}
+.strip .s.dest i{background:var(--hi)}
+.strip .s.me{font-size:12px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:var(--b)}
+.acts button{border:0;border-right:var(--b);min-height:58px}.acts button:last-child{border-right:0}
+.alarm{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:var(--b);flex-wrap:wrap}
+.alarm .t{flex:1 1 200px}
+.alarm .big{font-size:30px}
+.sec{padding:14px 14px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sec h2{font-size:28px}
+.rows{border-top:var(--b)}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:var(--b);cursor:pointer;background:var(--bg)}
+.row:hover{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.row .n{flex:1;font-weight:700;text-transform:uppercase}
+.row .d{font-weight:700;text-align:right;white-space:nowrap}
+.row .bar{width:10px;align-self:stretch;flex:none}
+.note{font-size:13px;color:var(--mut);padding:10px 14px}
+</style>
+<main>
+<section class="view on" id="v-here">
+  <div class="status" id="hStatus"><span id="hState">No position yet</span><span id="hAcc"></span></div>
+  <div class="hero">
+    <div class="lab" id="hPre">You are at</div>
+    <div class="big" id="hName">Start tracking</div>
+    <div class="lines" id="hLines"></div>
+  </div>
+  <div class="cells">
+    <div><div class="lab">Next</div><div class="val" id="cNext">—</div></div>
+    <div><div class="lab" id="cDistL">Distance</div><div class="val" id="cDist">—</div></div>
+    <div><div class="lab">Speed</div><div class="val" id="cSpd">—</div></div>
+  </div>
+  <div class="strip" id="hStrip"></div>
+  <div class="acts">
+    <button class="inv" id="bTrack">Start GPS</button>
+    <button id="bWake">Screen on</button>
+    <button id="bDemo">Demo ride</button>
+  </div>
+  <div class="alarm">
+    <div class="t"><div class="lab">Stop alarm</div><div class="big" id="aName">Off</div><div class="lab" id="aInfo">Pick a station: it buzzes one stop before.</div></div>
+    <button id="aClear" hidden>Clear</button>
+  </div>
+  <div class="sec"><h2>Nearby</h2><span class="lab" id="nbFrom"></span></div>
+  <div class="rows" id="nearby"><div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div></div>
+</section>
+
+<style>
+.form{display:grid;gap:10px;padding:14px;border-bottom:var(--b)}
+.form .r{display:flex;gap:8px}.form .r input{flex:1}
+.res{padding:0 0 10px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:var(--b)}
+.sum>div{padding:10px 12px;border-right:var(--b)}.sum>div:last-child{border-right:0}
+.leg{display:flex;border-bottom:var(--b)}
+.leg .c{width:18px;flex:none}
+.leg .b{padding:12px 14px;flex:1}
+.leg .b .big{font-size:26px}
+.leg.walk .c{background:repeating-linear-gradient(0deg,var(--ink) 0 6px,transparent 6px 12px);width:6px;margin:0 6px}
+</style>
+<section class="view" id="v-route">
+  <form class="form" id="rForm" autocomplete="off">
+    <h1 style="font-size:44px">Route</h1>
+    <div class="r"><input id="rFrom" list="stList" placeholder="From station" aria-label="From"><button type="button" id="rMe">Me</button></div>
+    <div class="r"><input id="rTo" list="stList" placeholder="To station" aria-label="To"><button type="button" id="rSwap" aria-label="Swap">⇅</button></div>
+    <button class="inv" type="submit">Find route</button>
+  </form>
+  <datalist id="stList"></datalist>
+  <div class="res" id="rRes"><div class="note">Works fully offline. Times are estimates from distance; fast locals skip stations and will be quicker. Monorail is left out of routing until its service status is confirmed.</div></div>
+</section>
+
+<style>
+#v-map{position:relative}
+#mapBox{height:calc(100dvh - 58px - 72px);border-bottom:var(--b);touch-action:none;overflow:hidden;background:var(--bg);position:relative}
+#svg{width:100%;height:100%;display:block;cursor:grab}
+#svg text{font-family:"IBM Plex Mono",monospace;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);text-transform:uppercase;pointer-events:none}
+#svg .st{fill:var(--bg);stroke:var(--ink);cursor:pointer}
+#svg .me{fill:var(--hi);stroke:var(--ink);animation:bl 1s steps(2) infinite}
+.mctl{position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:5}
+.mctl button{width:50px;padding:0;font-size:22px}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px;max-width:70%;z-index:5}
+</style>
+<section class="view" id="v-map">
+  <div id="mapBox">
+    <svg id="svg" aria-label="Network map"><g id="mg"></g></svg>
+    <div class="legend" id="legend"></div>
+    <div class="mctl"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zMe" aria-label="Centre on me">◎</button></div>
+  </div>
+</section>
+
+<style>
+.ln{border-bottom:var(--b)}
+.ln>button{width:100%;display:flex;align-items:center;gap:12px;border:0;text-align:left;padding:0;min-height:64px;text-transform:none}
+.ln .sw{align-self:stretch;width:64px;display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:22px;flex:none}
+.ln .nm{flex:1;padding:10px 0}.ln .nm b{display:block;text-transform:uppercase}
+.ln .nm span{font-size:12px;color:var(--mut)}
+.ln .ct{padding:0 14px;font-weight:700}
+.ln .list{display:none;border-top:var(--b)}.ln.open .list{display:block}
+.ln .list .row{padding-left:24px}
+</style>
+<section class="view" id="v-lines">
+  <div class="sec"><h2>All lines</h2><span class="lab" id="lnCount"></span></div>
+  <div id="lineList" class="rows"></div>
+  <div class="note" id="dataNote"></div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:var(--b);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:64px;font-weight:700;text-transform:uppercase;color:var(--ink);text-decoration:none;border-right:var(--b);font-size:14px}
+.tabs a:last-child{border-right:0}.tabs a.on{background:var(--ink);color:var(--bg)}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .p{background:var(--bg);border:var(--b);border-bottom:0;width:100%;max-width:900px;max-height:85dvh;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+.sheet .hd{padding:16px 14px;border-left:18px solid var(--lc);border-bottom:var(--b)}
+.sheet .hd .big{font-size:clamp(40px,11vw,72px)}
+.sheet .g{display:grid;grid-template-columns:1fr 1fr}
+.sheet .g button{border:0;border-right:var(--b);border-bottom:var(--b);min-height:58px}
+.sheet .g button:nth-child(2n){border-right:0}
+.boom{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;justify-content:center;align-items:stretch;background:var(--hi);color:#0b0b0b;padding:24px;text-align:left}
+.boom.on{display:flex;animation:fl .5s steps(2) infinite}
+@keyframes fl{50%{background:#0b0b0b;color:var(--hi)}}
+.boom .big{font-size:clamp(64px,20vw,160px)}
+.boom button{margin-top:24px;background:#0b0b0b;color:#fff;border-color:#fff;min-height:72px;font-size:22px}
+.toast{position:fixed;left:14px;right:14px;bottom:86px;z-index:50;background:var(--ink);color:var(--bg);padding:12px 14px;font-weight:700;display:none;max-width:870px;margin:0 auto}
+.toast.on{display:block}
+</style>
+<nav class="tabs" id="tabs"><a href="#here">Here</a><a href="#route">Route</a><a href="#map">Map</a><a href="#lines">Lines</a></nav>
+<div class="sheet" id="sheet"><div class="p">
+  <div class="hd" id="shHd"><div class="lab" id="shSub"></div><div class="big" id="shName"></div><div id="shLines" style="margin-top:8px"></div></div>
+  <div class="g">
+    <button id="shHere">I'm here</button><button id="shAlarm">Alarm here</button>
+    <button id="shFrom">Route from</button><button id="shTo">Route to</button>
+    <button id="shRep">Copy fix report</button><button id="shClose" class="inv">Close</button>
+  </div>
+</div></div>
+<div class="boom" id="boom"><div class="lab" style="color:inherit">Get ready · next stop</div><div class="big" id="boomName"></div><button id="boomOff">I'm getting off · stop alarm</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const D={"S":{"r_churchgate":["Churchgate",18.9353,72.827,0],"r_marinelines":["Marine Lines",18.9457,72.8237,0],"r_charniroad":["Charni Road",18.9518,72.8187,0],"r_grantroad":["Grant Road",18.9627,72.8159,0],"r_mumbaicentral":["Mumbai Central",18.97067,72.81938,1],"r_mahalaxmi":["Mahalaxmi",18.9821,72.82391,1],"r_lowerparel":["Lower Parel",18.99492,72.82962,1],"r_prabhadevi":["Prabhadevi",19.00694,72.83543,1],"r_dadar":["Dadar",19.01718,72.84297,1],"r_matungaroad":["Matunga Road",19.02861,72.84714,1],"r_mahim":["Mahim",19.04055,72.84688,1],"r_bandra":["Bandra",19.05445,72.84045,1],"r_kharroad":["Khar Road",19.06917,72.84008,1],"r_santacruz":["Santacruz",19.08202,72.84134,1],"r_vileparle":["Vile Parle",19.09927,72.84363,1],"r_andheri":["Andheri",19.11743,72.84685,1],"r_jogeshwari":["Jogeshwari",19.13655,72.84907,1],"r_rammandir":["Ram Mandir",19.1513,72.8497,0],"r_goregaon":["Goregaon",19.16445,72.84939,1],"r_malad":["Malad",19.18709,72.84917,1],"r_kandivali":["Kandivali",19.20455,72.8521,1],"r_borivali":["Borivali",19.22874,72.85641,1],"r_dahisar":["Dahisar",19.25017,72.85959,1],"r_miraroad":["Mira Road",19.2803,72.85607,1],"r_bhayandar":["Bhayandar",19.31177,72.85304,1],"r_naigaon":["Naigaon",19.35087,72.84595,1],"r_vasairoad":["Vasai Road",19.38245,72.83222,1],"r_nallasopara":["Nallasopara",19.41824,72.81946,1],"r_virar":["Virar",19.45441,72.81174,1],"r_vaitarna":["Vaitarna",19.51767,72.84958,1],"r_saphale":["Saphale",19.57659,72.82183,1],"r_kelveroad":["Kelve Road",19.6246,72.79082,1],"r_palghar":["Palghar",19.69804,72.77248,1],"r_umroli":["Umroli",19.75445,72.76034,1],"r_boisar":["Boisar",19.79853,72.7619,1],"r_vangaon":["Vangaon",19.88284,72.76319,1],"r_dahanuroad":["Dahanu Road",19.99122,72.74337,1],"r_csmt":["CSMT",18.94448,72.8369,1],"r_masjid":["Masjid",18.95238,72.83856,1],"r_sandhurstroad":["Sandhurst Road",18.96231,72.83973,1],"r_byculla":["Byculla",18.97695,72.83321,1],"r_chinchpokli":["Chinchpokli",18.98679,72.83266,1],"r_curreyroad":["Currey Road",18.9937,72.83266,1],"r_parel":["Parel",19.00905,72.8375,1],"r_matunga":["Matunga",19.02735,72.84984,1],"r_sion":["Sion",19.04772,72.86426,1],"r_kurla":["Kurla",19.06522,72.87937,1],"r_vidyavihar":["Vidyavihar",19.07926,72.89718,1],"r_ghatkopar":["Ghatkopar",19.08598,72.90859,1],"r_vikhroli":["Vikhroli",19.11196,72.92831,1],"r_kanjurmarg":["Kanjurmarg",19.12818,72.92804,1],"r_bhandup":["Bhandup",19.14201,72.93724,1],"r_nahur":["Nahur",19.15465,72.94668,1],"r_mulund":["Mulund",19.17235,72.95693,1],"r_thane":["Thane",19.18576,72.97542,1],"r_kalwa":["Kalwa",19.19605,72.99765,1],"r_mumbra":["Mumbra",19.19022,73.02326,1],"r_diva":["Diva",19.18839,73.0419,1],"r_kopar":["Kopar",19.21135,73.07784,1],"r_dombivli":["Dombivli",19.21822,73.0869,1],"r_thakurli":["Thakurli",19.22577,73.09768,1],"r_kalyan":["Kalyan",19.23472,73.12974,1],"r_vithalwadi":["Vithalwadi",19.22923,73.14905,1],"r_ulhasnagar":["Ulhasnagar",19.21822,73.16347,1],"r_ambernath":["Ambernath",19.21038,73.18476,1],"r_badlapur":["Badlapur",19.16639,73.23905,1],"r_vangani":["Vangani",19.0943,73.30097,1],"r_shelu":["Shelu",19.06299,73.31739,1],"r_neral":["Neral",19.02711,73.31896,1],"r_bhivpuriroad":["Bhivpuri Road",18.97065,73.33132,1],"r_karjat":["Karjat",18.91116,73.32069,1],"r_shahad":["Shahad",19.2447,73.15861,1],"r_ambivli":["Ambivli",19.26759,73.17171,1],"r_titwala":["Titwala",19.2965,73.20271,1],"r_khadavli":["Khadavli",19.35622,73.21871,1],"r_vasind":["Vasind",19.40642,73.26769,1],"r_asangaon":["Asangaon",19.43928,73.30786,1],"r_atgaon":["Atgaon",19.50318,73.32769,1],"r_thansit":["Thansit",19.54998,73.35181,1],"r_khardi":["Khardi",19.57995,73.39344,1],"r_umbermali":["Umbermali",19.62803,73.42265,1],"r_kasara":["Kasara",19.64716,73.472,1],"r_dockyardroad":["Dockyard Road",18.9662,72.8442,0],"r_reayroad":["Reay Road",18.9772,72.8443,0],"r_cottongreen":["Cotton Green",18.9866,72.8435,0],"r_sewri":["Sewri",18.9985,72.855,0],"r_wadalaroad":["Wadala Road",19.0166,72.859,0],"r_gtbnagar":["GTB Nagar",19.0372,72.8648,0],"r_chunabhatti":["Chunabhatti",19.0517,72.8693,0],"r_tilaknagar":["Tilak Nagar",19.0666,72.8903,0],"r_chembur":["Chembur",19.0623,72.9007,0],"r_govandi":["Govandi",19.0553,72.9152,0],"r_mankhurd":["Mankhurd",19.048,72.932,0],"r_vashi":["Vashi",19.0633,72.9989,0],"r_sanpada":["Sanpada",19.0617,73.011,0],"r_juinagar":["Juinagar",19.0543,73.0181,0],"r_nerul":["Nerul",19.033,73.018,0],"r_seawoods":["Seawoods–Darave",19.0213,73.0189,0],"r_belapur":["Belapur CBD",19.019,73.039,0],"r_kharghar":["Kharghar",19.0262,73.0592,0],"r_manasarovar":["Manasarovar",19.017,73.0805,0],"r_khandeshwar":["Khandeshwar",19.0073,73.095,0],"r_panvel":["Panvel",18.99092,73.12176,1],"r_kingscircle":["King's Circle",19.0318,72.857,0],"r_dighagaon":["Digha Gaon",19.166,72.9965,0],"r_airoli":["Airoli",19.1578,72.9992,0],"r_rabale":["Rabale",19.1382,73.0034,0],"r_ghansoli":["Ghansoli",19.1173,73.0069,0],"r_koparkhairane":["Kopar Khairane",19.1033,73.011,0],"r_turbhe":["Turbhe",19.0762,73.0172,0],"r_bamandongri":["Bamandongri",18.9975,73.0145,0],"r_kharkopar":["Kharkopar",18.9887,73.0187,0],"r_gavhan":["Gavhan",18.964,73.0058,0],"r_ranjanpada":["Ranjanpada",18.9478,72.9932,0],"r_nhavasheva":["Nhava Sheva",18.9295,72.9817,0],"r_dronagiri":["Dronagiri",18.9077,72.9561,0],"r_uran":["Uran",18.8897,72.9433,0],"m1_versova":["Versova",19.1311,72.8217,0],"m1_dnnagar":["D.N. Nagar",19.1243,72.8318,0],"m1_azadnagar":["Azad Nagar",19.1189,72.8395,0],"m1_andheri":["Andheri",19.1206,72.8483,0],"m1_westernexpresshighway":["Western Express Highway",19.1158,72.8556,0],"m1_chakalajbnagar":["Chakala (J.B. Nagar)",19.1112,72.8616,0],"m1_airportroad":["Airport Road",19.11,72.8688,0],"m1_marolnaka":["Marol Naka",19.1083,72.8786,0],"m1_sakinaka":["Saki Naka",19.1034,72.888,0],"m1_asalpha":["Asalpha",19.095,72.895,0],"m1_jagrutinagar":["Jagruti Nagar",19.0905,72.9006,0],"m1_ghatkopar":["Ghatkopar",19.0864,72.9081,0],"m2a_dahisareast":["Dahisar East",19.2557,72.8652,0],"m2a_anandnagar":["Anand Nagar",19.2522,72.8572,0],"m2a_kandarpada":["Kandarpada",19.2468,72.8505,0],"m2a_mandapeshwar":["Mandapeshwar",19.2398,72.8462,0],"m2a_eksar":["Eksar",19.2328,72.8432,0],"m2a_borivaliwest":["Borivali West",19.2258,72.8412,0],"m2a_pahadieksar":["Pahadi Eksar",19.2178,72.8396,0],"m2a_kandivaliwest":["Kandivali West",19.209,72.8381,0],"m2a_dahanukarwadi":["Dahanukarwadi",19.201,72.8366,0],"m2a_valnai":["Valnai",19.193,72.8356,0],"m2a_maladwest":["Malad West",19.186,72.835,0],"m2a_lowermalad":["Lower Malad",19.178,72.835,0],"m2a_pahadigoregaon":["Pahadi Goregaon",19.169,72.8355,0],"m2a_goregaonwest":["Goregaon West",19.161,72.836,0],"m2a_oshiwara":["Oshiwara",19.152,72.8364,0],"m2a_loweroshiwara":["Lower Oshiwara",19.144,72.836,0],"m2a_andheriwest":["Andheri West",19.1318,72.835,0],"m7_gundavali":["Gundavali",19.117,72.8562,0],"m7_mogra":["Mogra",19.1268,72.8572,0],"m7_jogeshwarieast":["Jogeshwari East",19.1368,72.859,0],"m7_goregaoneast":["Goregaon East",19.1548,72.8616,0],"m7_aarey":["Aarey",19.165,72.864,0],"m7_dindoshi":["Dindoshi",19.176,72.8664,0],"m7_kurar":["Kurar",19.1862,72.867,0],"m7_akurli":["Akurli",19.1975,72.867,0],"m7_poisar":["Poisar",19.207,72.8666,0],"m7_magathane":["Magathane",19.219,72.8665,0],"m7_devipada":["Devipada",19.229,72.8665,0],"m7_rashtriyaudyan":["Rashtriya Udyan",19.2372,72.8664,0],"m7_ovaripada":["Ovaripada",19.2462,72.866,0],"m9_pandurangwadi":["Pandurang Wadi",19.268,72.8666,0],"m9_miragaon":["Miragaon",19.279,72.869,0],"m9_kashigaon":["Kashigaon",19.29,72.8712,0],"m3_aareyjvlr":["Aarey JVLR",19.133,72.88,0],"m3_seepz":["SEEPZ",19.1275,72.874,0],"m3_midcandheri":["MIDC Andheri",19.118,72.873,0],"m3_marolnaka":["Marol Naka",19.1074,72.8802,0],"m3_csmiat2":["CSMIA T2",19.0985,72.874,0],"m3_saharroad":["Sahar Road",19.099,72.8622,0],"m3_csmiat1":["CSMIA T1",19.0915,72.854,0],"m3_santacruz":["Santacruz",19.082,72.8478,0],"m3_vidyanagari":["Vidyanagari",19.0745,72.856,0],"m3_bkc":["BKC",19.065,72.865,0],"m3_dharavi":["Dharavi",19.048,72.855,0],"m3_shitaladevimandir":["Shitaladevi Mandir",19.039,72.844,0],"m3_dadar":["Dadar",19.02,72.8382,0],"m3_siddhivinayak":["Siddhivinayak",19.0168,72.83,0],"m3_worli":["Worli",19.008,72.82,0],"m3_acharyaatrechowk":["Acharya Atre Chowk",18.999,72.815,0],"m3_sciencemuseum":["Science Museum",18.989,72.8152,0],"m3_mahalaxmi":["Mahalaxmi",18.983,72.8228,0],"m3_mumbaicentral":["Mumbai Central",18.9702,72.8202,0],"m3_grantroad":["Grant Road",18.963,72.8165,0],"m3_girgaon":["Girgaon",18.956,72.818,0],"m3_kalbadevi":["Kalbadevi",18.95,72.829,0],"m3_csmt":["CSMT",18.942,72.835,0],"m3_hutatmachowk":["Hutatma Chowk",18.933,72.832,0],"m3_churchgate":["Churchgate",18.933,72.8262,0],"m3_vidhanbhavan":["Vidhan Bhavan",18.9258,72.8242,0],"m3_cuffeparade":["Cuffe Parade",18.915,72.82,0],"m2b_diamondgarden":["Diamond Garden",19.06,72.899,0],"m2b_shivajichowk":["Shivaji Chowk",19.058,72.908,0],"m2b_bsnlmetro":["BSNL Metro",19.054,72.92,0],"m2b_mankhurd":["Mankhurd",19.0478,72.9335,0],"m2b_mandale":["Mandale",19.053,72.94,0],"n1_belapurterminal":["Belapur Terminal",19.0195,73.0393,0],"n1_sector7belapur":["Sector 7 Belapur",19.0232,73.047,0],"n1_sciencepark":["Science Park",19.028,73.056,0],"n1_utsavchowk":["Utsav Chowk",19.034,73.064,0],"n1_sector11kharghar":["Sector 11 Kharghar",19.039,73.07,0],"n1_sector14kharghar":["Sector 14 Kharghar",19.045,73.074,0],"n1_centralpark":["Central Park",19.053,73.078,0],"n1_pethapada":["Pethapada",19.06,73.082,0],"n1_sector34kharghar":["Sector 34 Kharghar",19.065,73.088,0],"n1_panchanand":["Panchanand",19.072,73.095,0],"n1_pendhar":["Pendhar",19.08,73.1,0],"mo_chembur":["Chembur",19.0628,72.8998,0],"mo_vnpuravmarg":["V.N. Purav Marg",19.056,72.896,0],"mo_fertilisertownship":["Fertiliser Township",19.048,72.893,0],"mo_bharatpetroleum":["Bharat Petroleum",19.041,72.892,0],"mo_mysorecolony":["Mysore Colony",19.034,72.879,0],"mo_bhaktipark":["Bhakti Park",19.03,72.872,0],"mo_wadaladepot":["Wadala Depot",19.026,72.869,0],"mo_gtbnagar":["GTB Nagar",19.024,72.864,0],"mo_antophill":["Antop Hill",19.023,72.858,0],"mo_acharyaatrenagar":["Acharya Atre Nagar",19.02,72.855,0],"mo_wadalabridge":["Wadala Bridge",19.015,72.854,0],"mo_dadareast":["Dadar East",19.011,72.848,0],"mo_naigaon":["Naigaon",19.007,72.843,0],"mo_ambedkarnagar":["Ambedkar Nagar",19.002,72.839,0],"mo_mintcolony":["Mint Colony",18.996,72.837,0],"mo_lowerparel":["Lower Parel",18.993,72.83,0],"mo_santgadgemaharajchowk":["Sant Gadge Maharaj Chowk",18.98,72.825,0]},"L":[["L1","1","Blue Line 1 · Versova–Ghatkopar","#1f5cff","metro",33,["m1_versova","m1_dnnagar","m1_azadnagar","m1_andheri","m1_westernexpresshighway","m1_chakalajbnagar","m1_airportroad","m1_marolnaka","m1_sakinaka","m1_asalpha","m1_jagrutinagar","m1_ghatkopar"],0,""],["L2A","2A","Yellow Line 2A · Dahisar E–Andheri W","#ffd400","metro",33,["m2a_dahisareast","m2a_anandnagar","m2a_kandarpada","m2a_mandapeshwar","m2a_eksar","m2a_borivaliwest","m2a_pahadieksar","m2a_kandivaliwest","m2a_dahanukarwadi","m2a_valnai","m2a_maladwest","m2a_lowermalad","m2a_pahadigoregaon","m2a_goregaonwest","m2a_oshiwara","m2a_loweroshiwara","m2a_andheriwest"],0,""],["L2B","2B","Yellow Line 2B · Diamond Garden–Mandale","#e0a100","metro",33,["m2b_diamondgarden","m2b_shivajichowk","m2b_bsnlmetro","m2b_mankhurd","m2b_mandale"],0,"Phase 1 only"],["L3","3","Aqua Line 3 · Aarey JVLR–Cuffe Parade","#00b2b8","metro",35,["m3_aareyjvlr","m3_seepz","m3_midcandheri","m3_marolnaka","m3_csmiat2","m3_saharroad","m3_csmiat1","m3_santacruz","m3_vidyanagari","m3_bkc","m3_dharavi","m3_shitaladevimandir","m3_dadar","m3_siddhivinayak","m3_worli","m3_acharyaatrechowk","m3_sciencemuseum","m3_mahalaxmi","m3_mumbaicentral","m3_grantroad","m3_girgaon","m3_kalbadevi","m3_csmt","m3_hutatmachowk","m3_churchgate","m3_vidhanbhavan","m3_cuffeparade"],1,"Underground: GPS drops"],["L7","7","Red Line 7 · Gundavali–Dahisar E","#ec1c24","metro",33,["m7_gundavali","m7_mogra","m7_jogeshwarieast","m7_goregaoneast","m7_aarey","m7_dindoshi","m7_kurar","m7_akurli","m7_poisar","m7_magathane","m7_devipada","m7_rashtriyaudyan","m7_ovaripada","m2a_dahisareast"],0,""],["L9","9","Red Line 9 · Dahisar E–Kashigaon","#a1122f","metro",33,["m2a_dahisareast","m9_pandurangwadi","m9_miragaon","m9_kashigaon"],0,"Phase 1 only"],["NM1","NM1","Navi Mumbai Metro 1 · Belapur–Pendhar","#ff2e93","metro",30,["n1_belapurterminal","n1_sector7belapur","n1_sciencepark","n1_utsavchowk","n1_sector11kharghar","n1_sector14kharghar","n1_centralpark","n1_pethapada","n1_sector34kharghar","n1_panchanand","n1_pendhar"],0,""],["MONO","MONO","Monorail · Chembur–Sant Gadge Maharaj Chowk","#7d7d7d","mono",22,["mo_chembur","mo_vnpuravmarg","mo_fertilisertownship","mo_bharatpetroleum","mo_mysorecolony","mo_bhaktipark","mo_wadaladepot","mo_gtbnagar","mo_antophill","mo_acharyaatrenagar","mo_wadalabridge","mo_dadareast","mo_naigaon","mo_ambedkarnagar","mo_mintcolony","mo_lowerparel","mo_santgadgemaharajchowk"],0,"Service status uncertain: check before travelling"],["WR","W","Western Railway · Churchgate–Dahanu Rd","#ff6a00","rail",38,["r_churchgate","r_marinelines","r_charniroad","r_grantroad","r_mumbaicentral","r_mahalaxmi","r_lowerparel","r_prabhadevi","r_dadar","r_matungaroad","r_mahim","r_bandra","r_kharroad","r_santacruz","r_vileparle","r_andheri","r_jogeshwari","r_rammandir","r_goregaon","r_malad","r_kandivali","r_borivali","r_dahisar","r_miraroad","r_bhayandar","r_naigaon","r_vasairoad","r_nallasopara","r_virar","r_vaitarna","r_saphale","r_kelveroad","r_palghar","r_umroli","r_boisar","r_vangaon","r_dahanuroad"],0,""],["CR","C","Central Railway · CSMT–Kalyan","#0b8a3e","rail",38,["r_csmt","r_masjid","r_sandhurstroad","r_byculla","r_chinchpokli","r_curreyroad","r_parel","r_dadar","r_matunga","r_sion","r_kurla","r_vidyavihar","r_ghatkopar","r_vikhroli","r_kanjurmarg","r_bhandup","r_nahur","r_mulund","r_thane","r_kalwa","r_mumbra","r_diva","r_kopar","r_dombivli","r_thakurli","r_kalyan"],0,""],["CRK","C","Central Railway · Kalyan–Karjat","#0b8a3e","rail",40,["r_kalyan","r_vithalwadi","r_ulhasnagar","r_ambernath","r_badlapur","r_vangani","r_shelu","r_neral","r_bhivpuriroad","r_karjat"],0,""],["CRX","C","Central Railway · Kalyan–Kasara","#0b8a3e","rail",40,["r_kalyan","r_shahad","r_ambivli","r_titwala","r_khadavli","r_vasind","r_asangaon","r_atgaon","r_thansit","r_khardi","r_umbermali","r_kasara"],0,""],["HR","H","Harbour Line · CSMT–Panvel","#6b2bd9","rail",36,["r_csmt","r_masjid","r_sandhurstroad","r_dockyardroad","r_reayroad","r_cottongreen","r_sewri","r_wadalaroad","r_gtbnagar","r_chunabhatti","r_kurla","r_tilaknagar","r_chembur","r_govandi","r_mankhurd","r_vashi","r_sanpada","r_juinagar","r_nerul","r_seawoods","r_belapur","r_kharghar","r_manasarovar","r_khandeshwar","r_panvel"],0,""],["HRW","H","Harbour Line · Wadala–Goregaon","#6b2bd9","rail",36,["r_wadalaroad","r_kingscircle","r_mahim","r_bandra","r_kharroad","r_santacruz","r_vileparle","r_andheri","r_jogeshwari","r_rammandir","r_goregaon"],0,""],["THR","TH","Trans-Harbour · Thane–Vashi","#8a5a00","rail",36,["r_thane","r_dighagaon","r_airoli","r_rabale","r_ghansoli","r_koparkhairane","r_turbhe","r_sanpada","r_vashi"],0,""],["THR2","TH","Trans-Harbour · Turbhe–Juinagar","#8a5a00","rail",36,["r_turbhe","r_juinagar"],0,""],["UR","U","Uran Line · Seawoods–Uran","#3d6e8f","rail",38,["r_seawoods","r_bamandongri","r_kharkopar","r_gavhan","r_ranjanpada","r_nhavasheva","r_dronagiri","r_uran"],0,""]],"W":[["m1_andheri","r_andheri"],["m1_dnnagar","m2a_andheriwest"],["m1_westernexpresshighway","m7_gundavali"],["m1_marolnaka","m3_marolnaka"],["m1_ghatkopar","r_ghatkopar"],["m3_santacruz","r_santacruz"],["m3_dadar","r_dadar"],["m3_mahalaxmi","r_mahalaxmi"],["m3_mumbaicentral","r_mumbaicentral"],["m3_grantroad","r_grantroad"],["m3_csmt","r_csmt"],["m3_churchgate","r_churchgate"],["m2b_mankhurd","r_mankhurd"],["m2b_diamondgarden","r_chembur"],["mo_chembur","r_chembur"],["mo_chembur","m2b_diamondgarden"],["n1_belapurterminal","r_belapur"],["mo_lowerparel","r_lowerparel"],["mo_wadalabridge","r_wadalaroad"],["m2a_dahisareast","r_dahisar"],["mo_dadareast","r_dadar"]]};
+const S=D.S, L=D.L;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rad=x=>x*Math.PI/180;
+function hav(a1,o1,a2,o2){const p=rad(a2-a1),q=rad(o2-o1),h=Math.sin(p/2)**2+Math.cos(rad(a1))*Math.cos(rad(a2))*Math.sin(q/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+const dS=(a,b)=>hav(S[a][1],S[a][2],S[b][1],S[b][2]);
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+const txt=h=>lum(h)>.6?'#0b0b0b':'#ffffff';
+const LN={};L.forEach(l=>{const [id,sh,nm,col,kind,spd,st,ug,stat]=l;const cum=[0];for(let i=1;i<st.length;i++)cum.push(cum[i-1]+dS(st[i-1],st[i]));LN[id]={id,sh,nm,col,kind,spd,st,ug,stat,cum}});
+const byS={};for(const l of Object.values(LN))l.st.forEach((s,i)=>(byS[s]=byS[s]||[]).push(l.id));
+const fam=l=>l.sh+'|'+l.col;
+function chips(sid){const seen=new Set();return(byS[sid]||[]).map(id=>LN[id]).filter(l=>{const k=fam(l);if(seen.has(k))return 0;seen.add(k);return 1}).map(l=>`<span class="chip" style="background:${l.col};color:${txt(l.col)};border-color:${l.col}">${esc(l.sh)}</span>`).join('')}
+const fmtD=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0)+' km';
+const walkMin=m=>Math.max(1,Math.round(m*1.25/80));
+let store={};try{store=JSON.parse(localStorage.getItem('stn')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('stn',JSON.stringify(store))}catch(e){}};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+
+/* ---------- tabs ---------- */
+const views=['here','route','map','lines'];
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h='here';views.forEach(v=>$('v-'+v).classList.toggle('on',v===h));[...$('tabs').children].forEach(a=>a.classList.toggle('on',a.hash==='#'+h));if(h==='map')mapShow()}
+addEventListener('hashchange',route);
+
+/* ---------- locating ---------- */
+const P0={lat:19.07,lng:72.88},KX=111320*Math.cos(rad(P0.lat)),KY=110540;
+const xy=(lat,lng)=>[(lng-P0.lng)*KX,(lat-P0.lat)*KY];
+const SXY={};for(const k in S)SXY[k]=xy(S[k][1],S[k][2]);
+let T={line:null,t:null,dir:0,lastT:null,lastTime:0,fix:null,speed:null,mode:null,state:null};
+
+function nearest(lat,lng,n){return Object.keys(S).map(k=>[k,hav(lat,lng,S[k][1],S[k][2])]).sort((a,b)=>a[1]-b[1]).slice(0,n)}
+function locate(lat,lng,acc){
+  const [px,py]=xy(lat,lng);
+  const nb=nearest(lat,lng,8);
+  const [s0,d0]=nb[0];
+  const atR=Math.max(260,Math.min(acc||0,350));
+  let best=null;
+  for(const l of Object.values(LN)){if(l.kind==='mono'&&!(T.line==='MONO'))continue;
+    for(let i=0;i<l.st.length-1;i++){const [ax,ay]=SXY[l.st[i]],[bx,by]=SXY[l.st[i+1]];const vx=bx-ax,vy=by-ay,len2=vx*vx+vy*vy;let u=((px-ax)*vx+(py-ay)*vy)/len2;u=Math.max(0,Math.min(1,u));const d=Math.hypot(px-ax-u*vx,py-ay-u*vy);const score=d-(l.id===T.line?160:0)-(T.line&&fam(l)===fam(LN[T.line])?120:0);
+      if(!best||score<best.score)best={l,i,u,d,score}}}
+  if(d0<=atR){const ls=byS[s0];const line=ls.includes(T.line)?T.line:(best&&ls.includes(best.l.id)?best.l.id:ls[0]);const l=LN[line];return{state:'at',s:s0,d:d0,line,t:l.cum[l.st.indexOf(s0)],nb}}
+  if(best&&best.d<=Math.max(400,Math.min(acc||0,700))){const l=best.l,t=l.cum[best.i]+best.u*(l.cum[best.i+1]-l.cum[best.i]);return{state:'between',a:l.st[best.i],b:l.st[best.i+1],line:l.id,t,d:best.d,nb}}
+  return{state:'off',s:s0,d:d0,nb,line:null}
+}
+function idxAt(l,t){let i=0;while(i<l.cum.length-1&&l.cum[i+1]<=t+1)i++;return i}
+
+function onPos(lat,lng,acc,spd,now,src){
+  const r=locate(lat,lng,acc);
+  if(T.fix){const dt=(now-T.fix.time)/1000;if(dt>0.5){const m=hav(T.fix.lat,T.fix.lng,lat,lng);const v=spd!=null&&spd>=0?spd:m/dt;T.speed=T.speed==null?v:T.speed*.5+v*.5}}
+  if(r.line&&r.line===T.line&&T.lastT!=null){const dl=r.t-T.lastT;if(Math.abs(dl)>25){T.dir=Math.sign(dl);T.lastT=r.t}}
+  else if(r.line){if(!(T.line&&fam(LN[T.line])===fam(LN[r.line])))T.dir=0;T.lastT=r.t}
+  T.line=r.line||T.line;T.t=r.line?r.t:T.t;T.fix={lat,lng,acc,time:now};T.mode=src;T.state=r;
+  render(r,{acc,src});mapMe(lat,lng);checkAlarm(r)
+}
+
+/* dead reckoning when GPS goes quiet (underground) */
+setInterval(()=>{if(!tracking||!T.fix||!T.line||!T.dir||T.mode==='manual')return;const age=(Date.now()-T.fix.time)/1000;if(age<25)return;
+  const l=LN[T.line];const v=(l.spd/3.6)*0.75;let t=T.lastT+T.dir*v*age;t=Math.max(0,Math.min(l.cum.at(-1),t));const i=idxAt(l,t);
+  const near=Math.abs(l.cum[i]-t)<180?l.st[i]:(i<l.st.length-1&&Math.abs(l.cum[i+1]-t)<180?l.st[i+1]:null);
+  const r=near?{state:'at',s:near,line:l.id,t,est:1,nb:null}:{state:'between',a:l.st[i],b:l.st[Math.min(i+1,l.st.length-1)],line:l.id,t,est:1,nb:null};
+  T.state=r;render(r,{est:age});checkAlarm(r)},5000);
+
+function nextOf(r){const l=LN[r.line];if(!l)return null;if(r.state==='at'){const i=l.st.indexOf(r.s);if(!T.dir)return null;const j=i+T.dir;return l.st[j]||null}
+  if(r.state==='between'){if(!T.dir)return null;return T.dir>0?r.b:r.a}return null}
+
+function render(r,o){
+  const l=r.line?LN[r.line]:null;const col=l?l.col:'#0b0b0b';
+  document.documentElement.style.setProperty('--lc',l?col:'var(--ink)');document.documentElement.style.setProperty('--lcText',l?txt(col):'var(--bg)');
+  let pre,name,state;
+  if(r.state==='at'){pre=r.est?'Probably at':'You are at';name=S[r.s][0];state=r.est?'Estimated · no GPS':'At station'}
+  else if(r.state==='between'){const n=nextOf(r);pre='Between';name=S[r.a][0]+' / '+S[r.b][0];state=r.est?'Estimated · no GPS':'On the move'}
+  else{pre='Nearest station';name=S[r.s][0];state='Off the network'}
+  $('hPre').textContent=pre;$('hName').textContent=name;$('hState').textContent=state+(l?' · '+l.nm.split(' · ')[0]:'');
+  $('hAcc').textContent=o.est?Math.round(o.est)+'s since fix':o.src==='manual'?'Manual':o.acc!=null?'±'+Math.round(o.acc)+' m':'';
+  $('hLines').innerHTML=chips(r.s||r.a||r.b);
+  const n=nextOf(r);$('cNext').textContent=n?S[n][0]:'—';
+  if(r.state==='off'){$('cDistL').textContent='To station';$('cDist').textContent=fmtD(r.d)}
+  else if(n&&T.fix){$('cDistL').textContent='To next';$('cDist').textContent=fmtD(Math.abs(l.cum[l.st.indexOf(n)]-r.t))}
+  else{$('cDistL').textContent='Distance';$('cDist').textContent=r.d!=null&&!r.est?fmtD(r.d):'—'}
+  $('cSpd').textContent=T.speed!=null&&o.src!=='manual'&&!o.est?Math.round(T.speed*3.6)+' km/h':'—';
+  strip(r);if(r.nb)nearby(r.nb);
+  const dot=$('gdot');dot.className='dot '+(o.est?'est':o.src==='gps'||o.src==='demo'?'on':'');
+  $('gtxt').textContent=o.est?'GPS lost · estimating':o.src==='demo'?'Demo ride':o.src==='manual'?'Manual position':'GPS live';
+}
+function strip(r){const l=r.line&&LN[r.line];const el=$('hStrip');if(!l){el.innerHTML='';return}
+  const cur=r.state==='at'?r.s:(nextOf(r)||r.b);
+  el.innerHTML=l.st.map(s=>`<div class="s${s===cur?' me':''}${s===store.dest?' dest':''}" data-s="${s}"><i></i>${esc(S[s][0])}</div>`).join('');
+  const me=el.querySelector('.me');if(me)el.scrollTo({left:me.offsetLeft-el.clientWidth/2+38,behavior:'smooth'})}
+function nearby(nb){$('nearby').innerHTML=nb.slice(0,6).map(([s,d])=>{const ls=byS[s].map(i=>LN[i]);return`<div class="row" data-s="${s}"><span class="bar" style="background:${ls[0].col}"></span><span class="n">${esc(S[s][0])}<br>${chips(s)}</span><span class="d">${fmtD(d)}<br><span class="lab">${walkMin(d)} min walk</span></span></div>`}).join('')}
+
+/* ---------- GPS ---------- */
+let tracking=false,watch=null;
+function startGPS(){unlockAudio();if(!('geolocation' in navigator)){gpsErr('No GPS in this browser');return}
+  tracking=true;$('bTrack').textContent='Stop GPS';$('gtxt').textContent='Finding you…';
+  try{watch=navigator.geolocation.watchPosition(p=>{if(demo)return;onPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed,Date.now(),'gps')},e=>gpsErr(e.code===1?'Location blocked here':e.message||'GPS error'),{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(e){gpsErr('Location blocked here')}}
+function stopGPS(){tracking=false;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$('bTrack').textContent='Start GPS';$('gdot').className='dot';$('gtxt').textContent='GPS off'}
+function gpsErr(m){stopGPS();$('gdot').className='dot err';$('gtxt').textContent=m;toast(m+'. Use the hosted version, the demo, or tap a station → "I\'m here".')}
+$('bTrack').onclick=()=>tracking?stopGPS():startGPS();
+
+let wl=null;
+$('bWake').onclick=async()=>{try{if(wl){await wl.release();wl=null;$('bWake').classList.remove('inv');return}wl=await navigator.wakeLock.request('screen');$('bWake').classList.add('inv');wl.addEventListener('release',()=>{wl=null;$('bWake').classList.remove('inv')})}catch(e){toast('Screen lock not available here')}};
+
+/* ---------- demo ride ---------- */
+let demo=null;
+$('bDemo').onclick=()=>{if(demo){clearInterval(demo);demo=null;$('bDemo').classList.remove('inv');$('bDemo').textContent='Demo ride';return}
+  unlockAudio();const l=LN.L1;setDest(l.st[l.st.length-3],true);T={...T,line:null,dir:0,lastT:null,fix:null,speed:null};
+  let t=0;const tot=l.cum.at(-1);$('bDemo').classList.add('inv');$('bDemo').textContent='Stop demo';location.hash='here';
+  demo=setInterval(()=>{t+=140;if(t>tot){clearInterval(demo);demo=null;$('bDemo').classList.remove('inv');$('bDemo').textContent='Demo ride';return}
+    const i=idxAt(l,t),j=Math.min(i+1,l.st.length-1),u=j===i?0:(t-l.cum[i])/(l.cum[j]-l.cum[i]);const a=S[l.st[i]],b=S[l.st[j]];
+    onPos(a[1]+(b[1]-a[1])*u+(Math.random()-.5)*.0002,a[2]+(b[2]-a[2])*u+(Math.random()-.5)*.0002,15,9,Date.now(),'demo')},700)};
+
+/* ---------- manual ---------- */
+function setHere(s){T={...T,line:null,dir:0,lastT:null,fix:null,speed:null};onPos(S[s][1],S[s][2],5,null,Date.now(),'manual');location.hash='here'}
+
+/* ---------- alarm ---------- */
+let actx=null,beepT=null,fired=false;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+function beep(){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.25)}
+function setDest(s,quiet){unlockAudio();store.dest=s;fired=false;save();showDest();if(!quiet)toast('Alarm set: '+S[s][0])}
+function showDest(){const s=store.dest;$('aName').textContent=s?S[s][0]:'Off';$('aClear').hidden=!s;$('aInfo').textContent=s?'Buzzes one stop before. Keep this tab open.':'Pick a station: it buzzes one stop before.';if(T.state)strip(T.state)}
+$('aClear').onclick=()=>{store.dest=null;save();showDest();stopBoom()};
+function checkAlarm(r){const d=store.dest;if(!d||fired||!r.line)return;const l=LN[r.line];let hit=false,left=null;
+  const di=l.st.indexOf(d);
+  if(di>=0&&T.dir){const ci=r.state==='at'?l.st.indexOf(r.s):l.st.indexOf(T.dir>0?r.b:r.a);left=(di-ci)*T.dir;
+    hit=r.state==='at'?(left===0||left===1):left===0;
+    $('aInfo').textContent=left<0?'Wrong direction, or already passed':r.state==='at'?left+(left===1?' stop':' stops')+' to go':(left===0?'Next stop!':left+1+' stops to go');}
+  else if(T.fix){const m=hav(T.fix.lat,T.fix.lng,S[d][1],S[d][2]);$('aInfo').textContent=fmtD(m)+' away';if(m<1300&&T.mode!=='manual')hit=true}
+  if(hit){fired=true;$('boomName').textContent=S[d][0];$('boom').classList.add('on');try{navigator.vibrate([400,200,400,200,800])}catch(e){}beep();beepT=setInterval(()=>{beep();try{navigator.vibrate(300)}catch(e){}},900)}}
+function stopBoom(){$('boom').classList.remove('on');clearInterval(beepT)}
+$('boomOff').onclick=()=>{stopBoom();store.dest=null;save();showDest()};
+
+/* ---------- sheet ---------- */
+let shS=null;
+function openSheet(s){shS=s;const l=LN[byS[s][0]];const sh=$('shHd');sh.style.setProperty('--lc',l.col);
+  $('shName').textContent=S[s][0];$('shLines').innerHTML=chips(s);
+  $('shSub').textContent=byS[s].map(i=>LN[i].nm.split(' · ')[0]).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')+(S[s][3]?' · coords verified':' · coords approximate');
+  $('sheet').classList.add('on')}
+const closeSheet=()=>$('sheet').classList.remove('on');
+$('shClose').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('shHere').onclick=()=>{closeSheet();setHere(shS)};
+$('shAlarm').onclick=()=>{closeSheet();setDest(shS)};
+$('shFrom').onclick=()=>{closeSheet();$('rFrom').value=label(shS);location.hash='route';tryRoute()};
+$('shTo').onclick=()=>{closeSheet();$('rTo').value=label(shS);location.hash='route';tryRoute()};
+$('shRep').onclick=async()=>{const t=`STN. location fix: "${S[shS][0]}" (${shS}) is listed at ${S[shS][1]}, ${S[shS][2]}. Correct position: `+(T.fix&&T.mode==='gps'?`${T.fix.lat.toFixed(5)}, ${T.fix.lng.toFixed(5)} (my GPS)`:'____');try{await navigator.clipboard.writeText(t);toast('Report copied')}catch(e){toast('Copy blocked: '+t)}};
+document.addEventListener('click',e=>{const r=e.target.closest('[data-s]');if(r&&!e.target.closest('.sheet'))openSheet(r.dataset.s)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();stopBoom()}});
+
+/* ---------- routing ---------- */
+const lineName=l=>l.nm.split(' · ')[0];
+function label(s){return S[s][0]+' · '+[...new Set(byS[s].map(i=>LN[i].sh))].join('/')}
+const LBL={};for(const s in S)LBL[label(s)]=s;
+$('stList').innerHTML=Object.keys(LBL).sort().map(k=>`<option value="${esc(k)}">`).join('');
+function resolve(v){v=v.trim();if(LBL[v])return LBL[v];const lo=v.toLowerCase();const hit=Object.keys(S).filter(s=>S[s][0].toLowerCase()===lo);if(hit.length)return hit.sort((a,b)=>a.startsWith('r_')?-1:1)[0];const p=Object.keys(S).find(s=>S[s][0].toLowerCase().startsWith(lo));return lo&&p||null}
+const ADJ={};
+function addE(a,b,w,k){(ADJ[a]=ADJ[a]||[]).push([b,w,k])}
+for(const l of Object.values(LN)){if(l.kind==='mono')continue;for(let i=0;i<l.st.length-1;i++){const w=(l.cum[i+1]-l.cum[i])/(l.spd/3.6)/60+0.6;addE(l.st[i]+'@'+l.id,l.st[i+1]+'@'+l.id,w,'ride');addE(l.st[i+1]+'@'+l.id,l.st[i]+'@'+l.id,w,'ride')}}
+for(const s in byS){const ls=byS[s].filter(i=>LN[i].kind!=='mono');for(const a of ls)for(const b of ls)if(a!==b){const A=LN[a],B=LN[b];const w=fam(A)===fam(B)?0.5:(a==='L7'&&b==='L9')||(a==='L9'&&b==='L7')?1:A.kind==='rail'&&B.kind==='rail'?4:6;addE(s+'@'+a,s+'@'+b,w,'change')}}
+for(const [a,b] of D.W){const w=dS(a,b)*1.3/75+3;for(const x of byS[a])for(const y of byS[b]){if(LN[x].kind==='mono'||LN[y].kind==='mono')continue;addE(a+'@'+x,b+'@'+y,w,'walk');addE(b+'@'+y,a+'@'+x,w,'walk')}}
+function plan(f,t){if(f===t)return null;const dist={},prev={},Q=[];for(const l of byS[f]||[])if(LN[l].kind!=='mono'){const k=f+'@'+l;dist[k]=0;Q.push([0,k])}
+  while(Q.length){Q.sort((a,b)=>a[0]-b[0]);const [d,u]=Q.shift();if(d>dist[u])continue;if(u.split('@')[0]===t){return build(u,prev,d)}
+    for(const [v,w,k] of ADJ[u]||[]){const nd=d+w;if(dist[v]==null||nd<dist[v]){dist[v]=nd;prev[v]=[u,k];Q.push([nd,v])}}}return null}
+function build(u,prev,tot){const path=[];let c=u;while(prev[c]){path.unshift([prev[c][0],c,prev[c][1]]);c=prev[c][0]}
+  const legs=[];for(const [a,b,k] of path){if(k==='change')continue;const [sa,la]=a.split('@'),[sb,lb]=b.split('@');const last=legs.at(-1);
+    if(k==='ride'){if(last&&last.k==='ride'&&fam(LN[last.l])===fam(LN[la])&&last.to===sa){last.to=sb;last.n++;last.path.push(sb);last.l2=la}else legs.push({k,l:la,from:sa,to:sb,n:1,path:[sa,sb]})}
+    else legs.push({k,from:sa,to:sb})}
+  return{legs,tot}}
+function legMin(g){if(g.k==='walk')return dS(g.from,g.to)*1.3/75+3;let m=0;for(let i=0;i<g.path.length-1;i++){const a=g.path[i],b=g.path[i+1];const l=LN[(byS[a].filter(x=>byS[b].includes(x)&&fam(LN[x])===fam(LN[g.l]))[0])||g.l];m+=dS(a,b)/(l.spd/3.6)/60+0.6}return m}
+function towards(g){for(const id of byS[g.from]){const l=LN[id];if(fam(l)!==fam(LN[g.l]))continue;const i=l.st.indexOf(g.from),j=l.st.indexOf(g.path[1]);if(j>=0)return S[j>i?l.st.at(-1):l.st[0]][0]}return ''}
+function tryRoute(){const f=resolve($('rFrom').value),t=resolve($('rTo').value);if(!f||!t)return;showRoute(f,t)}
+function showRoute(f,t){const r=plan(f,t);const el=$('rRes');if(!r){el.innerHTML='<div class="note">No route found between these stations.</div>';return}
+  const rides=r.legs.filter(g=>g.k==='ride');const stops=rides.reduce((a,g)=>a+g.n,0);
+  el.innerHTML=`<div class="sum"><div><div class="lab">Time ≈</div><div class="val">${Math.round(r.tot)} min</div></div><div><div class="lab">Stops</div><div class="val">${stops}</div></div><div><div class="lab">Changes</div><div class="val">${Math.max(0,rides.length-1)}</div></div></div>`+
+  r.legs.map(g=>{if(g.k==='walk'){const m=dS(g.from,g.to);return`<div class="leg walk"><span class="c"></span><div class="b"><div class="lab">Walk · ${fmtD(m)} · ${walkMin(m)} min</div><div class="big">${esc(S[g.from][0])} → ${esc(S[g.to][0])}</div></div></div>`}
+    const l=LN[g.l];return`<div class="leg"><span class="c" style="background:${l.col}"></span><div class="b"><div class="lab">${esc(lineName(l))} · towards ${esc(towards(g))}</div><div class="big">${esc(S[g.from][0])} → ${esc(S[g.to][0])}</div><div class="lab">${g.n} stop${g.n>1?'s':''} · ≈ ${Math.round(legMin(g))} min</div></div></div>`}).join('')+
+  `<div class="acts" style="grid-template-columns:1fr 1fr"><button id="rAlarm" class="inv">Alarm at ${esc(S[t][0])}</button><button id="rMap">Show nearby</button></div>`;
+  $('rAlarm').onclick=()=>setDest(t);$('rMap').onclick=()=>openSheet(t);store.rf=f;store.rt=t;save()}
+$('rForm').onsubmit=e=>{e.preventDefault();const f=resolve($('rFrom').value),t=resolve($('rTo').value);if(!f||!t){toast('Pick both stations from the list');return}showRoute(f,t)};
+$('rSwap').onclick=()=>{const a=$('rFrom').value;$('rFrom').value=$('rTo').value;$('rTo').value=a;tryRoute()};
+$('rMe').onclick=()=>{const r=T.state;const s=r&&(r.s||r.b);if(!s){toast('No position yet: start GPS or set "I\'m here"');return}$('rFrom').value=label(s);tryRoute()};
+
+/* ---------- lines list ---------- */
+const groups=[];const gk={};for(const l of Object.values(LN)){const k=fam(l);if(!gk[k]){gk[k]={k,ls:[]};groups.push(gk[k])}gk[k].ls.push(l)}
+$('lineList').innerHTML=groups.map(g=>{const l=g.ls[0];const all=[...new Set(g.ls.flatMap(x=>x.st))];return`<div class="ln"><button aria-expanded="false"><span class="sw" style="background:${l.col};color:${txt(l.col)}">${esc(l.sh)}</span><span class="nm"><b>${esc(lineName(l))}</b><span>${g.ls.map(x=>esc(x.nm.split(' · ')[1])).join(' · ')}${l.stat?' · '+esc(l.stat):''}</span></span><span class="ct">${all.length}</span></button><div class="list">${g.ls.map(x=>(g.ls.length>1?`<div class="note" style="border-bottom:var(--b);font-weight:700">${esc(x.nm.split(' · ')[1])}</div>`:'')+x.st.map(s=>`<div class="row" data-s="${s}"><span class="bar" style="background:${x.col}"></span><span class="n">${esc(S[s][0])}</span><span>${chips(s)}</span></div>`).join('')).join('')}</div></div>`}).join('');
+$('lineList').addEventListener('click',e=>{const b=e.target.closest('.ln>button');if(!b)return;const p=b.parentElement;p.classList.toggle('open');b.setAttribute('aria-expanded',p.classList.contains('open'))});
+const nS=Object.keys(S).length,nV=Object.values(S).filter(s=>s[3]).length;
+$('lnCount').textContent=nS+' stations';
+$('dataNote').innerHTML=`Station positions: ${nV} suburban stations from Indian Railways open data (DataMeet); the other ${nS-nV} are approximate and may be a few hundred metres off. Spot one that's wrong? Open it and tap "Copy fix report". Tickets: buy in the official Mumbai One app. Lines opening soon (4, 5, 9 phase 2) will be added when they start running.`;
+
+/* ---------- map ---------- */
+const svg=$('svg'),mg=$('mg');let vw={x:0,y:0,k:1},mapInit=false,meEl=null;
+const MX=k=>SXY[k][0],MY=k=>-SXY[k][1];
+function mapBuild(){const lines=Object.values(LN).map(l=>`<polyline points="${l.st.map(s=>MX(s)+','+MY(s)).join(' ')}" fill="none" stroke="${l.col}" stroke-width="${l.kind==='rail'?5:7}" stroke-linejoin="round" vector-effect="non-scaling-stroke"${l.kind==='mono'?' stroke-dasharray="6 5"':''}/>`).join('');
+  const sts=Object.keys(S).map(s=>`<rect class="st" data-s="${s}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text data-t="${s}">${esc(S[s][0])}</text>`).join('');
+  mg.innerHTML=lines+sts+'<rect class="me" id="meDot" width="0" height="0" stroke-width="3" vector-effect="non-scaling-stroke" style="display:none"/>';meEl=$('meDot');
+  const seen=new Set();$('legend').innerHTML=Object.values(LN).filter(l=>{const k=fam(l);if(seen.has(k))return 0;seen.add(k);return 1}).map(l=>`<span class="chip" style="background:${l.col};color:${txt(l.col)};border-color:var(--ink)">${esc(l.sh)}</span>`).join('');
+  const b=svg.getBoundingClientRect();const [x1,y1]=xy(19.31,72.80),[x2,y2]=xy(18.9,73.12);vw.k=Math.min(b.width/(x2-x1),b.height/(-y2+y1))*.95;vw.x=b.width/2-vw.k*(x1+x2)/2;vw.y=b.height/2-vw.k*(-y1-y2)/2;mapInit=true}
+function mapDraw(){mg.setAttribute('transform',`translate(${vw.x} ${vw.y}) scale(${vw.k})`);const sz=(vw.k>0.012?11:7)/vw.k,fs=12/vw.k,showT=vw.k>0.045;
+  for(const r of mg.querySelectorAll('rect.st')){const s=r.dataset.s;r.setAttribute('x',MX(s)-sz/2);r.setAttribute('y',MY(s)-sz/2);r.setAttribute('width',sz);r.setAttribute('height',sz)}
+  for(const t of mg.querySelectorAll('text')){const s=t.dataset.t;const major=/^(r_(churchgate|csmt|dadar|thane|kalyan|panvel|virar|andheri|borivali|vashi|kurla|belapur|ghatkopar|karjat|kasara|dahanuroad|uran)|m3_cuffeparade|m3_aareyjvlr|m9_kashigaon|n1_pendhar|m2b_mandale|m1_versova)$/.test(s);
+    t.style.display=showT||major?'':'none';t.setAttribute('x',MX(s)+sz*.8);t.setAttribute('y',MY(s)+fs*.35);t.setAttribute('font-size',fs);t.setAttribute('stroke-width',3/vw.k)}
+  if(meEl&&T.fix){const [x,y]=xy(T.fix.lat,T.fix.lng);const m=18/vw.k;meEl.setAttribute('x',x-m/2);meEl.setAttribute('y',-y-m/2);meEl.setAttribute('width',m);meEl.setAttribute('height',m);meEl.style.display=''}}
+function mapShow(){requestAnimationFrame(()=>{if(!mapInit)mapBuild();mapDraw()})}
+function mapMe(){if(mapInit&&$('v-map').classList.contains('on'))mapDraw()}
+function zoomAt(f,cx,cy){const k=Math.max(0.0015,Math.min(0.2,vw.k*f));f=k/vw.k;vw.x=cx-(cx-vw.x)*f;vw.y=cy-(cy-vw.y)*f;vw.k=k;mapDraw()}
+const ptrs=new Map();let lastPinch=null,moved=0;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);const b=svg.getBoundingClientRect();
+  if(ptrs.size===1){vw.x+=e.clientX-p[0];vw.y+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);ptrs.set(e.pointerId,[e.clientX,e.clientY]);mapDraw()}
+  else{ptrs.set(e.pointerId,[e.clientX,e.clientY]);const [a,c]=[...ptrs.values()];const d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(lastPinch)zoomAt(d/lastPinch,(a[0]+c[0])/2-b.left,(a[1]+c[1])/2-b.top);lastPinch=d;moved=99}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)lastPinch=null};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('click',e=>{if(moved>8){e.stopPropagation();e.preventDefault()}},true);
+svg.addEventListener('wheel',e=>{e.preventDefault();const b=svg.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-b.left,e.clientY-b.top)},{passive:false});
+$('zIn').onclick=()=>{const b=svg.getBoundingClientRect();zoomAt(1.5,b.width/2,b.height/2)};
+$('zOut').onclick=()=>{const b=svg.getBoundingClientRect();zoomAt(1/1.5,b.width/2,b.height/2)};
+$('zMe').onclick=()=>{if(!T.fix){toast('No position yet');return}const b=svg.getBoundingClientRect();const [x,y]=xy(T.fix.lat,T.fix.lng);vw.k=Math.max(vw.k,0.03);vw.x=b.width/2-x*vw.k;vw.y=b.height/2+y*vw.k;mapDraw()};
+addEventListener('resize',()=>{if(mapInit)mapDraw()});
+
+/* ---------- boot ---------- */
+showDest();route();
+if(store.rf&&S[store.rf]&&store.rt&&S[store.rt]){$('rFrom').value=label(store.rf);$('rTo').value=label(store.rt);showRoute(store.rf,store.rt)}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
