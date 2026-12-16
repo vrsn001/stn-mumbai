@@ -11,7 +11,30 @@
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <header id="hdr"></header>
+    <div class="sw-toast" id="swBar" role="status">
+      <span>NEW VERSION READY · RELOAD</span>
+      <button type="button" id="swReload">RELOAD</button>
+    </div>
+    <main class="main">
+      <section class="view" id="v-here" aria-label="Here"></section>
+      <section class="view" id="v-route" aria-label="Route"></section>
+      <section class="view" id="v-map" aria-label="Map"></section>
+      <section class="view" id="v-lines" aria-label="Lines"></section>
+    </main>
+    <nav class="tabs" aria-label="Views">
+      <a href="#here" data-tab="here">HERE</a>
+      <a href="#route" data-tab="route">ROUTE</a>
+      <a href="#map" data-tab="map">MAP</a>
+      <a href="#lines" data-tab="lines">LINES</a>
+    </nav>
+    <dialog id="sheet"></dialog>
+    <dialog id="picker"></dialog>
+    <dialog id="ticket"></dialog>
+    <div id="boom"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

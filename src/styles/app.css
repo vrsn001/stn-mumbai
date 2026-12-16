@@ -1328,3 +1328,35 @@ input::placeholder {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   App shell & schematic map labels (Task 8)
+   ========================================================================== */
+
+.main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+#svg .lbl {
+  font-size: calc(12px * var(--k, 1));
+  stroke-width: calc(3px * var(--k, 1));
+}
+
+#svg .lbl.minor {
+  display: none;
+}
+
+#svg.zoomed .lbl.minor {
+  display: block;
+}
+
+#svg .lbl.dim {
+  opacity: 0.25;
+}
+
+#svg .xfer.dim,
+#svg .st.dim {
+  opacity: 0.25;
+}

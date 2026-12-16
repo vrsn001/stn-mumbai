@@ -1,0 +1,291 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import network from '../src/data/network.json';
+import type { NetworkData } from '../src/data/types';
+import { buildIndex } from '../src/core/networkIndex';
+import { planRoute, type RoutePlan } from '../src/core/router';
+import { defaultStore, type StoreData } from '../src/core/store';
+import { createTrackerState, setManualPosition } from '../src/core/tracker';
+import { filterStations, mountRoute } from '../src/ui/route';
+import { meSchematicPoint, mountMap, schematicPoint } from '../src/ui/map';
+import { mountLines } from '../src/ui/lines';
+import {
+  MUMBAI_ONE_ANDROID_PACKAGE,
+  mountTicket,
+  resolveMumbaiOneUrl,
+} from '../src/ui/ticket';
+
+const idx = buildIndex(network as NetworkData);
+
+function mountRouteHarness(initial: Partial<StoreData> = {}) {
+  document.body.innerHTML = '<div id="r"></div><dialog id="p"></dialog>';
+  const container = document.getElementById('r')!;
+  const picker = document.getElementById('p')!;
+  let store: StoreData = { ...defaultStore(), ...initial };
+  const cb = {
+    onPatch: vi.fn(),
+    onStartTrip: vi.fn(),
+    onShowOnMap: vi.fn(),
+    onOpenTicket: vi.fn(),
+    onToast: vi.fn(),
+  };
+  const ctrl = mountRoute(container, picker, idx, cb);
+  cb.onPatch.mockImplementation((patch: Partial<StoreData>) => {
+    store = { ...store, ...patch };
+    ctrl.render({ store, meStationId: 'r_andheri' });
+  });
+  ctrl.render({ store, meStationId: 'r_andheri' });
+  return { container, picker, ctrl, cb, getStore: () => store };
+}
+
+describe('Route station picker', () => {
+  it('filters by station name and line code, merging same-name interchange stations', () => {
+    const andheri = filterStations(idx, 'andheri');
+    expect(andheri.length).toBeGreaterThan(0);
+    expect(andheri.some((e) => e.station.name === 'Andheri')).toBe(true);
+    const names = andheri.map((e) => e.station.name.toLowerCase());
+    expect(new Set(names).size).toBe(names.length); // no duplicate names
+
+    const l3 = filterStations(idx, 'L3');
+    expect(l3.length).toBeGreaterThan(0);
+    expect(filterStations(idx, 'zzzzqq')).toEqual([]);
+    expect(filterStations(idx, '').length).toBeGreaterThan(50);
+  });
+
+  it('opens a datalist-free picker, shows line chips and selects a station', () => {
+    const { container, picker, cb } = mountRouteHarness();
+    expect(container.querySelector('datalist')).toBeNull();
+    expect(picker.querySelector('datalist')).toBeNull();
+
+    container.querySelector<HTMLElement>('[data-pick="from"]')!.click();
+    expect(picker.hasAttribute('open') || picker.classList.contains('on')).toBe(true);
+
+    const input = picker.querySelector<HTMLInputElement>('input')!;
+    input.value = 'Andheri';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const rows = picker.querySelectorAll<HTMLElement>('[data-station]');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0].textContent).toContain('Andheri');
+    expect(rows[0].querySelector('.chip')).not.toBeNull();
+
+    rows[0].click();
+    expect(cb.onPatch).toHaveBeenCalledWith(
+      expect.objectContaining({ routeFrom: rows[0].dataset.station }),
+    );
+    expect(picker.hasAttribute('open') || picker.classList.contains('on')).toBe(false);
+  });
+
+  it('FAST / SLOW toggle patches trainSpeed and recalculates the route summary', () => {
+    const { container, cb } = mountRouteHarness({
+      routeFrom: 'r_churchgate',
+      routeTo: 'r_borivali',
+      trainSpeed: 'fast',
+    });
+    const fast = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'fast' })!;
+    const slow = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'slow' })!;
+    expect(fast.totalMinutes).toBeLessThan(slow.totalMinutes);
+
+    expect(container.querySelector('.sum')?.textContent).toContain(String(fast.totalMinutes));
+    expect(container.querySelectorAll('.leg').length).toBeGreaterThan(0);
+
+    container.querySelector<HTMLElement>('[data-speed="slow"]')!.click();
+    expect(cb.onPatch).toHaveBeenCalledWith({ trainSpeed: 'slow' });
+    expect(container.querySelector('.sum')?.textContent).toContain(String(slow.totalMinutes));
+    expect(container.querySelector('[data-speed="slow"]')?.classList.contains('on')).toBe(true);
+  });
+
+  it('wires START TRIP ALARM, SHOW ON MAP and BUY TICKET actions with the plan', () => {
+    const { container, cb } = mountRouteHarness({
+      routeFrom: 'r_churchgate',
+      routeTo: 'r_borivali',
+    });
+    container.querySelector<HTMLElement>('[data-route-action="alarm"]')!.click();
+    container.querySelector<HTMLElement>('[data-route-action="map"]')!.click();
+    container.querySelector<HTMLElement>('[data-route-action="ticket"]')!.click();
+    const plan = cb.onStartTrip.mock.calls[0][0] as RoutePlan;
+    expect(plan.fromId).toBe('r_churchgate');
+    expect(plan.toId).toBe('r_borivali');
+    expect(cb.onShowOnMap).toHaveBeenCalledWith(plan);
+    expect(cb.onOpenTicket).toHaveBeenCalled();
+    expect(container.querySelector('[data-route-action="ticket"]')?.textContent).toContain(
+      'MUMBAI ONE',
+    );
+  });
+
+  it('swap exchanges from and to', () => {
+    const { container, cb } = mountRouteHarness({
+      routeFrom: 'r_churchgate',
+      routeTo: 'r_borivali',
+    });
+    container.querySelector<HTMLElement>('[data-route-action="swap"]')!.click();
+    expect(cb.onPatch).toHaveBeenCalledWith({ routeFrom: 'r_borivali', routeTo: 'r_churchgate' });
+  });
+});
+
+describe('Octilinear schematic Map', () => {
+  function mountMapHarness() {
+    document.body.innerHTML = '<div id="m"></div>';
+    const container = document.getElementById('m')!;
+    const ctrl = mountMap(container, idx, { onSelectStation: vi.fn() });
+    return { container, ctrl };
+  }
+
+  it('renders all enabled lines and hides upcoming/suspended by default', () => {
+    const { container, ctrl } = mountMapHarness();
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+    expect(container.querySelector('svg')).not.toBeNull();
+    expect(container.querySelector('[data-line="WR"]')).not.toBeNull();
+    expect(container.querySelector('[data-line="L1"]')).not.toBeNull();
+    expect(container.querySelector('[data-line="L4"]')).toBeNull();
+    expect(container.querySelector('[data-line="MONO"]')).toBeNull();
+
+    ctrl.render({
+      tracker: createTrackerState(),
+      store: { ...defaultStore(), includeUpcoming: true, includeSuspended: true },
+      activeRoute: null,
+    });
+    expect(container.querySelector('[data-line="L4"]')).not.toBeNull();
+    expect(container.querySelector('[data-line="MONO"]')).not.toBeNull();
+  });
+
+  it('dims non-route lines when an active route is set', () => {
+    const { container, ctrl } = mountMapHarness();
+    const plan = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'fast' })!;
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+    expect(container.querySelectorAll('.dim').length).toBe(0);
+
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: plan });
+    expect(container.querySelector('[data-line="L1"]')?.classList.contains('dim')).toBe(true);
+    expect(container.querySelector('[data-line="WR"]')?.classList.contains('dim')).toBe(false);
+    expect(container.querySelector('.route-overlay')).not.toBeNull();
+    expect(container.querySelectorAll('.route-marker').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('interpolates meDot along schematic segments', () => {
+    const line = idx.lineMap.get('L1')!;
+    const a = idx.stationMap.get(line.stations[0])!;
+    const b = idx.stationMap.get(line.stations[1])!;
+
+    const start = schematicPoint(idx, 'L1', 0)!;
+    expect(start).toEqual({ x: a.mx, y: a.my });
+    const mid = schematicPoint(idx, 'L1', line.cumDist[1] / 2)!;
+    expect(mid.x).toBeCloseTo((a.mx + b.mx) / 2, 5);
+    expect(mid.y).toBeCloseTo((a.my + b.my) / 2, 5);
+    const end = schematicPoint(idx, 'L1', 1e9)!;
+    const last = idx.stationMap.get(line.stations[line.stations.length - 1])!;
+    expect(end).toEqual({ x: last.mx, y: last.my });
+
+    const tracker = {
+      ...setManualPosition(createTrackerState(), idx, line.stations[0], 'L1', 1, 1000),
+      t: line.cumDist[1] / 2,
+    };
+    expect(meSchematicPoint(idx, tracker)!.x).toBeCloseTo(mid.x, 5);
+
+    const { container, ctrl } = mountMapHarness();
+    ctrl.render({ tracker, store: defaultStore(), activeRoute: null });
+    const dot = container.querySelector('.me')!;
+    expect(Number(dot.getAttribute('cx'))).toBeCloseTo(mid.x, 3);
+    expect(Number(dot.getAttribute('cy'))).toBeCloseTo(mid.y, 3);
+
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+    expect(container.querySelector('.me')).toBeNull();
+  });
+
+  it('legend chip toggles dimming of a line', () => {
+    const { container, ctrl } = mountMapHarness();
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+    container.querySelector<HTMLElement>('[data-legend-line="WR"]')!.click();
+    expect(container.querySelector('[data-line="WR"]')?.classList.contains('dim')).toBe(true);
+    container.querySelector<HTMLElement>('[data-legend-line="WR"]')!.click();
+    expect(container.querySelector('[data-line="WR"]')?.classList.contains('dim')).toBe(false);
+  });
+});
+
+describe('Lines view', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('flags L4 as UPCOMING and MONO as SUSPENDED and patches inclusion toggles', () => {
+    document.body.innerHTML = '<div id="l"></div>';
+    const container = document.getElementById('l')!;
+    let store = defaultStore();
+    const cb = { onPatch: vi.fn(), onSelectStation: vi.fn() };
+    const ctrl = mountLines(container, idx, cb);
+    cb.onPatch.mockImplementation((patch: Partial<StoreData>) => {
+      store = { ...store, ...patch };
+      ctrl.render({ store });
+    });
+    ctrl.render({ store });
+
+    expect(container.querySelector('[data-line-id="L4"] .status-badge.upcoming')?.textContent).toContain(
+      'UPCOMING',
+    );
+    expect(container.querySelector('[data-line-id="MONO"] .status-badge.suspended')?.textContent).toContain(
+      'SUSPENDED',
+    );
+
+    container.querySelector<HTMLElement>('[data-toggle="upcoming"]')!.click();
+    expect(cb.onPatch).toHaveBeenCalledWith({ includeUpcoming: true });
+    expect(container.querySelector('[data-toggle="upcoming"]')?.classList.contains('on')).toBe(true);
+
+    container.querySelector<HTMLElement>('[data-toggle="suspended"]')!.click();
+    expect(cb.onPatch).toHaveBeenCalledWith({ includeSuspended: true });
+    expect(store.includeSuspended).toBe(true);
+  });
+
+  it('expands a line and selects a station', () => {
+    document.body.innerHTML = '<div id="l"></div>';
+    const container = document.getElementById('l')!;
+    const cb = { onPatch: vi.fn(), onSelectStation: vi.fn() };
+    const ctrl = mountLines(container, idx, cb);
+    ctrl.render({ store: defaultStore() });
+    const ln = container.querySelector<HTMLElement>('[data-line-id="WR"]')!;
+    expect(ln.classList.contains('open')).toBe(false);
+    ln.querySelector<HTMLElement>('button')!.click();
+    expect(container.querySelector('[data-line-id="WR"]')?.classList.contains('open')).toBe(true);
+    container.querySelector<HTMLElement>('[data-line-id="WR"] [data-station]')!.click();
+    expect(cb.onSelectStation).toHaveBeenCalledWith('r_churchgate');
+  });
+});
+
+describe('Mumbai One ticket modal', () => {
+  it('renders From → To summary and the Mumbai One launch link', () => {
+    document.body.innerHTML = '<dialog id="t"></dialog>';
+    const dlg = document.getElementById('t')!;
+    const ctrl = mountTicket(dlg, { onToast: vi.fn() });
+    ctrl.open({ fromName: 'Churchgate', toName: 'Borivali' });
+
+    expect(dlg.textContent).toContain('Churchgate');
+    expect(dlg.textContent).toContain('Borivali');
+    expect(dlg.textContent).toContain('→');
+    const link = dlg.querySelector<HTMLAnchorElement>('a[data-mumbai-one]')!;
+    expect(link.href).toMatch(/mmrda|apps\.apple\.com|play\.google\.com/);
+    expect(link.textContent).toContain('OPEN MUMBAI ONE');
+    expect(dlg.querySelector('[data-ticket-action="copy"]')).not.toBeNull();
+    expect(ctrl.isOpen()).toBe(true);
+    ctrl.close();
+    expect(ctrl.isOpen()).toBe(false);
+  });
+
+  it('resolves platform-specific URLs', () => {
+    expect(MUMBAI_ONE_ANDROID_PACKAGE).toBe('com.mmrda');
+    expect(resolveMumbaiOneUrl('Mozilla/5.0 (Linux; Android 14)')).toContain(
+      'play.google.com/store/apps/details?id=com.mmrda',
+    );
+    expect(resolveMumbaiOneUrl('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toContain(
+      'apps.apple.com/in/app/mumbai-one/id6478221525',
+    );
+    expect(resolveMumbaiOneUrl('Mozilla/5.0 (Windows NT 10.0)')).toMatch(/^https:\/\//);
+  });
+
+  it('shows a no-route state without a route', () => {
+    document.body.innerHTML = '<dialog id="t"></dialog>';
+    const dlg = document.getElementById('t')!;
+    const ctrl = mountTicket(dlg, {});
+    ctrl.open(null);
+    expect(dlg.querySelector('a[data-mumbai-one]')).not.toBeNull();
+    expect(dlg.querySelector('[data-ticket-action="copy"]')).toBeNull();
+  });
+});

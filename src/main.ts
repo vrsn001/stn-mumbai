@@ -2,13 +2,402 @@ import '@fontsource/anton/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/ibm-plex-mono/latin-700.css';
+import './styles/tokens.css';
+import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
+import network from './data/network.json';
+import type { NetworkData } from './data/types';
+import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
+import { buildIndex } from './core/networkIndex';
+import { planRoute, type RoutePlan } from './core/router';
+import {
+  applyTheme,
+  loadStore,
+  patchStore,
+  type StoreData,
+  type ThemeMode,
+} from './core/store';
+import {
+  createTrackerState,
+  flipDirection,
+  getInterpolatedCoord,
+  onGpsFix,
+  reclaimLiveGps,
+  setManualPosition,
+  snapToStation,
+  stopGps,
+  switchLine,
+  tickDeadReckoning,
+  toggleEstimating,
+  type TrackerState,
+} from './core/tracker';
+import { advanceTripLeg, createActiveTrip } from './core/trip';
+import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
+import { showToast } from './ui/dom';
+import { mountHeader } from './ui/header';
+import { mountHere } from './ui/here';
+import { mountLines } from './ui/lines';
+import { mountMap } from './ui/map';
+import { mountRoute } from './ui/route';
+import { mountSheet } from './ui/sheet';
+import { mountTicket } from './ui/ticket';
 
+type Tab = 'here' | 'route' | 'map' | 'lines';
+const TABS: Tab[] = ['here', 'route', 'map', 'lines'];
+const DR_TICK_MS = 5_000;
+const DEMO_TICK_MS = 1_000;
+const DEMO_SPEED_MPS = 40;
+
+const idx = buildIndex(network as NetworkData);
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+let store: StoreData = loadStore(idx);
+let tracker: TrackerState = createTrackerState();
+let gpsError: string | null = null;
+let singleFired = false;
+let mapRoute: RoutePlan | null = null;
+let tab: Tab = 'here';
+let watchId: number | null = null;
+let demoTimer: ReturnType<typeof setInterval> | null = null;
+let demoDist = 0;
+let demoLineId = 'L1';
+let alarm: AlarmStatus = evaluateTripAlarm(idx, null, null, false, tracker);
+
+applyTheme(store.theme);
+
+const locOpts = () => ({
+  includeUpcoming: store.includeUpcoming,
+  includeSuspended: store.includeSuspended,
+});
+const toast = (msg: string): void => showToast($('toast'), msg);
+
+function currentStationId(): string | null {
+  const r = tracker.state;
+  if (!r || r.state === 'off') return null;
+  if (r.state === 'at' && r.stationId) return r.stationId;
+  return r.nearby[0]?.stationId ?? null;
+}
+
+function effectiveTheme(theme: ThemeMode): 'light' | 'dark' {
+  if (theme === 'auto') {
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return theme;
+}
+
+function setStore(patch: Partial<StoreData>): void {
+  store = patchStore(idx, store, patch);
+  renderAll();
+}
+
+function navigate(next: Tab): void {
+  if (location.hash !== `#${next}`) location.hash = `#${next}`;
+  else applyTab(next);
+}
+
+function applyTab(next: Tab): void {
+  if (tab === 'map' && next !== 'map') mapRoute = null;
+  tab = next;
+  for (const t of TABS) $(`v-${t}`).classList.toggle('on', t === next);
+  document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
+    const on = el.dataset.tab === next;
+    el.classList.toggle('on', on);
+    if (on) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+  renderAll();
+}
+
+// ---- UI mounts ----------------------------------------------------------
+const header = mountHeader($('hdr'), {
+  onToggleTheme: () => {
+    setStore({ theme: effectiveTheme(store.theme) === 'dark' ? 'light' : 'dark' });
+    applyTheme(store.theme);
+  },
+  onOpenTicket: () => openTicket(),
+});
+
+const overlay = mountAlarmOverlay($('boom'), {
+  onDismiss: () => {
+    overlay.stop();
+    renderAll();
+  },
+});
+
+const sheet = mountSheet($('sheet'), idx, {
+  onSetHere: (stationId, lineId, dir) => {
+    tracker = setManualPosition(tracker, idx, stationId, lineId, dir, Date.now(), locOpts());
+    navigate('here');
+    renderAll();
+  },
+  onAlarmHere: (stationId) => {
+    singleFired = false;
+    setStore({ singleDest: stationId, activeTrip: null });
+    toast(`ALARM SET · ${idx.stationMap.get(stationId)?.name ?? ''}`.toUpperCase());
+    navigate('here');
+  },
+  onRouteFrom: (stationId) => {
+    mapRoute = null;
+    setStore({ routeFrom: stationId });
+    navigate('route');
+  },
+  onRouteTo: (stationId) => {
+    mapRoute = null;
+    setStore({ routeTo: stationId });
+    navigate('route');
+  },
+  onSetHome: (stationId) => {
+    setStore({ home: stationId });
+    toast('HOME SAVED');
+  },
+  onSetWork: (stationId) => {
+    setStore({ work: stationId });
+    toast('WORK SAVED');
+  },
+  onCopyReport: (_text, copied) => toast(copied ? 'FIX REPORT COPIED' : 'COPY FAILED'),
+  onToast: toast,
+});
+
+const ticket = mountTicket($('ticket'), { onToast: toast });
+
+function openTicket(plan?: RoutePlan | null): void {
+  const p =
+    plan ??
+    (store.routeFrom && store.routeTo
+      ? { fromId: store.routeFrom, toId: store.routeTo }
+      : (store.activeTrip?.plan ?? null));
+  ticket.open(
+    p
+      ? {
+          fromName: idx.stationMap.get(p.fromId)?.name ?? p.fromId,
+          toName: idx.stationMap.get(p.toId)?.name ?? p.toId,
+        }
+      : null,
+  );
+}
+
+function openSheet(stationId: string): void {
+  sheet.open(stationId, {
+    preferredLineId: tracker.line,
+    locateOpts: locOpts(),
+    homeId: store.home,
+    workId: store.work,
+    gpsFix: tracker.fix,
+    gpsMode: tracker.mode,
+  });
+}
+
+function startTrip(plan: RoutePlan): void {
+  singleFired = false;
+  setStore({ activeTrip: createActiveTrip(plan), singleDest: null });
+  void requestNotificationPermission();
+  overlay.unlockAudio();
+  navigate('here');
+  toast('TRIP ALARM ARMED');
+}
+
+function clearAlarm(): void {
+  singleFired = false;
+  overlay.stop();
+  setStore({ activeTrip: null, singleDest: null });
+}
+
+function stopDemo(): void {
+  if (demoTimer !== null) clearInterval(demoTimer);
+  demoTimer = null;
+}
+
+function startGps(): void {
+  if (!('geolocation' in navigator)) {
+    gpsError = 'GPS unsupported';
+    toast('GPS NOT SUPPORTED ON THIS DEVICE');
+    renderAll();
+    return;
+  }
+  stopDemo();
+  gpsError = null;
+  tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      gpsError = null;
+      tracker = onGpsFix(
+        tracker,
+        idx,
+        {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          acc: pos.coords.accuracy ?? null,
+          spd: pos.coords.speed,
+          time: Date.now(),
+        },
+        locOpts(),
+      );
+      renderAll();
+    },
+    (err) => {
+      gpsError = err.message || 'GPS error';
+      toast(err.code === 1 ? 'LOCATION PERMISSION DENIED' : 'GPS SIGNAL LOST');
+      renderAll();
+    },
+    { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 },
+  );
+  renderAll();
+}
+
+function stopGpsWatch(): void {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  tracker = stopGps(tracker);
+  renderAll();
+}
+
+function toggleDemo(): void {
+  if (tracker.mode === 'demo') {
+    stopDemo();
+    tracker = createTrackerState();
+    renderAll();
+    return;
+  }
+  if (watchId !== null) stopGpsWatch();
+  demoLineId = tracker.line && idx.lineMap.has(tracker.line) ? tracker.line : 'L1';
+  demoDist = 0;
+  const line = idx.lineMap.get(demoLineId)!;
+  const total = line.cumDist[line.cumDist.length - 1] ?? 0;
+  overlay.unlockAudio();
+  demoTimer = setInterval(() => {
+    demoDist = demoDist + DEMO_SPEED_MPS * (DEMO_TICK_MS / 1000);
+    if (demoDist >= total) demoDist = 0;
+    const c = getInterpolatedCoord(idx, demoLineId, demoDist);
+    if (!c) return;
+    tracker = onGpsFix(
+      tracker,
+      idx,
+      { lat: c.lat, lng: c.lng, acc: 10, spd: DEMO_SPEED_MPS, time: Date.now() },
+      locOpts(),
+      'demo',
+    );
+    renderAll();
+  }, DEMO_TICK_MS);
+  toast(`DEMO RIDE · ${line.code}`);
+}
+
+const here = mountHere($('v-here'), idx, {
+  onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : startGps()),
+  onToggleDemo: toggleDemo,
+  onToggleEst: () => {
+    tracker = toggleEstimating(tracker);
+    renderAll();
+  },
+  onSwitchLine: (lineId) => {
+    tracker = switchLine(tracker, idx, lineId, Date.now(), locOpts());
+    renderAll();
+  },
+  onFlipDir: () => {
+    tracker = flipDirection(tracker, idx);
+    renderAll();
+  },
+  onUseLiveGps: () => {
+    tracker = reclaimLiveGps(tracker);
+    if (!tracker.gpsActive) startGps();
+    else renderAll();
+  },
+  onSnapStation: (stationId) => {
+    tracker = snapToStation(tracker, idx, stationId, Date.now(), locOpts());
+    renderAll();
+  },
+  onNextLeg: () => {
+    if (!store.activeTrip) return;
+    const next = advanceTripLeg(store.activeTrip);
+    if (next) setStore({ activeTrip: next });
+    else clearAlarm();
+  },
+  onClearAlarm: clearAlarm,
+  onQuickCommute: (target) => {
+    const dest = target === 'home' ? store.home : store.work;
+    const from = currentStationId();
+    if (!dest) return toast(`SET ${target.toUpperCase()} FIRST`);
+    if (!from) return toast('NO POSITION YET · START GPS OR PICK "I\'M HERE"');
+    const plan = planRoute(idx, from, dest, { trainSpeed: store.trainSpeed, ...locOpts() });
+    if (!plan) return toast('NO ROUTE FOUND');
+    startTrip(plan);
+  },
+  onSelectStation: openSheet,
+  onToast: toast,
+});
+
+const route = mountRoute($('v-route'), $('picker'), idx, {
+  onPatch: (patch) => {
+    mapRoute = null;
+    setStore(patch);
+  },
+  onStartTrip: startTrip,
+  onShowOnMap: (plan) => {
+    mapRoute = plan;
+    navigate('map');
+  },
+  onOpenTicket: (plan) => openTicket(plan),
+  onToast: toast,
+});
+
+const map = mountMap($('v-map'), idx, { onSelectStation: openSheet });
+
+const lines = mountLines($('v-lines'), idx, {
+  onPatch: setStore,
+  onSelectStation: openSheet,
+});
+
+// ---- render loop --------------------------------------------------------
+function evaluateAlarm(): void {
+  alarm = evaluateTripAlarm(idx, store.activeTrip, store.singleDest, singleFired, tracker);
+  if (!alarm.hit) return;
+  overlay.trigger(alarm);
+  if (store.activeTrip) {
+    const alerted = [...store.activeTrip.alertedLegs];
+    alerted[store.activeTrip.activeLegIndex] = true;
+    store = patchStore(idx, store, { activeTrip: { ...store.activeTrip, alertedLegs: alerted } });
+  } else {
+    singleFired = true;
+  }
+}
+
+function renderAll(): void {
+  evaluateAlarm();
+  const nowMs = Date.now();
+  header.render({ tracker, gpsError, theme: store.theme });
+  if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs });
+  else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
+  else if (tab === 'map') {
+    map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null });
+  } else lines.render({ store });
+}
+
+setInterval(() => {
+  const next = tickDeadReckoning(tracker, idx, Date.now(), locOpts());
+  if (next !== tracker) {
+    tracker = next;
+    renderAll();
+  } else if (alarm.active) {
+    renderAll();
+  }
+}, DR_TICK_MS);
+
+document.addEventListener('pointerdown', () => overlay.unlockAudio(), { once: true });
+
+function tabFromHash(): Tab {
+  const h = location.hash.replace('#', '') as Tab;
+  return TABS.includes(h) ? h : 'here';
+}
+window.addEventListener('hashchange', () => applyTab(tabFromHash()));
+
+// ---- PWA update banner (non-blocking) ------------------------------------
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  registerSW({ immediate: false });
+  const updateSW = registerSW({
+    immediate: false,
+    onNeedRefresh() {
+      $('swBar').classList.add('on');
+    },
+  });
+  $('swReload').addEventListener('click', () => void updateSW(true));
 }
 
-const root = document.querySelector<HTMLElement>('#app');
-if (root) {
-  root.textContent = 'STN. Mumbai v1.5';
-}
+applyTab(tabFromHash());
