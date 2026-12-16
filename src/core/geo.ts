@@ -1,0 +1,71 @@
+const EARTH_DIAMETER_M = 12_742_000;
+const EARTH_RADIUS_M = 6_371_000;
+const MUMBAI_CENTER = { lat: 19.07, lng: 72.88 } as const;
+const COS_MUMBAI_LAT = Math.cos((MUMBAI_CENTER.lat * Math.PI) / 180);
+
+const toRad = (deg: number): number => (deg * Math.PI) / 180;
+
+/**
+ * Computes great-circle distance in meters between two WGS84 coordinates.
+ */
+export function hav(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return EARTH_DIAMETER_M * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+/**
+ * Projects a WGS84 coordinate into local planar meters centered on Mumbai (19.07, 72.88).
+ */
+export function xy(lat: number, lng: number): [number, number] {
+  const x = toRad(lng - MUMBAI_CENTER.lng) * EARTH_RADIUS_M * COS_MUMBAI_LAT;
+  const y = toRad(lat - MUMBAI_CENTER.lat) * EARTH_RADIUS_M;
+  return [x, y];
+}
+
+/**
+ * Formats a distance in meters for display (`340 m`, `2.4 km`, `14 km`).
+ */
+export function fmtDist(meters: number): string {
+  const m = Math.max(0, meters);
+  if (m < 1000) {
+    return `${Math.round(m / 10) * 10} m`;
+  }
+  if (m < 10000) {
+    return `${(m / 1000).toFixed(1)} km`;
+  }
+  return `${(m / 1000).toFixed(0)} km`;
+}
+
+/**
+ * Estimates walking minutes for a straight-line distance in meters.
+ */
+export function walkMinutes(meters: number): number {
+  return Math.max(1, Math.round((meters * 1.25) / 80));
+}
+
+/**
+ * Picks high-contrast foreground ink (`#0b0b0b` or `#ffffff`) for a hex background color.
+ */
+export function lumContrast(hex: string): '#0b0b0b' | '#ffffff' {
+  const clean = hex.trim().replace(/^#/, '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  if (full.length !== 6) return '#ffffff';
+
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return '#ffffff';
+
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? '#0b0b0b' : '#ffffff';
+}
