@@ -1,0 +1,3036 @@
+{
+  "stations": [
+    {
+      "id": "r_churchgate",
+      "name": "Churchgate",
+      "lat": 18.93548,
+      "lng": 72.827174,
+      "verified": "osm",
+      "mx": 0,
+      "my": 340,
+      "lp": "l"
+    },
+    {
+      "id": "r_marinelines",
+      "name": "Marine Lines",
+      "lat": 18.945764,
+      "lng": 72.823719,
+      "verified": "osm",
+      "mx": 0,
+      "my": 300,
+      "lp": "l"
+    },
+    {
+      "id": "r_charniroad",
+      "name": "Charni Road",
+      "lat": 18.951844,
+      "lng": 72.81824,
+      "verified": "osm",
+      "mx": 0,
+      "my": 240,
+      "lp": "l"
+    },
+    {
+      "id": "r_grantroad",
+      "name": "Grant Road",
+      "lat": 18.963355,
+      "lng": 72.815826,
+      "verified": "osm",
+      "mx": 0,
+      "my": 210,
+      "lp": "r"
+    },
+    {
+      "id": "r_mumbaicentral",
+      "name": "Mumbai Central",
+      "lat": 18.97067,
+      "lng": 72.81938,
+      "verified": "datameet",
+      "mx": 0,
+      "my": 180,
+      "lp": "r"
+    },
+    {
+      "id": "r_mahalaxmi",
+      "name": "Mahalaxmi",
+      "lat": 18.9821,
+      "lng": 72.82391,
+      "verified": "datameet",
+      "mx": 0,
+      "my": 150,
+      "lp": "b"
+    },
+    {
+      "id": "r_lowerparel",
+      "name": "Lower Parel",
+      "lat": 18.99492,
+      "lng": 72.82962,
+      "verified": "datameet",
+      "mx": 0,
+      "my": 100,
+      "lp": "l"
+    },
+    {
+      "id": "r_prabhadevi",
+      "name": "Prabhadevi",
+      "lat": 19.00694,
+      "lng": 72.83543,
+      "verified": "datameet",
+      "mx": 0,
+      "my": 50,
+      "lp": "l"
+    },
+    {
+      "id": "r_dadar",
+      "name": "Dadar",
+      "lat": 19.01718,
+      "lng": 72.84297,
+      "verified": "datameet",
+      "mx": 0,
+      "my": 0,
+      "lp": "r"
+    },
+    {
+      "id": "r_matungaroad",
+      "name": "Matunga Road",
+      "lat": 19.02861,
+      "lng": 72.84714,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -52,
+      "lp": "l"
+    },
+    {
+      "id": "r_mahim",
+      "name": "Mahim",
+      "lat": 19.04055,
+      "lng": 72.84688,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -105,
+      "lp": "l"
+    },
+    {
+      "id": "r_bandra",
+      "name": "Bandra",
+      "lat": 19.05445,
+      "lng": 72.84045,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -145,
+      "lp": "l"
+    },
+    {
+      "id": "r_kharroad",
+      "name": "Khar Road",
+      "lat": 19.06917,
+      "lng": 72.84008,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -185,
+      "lp": "l"
+    },
+    {
+      "id": "r_santacruz",
+      "name": "Santacruz",
+      "lat": 19.08202,
+      "lng": 72.84134,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -225,
+      "lp": "l"
+    },
+    {
+      "id": "r_vileparle",
+      "name": "Vile Parle",
+      "lat": 19.09927,
+      "lng": 72.84363,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -265,
+      "lp": "l"
+    },
+    {
+      "id": "r_andheri",
+      "name": "Andheri",
+      "lat": 19.11743,
+      "lng": 72.84685,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -305,
+      "lp": "r"
+    },
+    {
+      "id": "r_jogeshwari",
+      "name": "Jogeshwari",
+      "lat": 19.13655,
+      "lng": 72.84907,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -353,
+      "lp": "l"
+    },
+    {
+      "id": "r_rammandir",
+      "name": "Ram Mandir",
+      "lat": 19.151023,
+      "lng": 72.850147,
+      "verified": "osm",
+      "mx": 0,
+      "my": -401,
+      "lp": "l"
+    },
+    {
+      "id": "r_goregaon",
+      "name": "Goregaon",
+      "lat": 19.16445,
+      "lng": 72.84939,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -449,
+      "lp": "l"
+    },
+    {
+      "id": "r_malad",
+      "name": "Malad",
+      "lat": 19.18709,
+      "lng": 72.84917,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -497,
+      "lp": "l"
+    },
+    {
+      "id": "r_kandivali",
+      "name": "Kandivali",
+      "lat": 19.20455,
+      "lng": 72.8521,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -545,
+      "lp": "l"
+    },
+    {
+      "id": "r_borivali",
+      "name": "Borivali",
+      "lat": 19.22874,
+      "lng": 72.85641,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -593,
+      "lp": "l"
+    },
+    {
+      "id": "r_dahisar",
+      "name": "Dahisar",
+      "lat": 19.25017,
+      "lng": 72.85959,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -641,
+      "lp": "l"
+    },
+    {
+      "id": "r_miraroad",
+      "name": "Mira Road",
+      "lat": 19.2803,
+      "lng": 72.85607,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -726,
+      "lp": "l"
+    },
+    {
+      "id": "r_bhayandar",
+      "name": "Bhayandar",
+      "lat": 19.31177,
+      "lng": 72.85304,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -766,
+      "lp": "l"
+    },
+    {
+      "id": "r_naigaon",
+      "name": "Naigaon",
+      "lat": 19.35087,
+      "lng": 72.84595,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -806,
+      "lp": "l"
+    },
+    {
+      "id": "r_vasairoad",
+      "name": "Vasai Road",
+      "lat": 19.38245,
+      "lng": 72.83222,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -846,
+      "lp": "l"
+    },
+    {
+      "id": "r_nallasopara",
+      "name": "Nallasopara",
+      "lat": 19.41824,
+      "lng": 72.81946,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -886,
+      "lp": "l"
+    },
+    {
+      "id": "r_virar",
+      "name": "Virar",
+      "lat": 19.45441,
+      "lng": 72.81174,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -926,
+      "lp": "l"
+    },
+    {
+      "id": "r_vaitarna",
+      "name": "Vaitarna",
+      "lat": 19.51767,
+      "lng": 72.84958,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -960,
+      "lp": "l"
+    },
+    {
+      "id": "r_saphale",
+      "name": "Saphale",
+      "lat": 19.57659,
+      "lng": 72.82183,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -994,
+      "lp": "l"
+    },
+    {
+      "id": "r_kelveroad",
+      "name": "Kelve Road",
+      "lat": 19.6246,
+      "lng": 72.79082,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1028,
+      "lp": "l"
+    },
+    {
+      "id": "r_palghar",
+      "name": "Palghar",
+      "lat": 19.69804,
+      "lng": 72.77248,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1062,
+      "lp": "l"
+    },
+    {
+      "id": "r_umroli",
+      "name": "Umroli",
+      "lat": 19.75445,
+      "lng": 72.76034,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1096,
+      "lp": "l"
+    },
+    {
+      "id": "r_boisar",
+      "name": "Boisar",
+      "lat": 19.79853,
+      "lng": 72.7619,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1130,
+      "lp": "l"
+    },
+    {
+      "id": "r_vangaon",
+      "name": "Vangaon",
+      "lat": 19.88284,
+      "lng": 72.76319,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1164,
+      "lp": "l"
+    },
+    {
+      "id": "r_dahanuroad",
+      "name": "Dahanu Road",
+      "lat": 19.99122,
+      "lng": 72.74337,
+      "verified": "datameet",
+      "mx": 0,
+      "my": -1198,
+      "lp": "l"
+    },
+    {
+      "id": "r_csmt",
+      "name": "CSMT",
+      "lat": 18.94448,
+      "lng": 72.8369,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 270,
+      "lp": "r"
+    },
+    {
+      "id": "r_masjid",
+      "name": "Masjid",
+      "lat": 18.95238,
+      "lng": 72.83856,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 234,
+      "lp": "r"
+    },
+    {
+      "id": "r_sandhurstroad",
+      "name": "Sandhurst Road",
+      "lat": 18.96231,
+      "lng": 72.83973,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 198,
+      "lp": "l"
+    },
+    {
+      "id": "r_byculla",
+      "name": "Byculla",
+      "lat": 18.97695,
+      "lng": 72.83321,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 162,
+      "lp": "r"
+    },
+    {
+      "id": "r_chinchpokli",
+      "name": "Chinchpokli",
+      "lat": 18.98679,
+      "lng": 72.83266,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 126,
+      "lp": "r"
+    },
+    {
+      "id": "r_curreyroad",
+      "name": "Currey Road",
+      "lat": 18.9937,
+      "lng": 72.83266,
+      "verified": "datameet",
+      "mx": 90,
+      "my": 90,
+      "lp": "r"
+    },
+    {
+      "id": "r_parel",
+      "name": "Parel",
+      "lat": 19.00905,
+      "lng": 72.8375,
+      "verified": "datameet",
+      "mx": 36,
+      "my": 36,
+      "lp": "r"
+    },
+    {
+      "id": "r_matunga",
+      "name": "Matunga",
+      "lat": 19.02735,
+      "lng": 72.84984,
+      "verified": "datameet",
+      "mx": 35,
+      "my": -35,
+      "lp": "l"
+    },
+    {
+      "id": "r_sion",
+      "name": "Sion",
+      "lat": 19.04772,
+      "lng": 72.86426,
+      "verified": "datameet",
+      "mx": 105,
+      "my": -105,
+      "lp": "l"
+    },
+    {
+      "id": "r_kurla",
+      "name": "Kurla",
+      "lat": 19.06522,
+      "lng": 72.87937,
+      "verified": "datameet",
+      "mx": 155,
+      "my": -155,
+      "lp": "l"
+    },
+    {
+      "id": "r_vidyavihar",
+      "name": "Vidyavihar",
+      "lat": 19.07926,
+      "lng": 72.89718,
+      "verified": "datameet",
+      "mx": 195,
+      "my": -195,
+      "lp": "l"
+    },
+    {
+      "id": "r_ghatkopar",
+      "name": "Ghatkopar",
+      "lat": 19.08598,
+      "lng": 72.90859,
+      "verified": "datameet",
+      "mx": 240,
+      "my": -240,
+      "lp": "r"
+    },
+    {
+      "id": "r_vikhroli",
+      "name": "Vikhroli",
+      "lat": 19.11196,
+      "lng": 72.92831,
+      "verified": "datameet",
+      "mx": 275,
+      "my": -275,
+      "lp": "l"
+    },
+    {
+      "id": "r_kanjurmarg",
+      "name": "Kanjurmarg",
+      "lat": 19.12818,
+      "lng": 72.92804,
+      "verified": "datameet",
+      "mx": 310,
+      "my": -310,
+      "lp": "l"
+    },
+    {
+      "id": "r_bhandup",
+      "name": "Bhandup",
+      "lat": 19.14201,
+      "lng": 72.93724,
+      "verified": "datameet",
+      "mx": 345,
+      "my": -345,
+      "lp": "l"
+    },
+    {
+      "id": "r_nahur",
+      "name": "Nahur",
+      "lat": 19.15465,
+      "lng": 72.94668,
+      "verified": "datameet",
+      "mx": 380,
+      "my": -380,
+      "lp": "l"
+    },
+    {
+      "id": "r_mulund",
+      "name": "Mulund",
+      "lat": 19.17235,
+      "lng": 72.95693,
+      "verified": "datameet",
+      "mx": 415,
+      "my": -415,
+      "lp": "l"
+    },
+    {
+      "id": "r_thane",
+      "name": "Thane",
+      "lat": 19.18576,
+      "lng": 72.97542,
+      "verified": "datameet",
+      "mx": 450,
+      "my": -450,
+      "lp": "l"
+    },
+    {
+      "id": "r_kalwa",
+      "name": "Kalwa",
+      "lat": 19.19605,
+      "lng": 72.99765,
+      "verified": "datameet",
+      "mx": 490,
+      "my": -450,
+      "lp": "t"
+    },
+    {
+      "id": "r_mumbra",
+      "name": "Mumbra",
+      "lat": 19.19022,
+      "lng": 73.02326,
+      "verified": "datameet",
+      "mx": 530,
+      "my": -450,
+      "lp": "b"
+    },
+    {
+      "id": "r_diva",
+      "name": "Diva",
+      "lat": 19.18839,
+      "lng": 73.0419,
+      "verified": "datameet",
+      "mx": 570,
+      "my": -450,
+      "lp": "t"
+    },
+    {
+      "id": "r_kopar",
+      "name": "Kopar",
+      "lat": 19.21135,
+      "lng": 73.07784,
+      "verified": "datameet",
+      "mx": 610,
+      "my": -450,
+      "lp": "b"
+    },
+    {
+      "id": "r_dombivli",
+      "name": "Dombivli",
+      "lat": 19.21822,
+      "lng": 73.0869,
+      "verified": "datameet",
+      "mx": 650,
+      "my": -450,
+      "lp": "t"
+    },
+    {
+      "id": "r_thakurli",
+      "name": "Thakurli",
+      "lat": 19.22577,
+      "lng": 73.09768,
+      "verified": "datameet",
+      "mx": 690,
+      "my": -450,
+      "lp": "b"
+    },
+    {
+      "id": "r_kalyan",
+      "name": "Kalyan",
+      "lat": 19.23472,
+      "lng": 73.12974,
+      "verified": "datameet",
+      "mx": 730,
+      "my": -450,
+      "lp": "t"
+    },
+    {
+      "id": "r_vithalwadi",
+      "name": "Vithalwadi",
+      "lat": 19.22923,
+      "lng": 73.14905,
+      "verified": "datameet",
+      "mx": 760,
+      "my": -420,
+      "lp": "r"
+    },
+    {
+      "id": "r_ulhasnagar",
+      "name": "Ulhasnagar",
+      "lat": 19.21822,
+      "lng": 73.16347,
+      "verified": "datameet",
+      "mx": 790,
+      "my": -390,
+      "lp": "r"
+    },
+    {
+      "id": "r_ambernath",
+      "name": "Ambernath",
+      "lat": 19.21038,
+      "lng": 73.18476,
+      "verified": "datameet",
+      "mx": 820,
+      "my": -360,
+      "lp": "r"
+    },
+    {
+      "id": "r_badlapur",
+      "name": "Badlapur",
+      "lat": 19.16639,
+      "lng": 73.23905,
+      "verified": "datameet",
+      "mx": 850,
+      "my": -330,
+      "lp": "r"
+    },
+    {
+      "id": "r_vangani",
+      "name": "Vangani",
+      "lat": 19.0943,
+      "lng": 73.30097,
+      "verified": "datameet",
+      "mx": 880,
+      "my": -300,
+      "lp": "r"
+    },
+    {
+      "id": "r_shelu",
+      "name": "Shelu",
+      "lat": 19.06299,
+      "lng": 73.31739,
+      "verified": "datameet",
+      "mx": 910,
+      "my": -270,
+      "lp": "r"
+    },
+    {
+      "id": "r_neral",
+      "name": "Neral",
+      "lat": 19.02711,
+      "lng": 73.31896,
+      "verified": "datameet",
+      "mx": 940,
+      "my": -240,
+      "lp": "r"
+    },
+    {
+      "id": "r_bhivpuriroad",
+      "name": "Bhivpuri Road",
+      "lat": 18.97065,
+      "lng": 73.33132,
+      "verified": "datameet",
+      "mx": 970,
+      "my": -210,
+      "lp": "r"
+    },
+    {
+      "id": "r_karjat",
+      "name": "Karjat",
+      "lat": 18.91116,
+      "lng": 73.32069,
+      "verified": "datameet",
+      "mx": 1000,
+      "my": -180,
+      "lp": "r"
+    },
+    {
+      "id": "r_shahad",
+      "name": "Shahad",
+      "lat": 19.2447,
+      "lng": 73.15861,
+      "verified": "datameet",
+      "mx": 760,
+      "my": -480,
+      "lp": "l"
+    },
+    {
+      "id": "r_ambivli",
+      "name": "Ambivli",
+      "lat": 19.26759,
+      "lng": 73.17171,
+      "verified": "datameet",
+      "mx": 790,
+      "my": -510,
+      "lp": "l"
+    },
+    {
+      "id": "r_titwala",
+      "name": "Titwala",
+      "lat": 19.2965,
+      "lng": 73.20271,
+      "verified": "datameet",
+      "mx": 820,
+      "my": -540,
+      "lp": "l"
+    },
+    {
+      "id": "r_khadavli",
+      "name": "Khadavli",
+      "lat": 19.35622,
+      "lng": 73.21871,
+      "verified": "datameet",
+      "mx": 850,
+      "my": -570,
+      "lp": "l"
+    },
+    {
+      "id": "r_vasind",
+      "name": "Vasind",
+      "lat": 19.40642,
+      "lng": 73.26769,
+      "verified": "datameet",
+      "mx": 880,
+      "my": -600,
+      "lp": "l"
+    },
+    {
+      "id": "r_asangaon",
+      "name": "Asangaon",
+      "lat": 19.43928,
+      "lng": 73.30786,
+      "verified": "datameet",
+      "mx": 910,
+      "my": -630,
+      "lp": "l"
+    },
+    {
+      "id": "r_atgaon",
+      "name": "Atgaon",
+      "lat": 19.50318,
+      "lng": 73.32769,
+      "verified": "datameet",
+      "mx": 940,
+      "my": -660,
+      "lp": "l"
+    },
+    {
+      "id": "r_thansit",
+      "name": "Thansit",
+      "lat": 19.54998,
+      "lng": 73.35181,
+      "verified": "datameet",
+      "mx": 970,
+      "my": -690,
+      "lp": "l"
+    },
+    {
+      "id": "r_khardi",
+      "name": "Khardi",
+      "lat": 19.57995,
+      "lng": 73.39344,
+      "verified": "datameet",
+      "mx": 1000,
+      "my": -720,
+      "lp": "l"
+    },
+    {
+      "id": "r_umbermali",
+      "name": "Umbermali",
+      "lat": 19.62803,
+      "lng": 73.42265,
+      "verified": "datameet",
+      "mx": 1030,
+      "my": -750,
+      "lp": "l"
+    },
+    {
+      "id": "r_kasara",
+      "name": "Kasara",
+      "lat": 19.64716,
+      "lng": 73.472,
+      "verified": "datameet",
+      "mx": 1060,
+      "my": -780,
+      "lp": "l"
+    },
+    {
+      "id": "r_dockyardroad",
+      "name": "Dockyard Road",
+      "lat": 18.967477,
+      "lng": 72.844548,
+      "verified": "osm",
+      "mx": 125,
+      "my": 163,
+      "lp": "r"
+    },
+    {
+      "id": "r_reayroad",
+      "name": "Reay Road",
+      "lat": 18.977551,
+      "lng": 72.844101,
+      "verified": "osm",
+      "mx": 155,
+      "my": 133,
+      "lp": "r"
+    },
+    {
+      "id": "r_cottongreen",
+      "name": "Cotton Green",
+      "lat": 18.987187,
+      "lng": 72.843896,
+      "verified": "osm",
+      "mx": 155,
+      "my": 105,
+      "lp": "r"
+    },
+    {
+      "id": "r_sewri",
+      "name": "Sewri",
+      "lat": 18.99878,
+      "lng": 72.854422,
+      "verified": "osm",
+      "mx": 155,
+      "my": 78,
+      "lp": "r"
+    },
+    {
+      "id": "r_wadalaroad",
+      "name": "Wadala Road",
+      "lat": 19.016136,
+      "lng": 72.858913,
+      "verified": "osm",
+      "mx": 155,
+      "my": 50,
+      "lp": "r"
+    },
+    {
+      "id": "r_gtbnagar",
+      "name": "GTB Nagar",
+      "lat": 19.038005,
+      "lng": 72.864345,
+      "verified": "osm",
+      "mx": 155,
+      "my": -20,
+      "lp": "l"
+    },
+    {
+      "id": "r_chunabhatti",
+      "name": "Chunabhatti",
+      "lat": 19.05177,
+      "lng": 72.869097,
+      "verified": "osm",
+      "mx": 155,
+      "my": -88,
+      "lp": "l"
+    },
+    {
+      "id": "r_tilaknagar",
+      "name": "Tilak Nagar",
+      "lat": 19.065786,
+      "lng": 72.89047,
+      "verified": "osm",
+      "mx": 220,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_chembur",
+      "name": "Chembur",
+      "lat": 19.062632,
+      "lng": 72.90114,
+      "verified": "osm",
+      "mx": 290,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_govandi",
+      "name": "Govandi",
+      "lat": 19.055369,
+      "lng": 72.91507,
+      "verified": "osm",
+      "mx": 345,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_mankhurd",
+      "name": "Mankhurd",
+      "lat": 19.048209,
+      "lng": 72.931714,
+      "verified": "osm",
+      "mx": 400,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_vashi",
+      "name": "Vashi",
+      "lat": 19.063291,
+      "lng": 72.998762,
+      "verified": "osm",
+      "mx": 450,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_sanpada",
+      "name": "Sanpada",
+      "lat": 19.065986,
+      "lng": 73.009533,
+      "verified": "osm",
+      "mx": 490,
+      "my": -155,
+      "lp": "t"
+    },
+    {
+      "id": "r_juinagar",
+      "name": "Juinagar",
+      "lat": 19.055865,
+      "lng": 73.018249,
+      "verified": "osm",
+      "mx": 525,
+      "my": -120,
+      "lp": "r"
+    },
+    {
+      "id": "r_nerul",
+      "name": "Nerul",
+      "lat": 19.03358,
+      "lng": 73.018158,
+      "verified": "osm",
+      "mx": 525,
+      "my": -82,
+      "lp": "l"
+    },
+    {
+      "id": "r_seawoods",
+      "name": "Seawoods–Darave",
+      "lat": 19.021819,
+      "lng": 73.019159,
+      "verified": "osm",
+      "mx": 525,
+      "my": -45,
+      "lp": "l"
+    },
+    {
+      "id": "r_belapur",
+      "name": "Belapur CBD",
+      "lat": 19.019008,
+      "lng": 73.03913,
+      "verified": "osm",
+      "mx": 570,
+      "my": -45,
+      "lp": "b"
+    },
+    {
+      "id": "r_kharghar",
+      "name": "Kharghar",
+      "lat": 19.025841,
+      "lng": 73.0593,
+      "verified": "osm",
+      "mx": 630,
+      "my": -45,
+      "lp": "b"
+    },
+    {
+      "id": "r_manasarovar",
+      "name": "Manasarovar",
+      "lat": 19.016434,
+      "lng": 73.080655,
+      "verified": "osm",
+      "mx": 680,
+      "my": -45,
+      "lp": "b"
+    },
+    {
+      "id": "r_khandeshwar",
+      "name": "Khandeshwar",
+      "lat": 19.00735,
+      "lng": 73.095283,
+      "verified": "osm",
+      "mx": 730,
+      "my": -45,
+      "lp": "b"
+    },
+    {
+      "id": "r_panvel",
+      "name": "Panvel",
+      "lat": 18.99092,
+      "lng": 73.12176,
+      "verified": "datameet",
+      "mx": 780,
+      "my": -45,
+      "lp": "r"
+    },
+    {
+      "id": "r_kingscircle",
+      "name": "King's Circle",
+      "lat": 19.031682,
+      "lng": 72.857737,
+      "verified": "osm",
+      "mx": 95,
+      "my": -10,
+      "lp": "t"
+    },
+    {
+      "id": "r_dighagaon",
+      "name": "Digha Gaon",
+      "lat": 19.180776,
+      "lng": 72.99443,
+      "verified": "osm",
+      "mx": 485,
+      "my": -415,
+      "lp": "r"
+    },
+    {
+      "id": "r_airoli",
+      "name": "Airoli",
+      "lat": 19.158523,
+      "lng": 72.999402,
+      "verified": "osm",
+      "mx": 525,
+      "my": -375,
+      "lp": "r"
+    },
+    {
+      "id": "r_rabale",
+      "name": "Rabale",
+      "lat": 19.136636,
+      "lng": 73.002782,
+      "verified": "osm",
+      "mx": 525,
+      "my": -325,
+      "lp": "r"
+    },
+    {
+      "id": "r_ghansoli",
+      "name": "Ghansoli",
+      "lat": 19.116311,
+      "lng": 73.00702,
+      "verified": "osm",
+      "mx": 525,
+      "my": -280,
+      "lp": "r"
+    },
+    {
+      "id": "r_koparkhairane",
+      "name": "Kopar Khairane",
+      "lat": 19.103245,
+      "lng": 73.011311,
+      "verified": "osm",
+      "mx": 525,
+      "my": -235,
+      "lp": "r"
+    },
+    {
+      "id": "r_turbhe",
+      "name": "Turbhe",
+      "lat": 19.076145,
+      "lng": 73.017699,
+      "verified": "osm",
+      "mx": 525,
+      "my": -190,
+      "lp": "r"
+    },
+    {
+      "id": "r_bamandongri",
+      "name": "Bamandongri",
+      "lat": 18.975208,
+      "lng": 73.024345,
+      "verified": "osm",
+      "mx": 525,
+      "my": -10,
+      "lp": "r"
+    },
+    {
+      "id": "r_kharkopar",
+      "name": "Kharkopar",
+      "lat": 18.959969,
+      "lng": 73.014093,
+      "verified": "osm",
+      "mx": 525,
+      "my": 25,
+      "lp": "r"
+    },
+    {
+      "id": "r_gavhan",
+      "name": "Gavhan",
+      "lat": 18.935252,
+      "lng": 73.022235,
+      "verified": "approx",
+      "mx": 525,
+      "my": 60,
+      "lp": "r"
+    },
+    {
+      "id": "r_ranjanpada",
+      "name": "Ranjanpada",
+      "lat": 18.909326,
+      "lng": 73.015828,
+      "verified": "osm",
+      "mx": 525,
+      "my": 95,
+      "lp": "r"
+    },
+    {
+      "id": "r_nhavasheva",
+      "name": "Nhava Sheva",
+      "lat": 18.898284,
+      "lng": 72.988152,
+      "verified": "osm",
+      "mx": 495,
+      "my": 125,
+      "lp": "r"
+    },
+    {
+      "id": "r_dronagiri",
+      "name": "Dronagiri",
+      "lat": 18.881377,
+      "lng": 72.964598,
+      "verified": "osm",
+      "mx": 465,
+      "my": 155,
+      "lp": "r"
+    },
+    {
+      "id": "r_uran",
+      "name": "Uran",
+      "lat": 18.878383,
+      "lng": 72.952516,
+      "verified": "osm",
+      "mx": 435,
+      "my": 185,
+      "lp": "r"
+    },
+    {
+      "id": "m1_versova",
+      "name": "Versova",
+      "lat": 19.130278,
+      "lng": 72.821387,
+      "verified": "osm",
+      "mx": -125,
+      "my": -285,
+      "lp": "b"
+    },
+    {
+      "id": "m1_dnnagar",
+      "name": "D.N. Nagar",
+      "lat": 19.128178,
+      "lng": 72.830812,
+      "verified": "osm",
+      "mx": -90,
+      "my": -285,
+      "lp": "b"
+    },
+    {
+      "id": "m1_azadnagar",
+      "name": "Azad Nagar",
+      "lat": 19.126805,
+      "lng": 72.838267,
+      "verified": "osm",
+      "mx": -55,
+      "my": -285,
+      "lp": "b"
+    },
+    {
+      "id": "m1_andheri",
+      "name": "Andheri",
+      "lat": 19.120914,
+      "lng": 72.848032,
+      "verified": "osm",
+      "mx": -25,
+      "my": -285,
+      "lp": "b"
+    },
+    {
+      "id": "m1_westernexpresshighway",
+      "name": "Western Express Highway",
+      "lat": 19.115863,
+      "lng": 72.856425,
+      "verified": "osm",
+      "mx": 60,
+      "my": -285,
+      "lp": "b"
+    },
+    {
+      "id": "m1_chakalajbnagar",
+      "name": "Chakala (J.B. Nagar)",
+      "lat": 19.112189,
+      "lng": 72.867001,
+      "verified": "osm",
+      "mx": 95,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_airportroad",
+      "name": "Airport Road",
+      "lat": 19.110326,
+      "lng": 72.873532,
+      "verified": "osm",
+      "mx": 120,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_marolnaka",
+      "name": "Marol Naka",
+      "lat": 19.108504,
+      "lng": 72.878578,
+      "verified": "osm",
+      "mx": 145,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_sakinaka",
+      "name": "Saki Naka",
+      "lat": 19.103217,
+      "lng": 72.888509,
+      "verified": "osm",
+      "mx": 195,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_asalpha",
+      "name": "Asalpha",
+      "lat": 19.096097,
+      "lng": 72.895413,
+      "verified": "osm",
+      "mx": 218,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_jagrutinagar",
+      "name": "Jagruti Nagar",
+      "lat": 19.09288,
+      "lng": 72.901276,
+      "verified": "osm",
+      "mx": 240,
+      "my": -285,
+      "lp": "t"
+    },
+    {
+      "id": "m1_ghatkopar",
+      "name": "Ghatkopar",
+      "lat": 19.086286,
+      "lng": 72.908123,
+      "verified": "osm",
+      "mx": 240,
+      "my": -262,
+      "lp": "r"
+    },
+    {
+      "id": "m2a_dahisareast",
+      "name": "Dahisar East",
+      "lat": 19.251578,
+      "lng": 72.867317,
+      "verified": "osm",
+      "mx": 60,
+      "my": -686,
+      "lp": "r"
+    },
+    {
+      "id": "m2a_anandnagar",
+      "name": "Anand Nagar",
+      "lat": 19.257243,
+      "lng": 72.86599,
+      "verified": "osm",
+      "mx": -45,
+      "my": -686,
+      "lp": "t"
+    },
+    {
+      "id": "m2a_kandarpada",
+      "name": "Kandarpada",
+      "lat": 19.2566,
+      "lng": 72.850651,
+      "verified": "osm",
+      "mx": -90,
+      "my": -641,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_mandapeshwar",
+      "name": "Mandapeshwar",
+      "lat": 19.249576,
+      "lng": 72.845762,
+      "verified": "osm",
+      "mx": -90,
+      "my": -617,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_eksar",
+      "name": "Eksar",
+      "lat": 19.240406,
+      "lng": 72.843523,
+      "verified": "osm",
+      "mx": -90,
+      "my": -593,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_borivaliwest",
+      "name": "Borivali West",
+      "lat": 19.23139,
+      "lng": 72.84084,
+      "verified": "osm",
+      "mx": -90,
+      "my": -569,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_pahadieksar",
+      "name": "Pahadi Eksar",
+      "lat": 19.222832,
+      "lng": 72.840919,
+      "verified": "osm",
+      "mx": -90,
+      "my": -545,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_kandivaliwest",
+      "name": "Kandivali West",
+      "lat": 19.213983,
+      "lng": 72.83733,
+      "verified": "osm",
+      "mx": -90,
+      "my": -521,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_dahanukarwadi",
+      "name": "Dahanukarwadi",
+      "lat": 19.206202,
+      "lng": 72.834825,
+      "verified": "osm",
+      "mx": -90,
+      "my": -497,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_valnai",
+      "name": "Valnai",
+      "lat": 19.196822,
+      "lng": 72.833832,
+      "verified": "osm",
+      "mx": -90,
+      "my": -473,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_maladwest",
+      "name": "Malad West",
+      "lat": 19.185286,
+      "lng": 72.835833,
+      "verified": "osm",
+      "mx": -90,
+      "my": -449,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_lowermalad",
+      "name": "Lower Malad",
+      "lat": 19.173107,
+      "lng": 72.836453,
+      "verified": "osm",
+      "mx": -90,
+      "my": -425,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_pahadigoregaon",
+      "name": "Pahadi Goregaon",
+      "lat": 19.162872,
+      "lng": 72.834836,
+      "verified": "osm",
+      "mx": -90,
+      "my": -401,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_goregaonwest",
+      "name": "Goregaon West",
+      "lat": 19.153029,
+      "lng": 72.835735,
+      "verified": "osm",
+      "mx": -90,
+      "my": -377,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_oshiwara",
+      "name": "Oshiwara",
+      "lat": 19.146055,
+      "lng": 72.833951,
+      "verified": "osm",
+      "mx": -90,
+      "my": -353,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_loweroshiwara",
+      "name": "Lower Oshiwara",
+      "lat": 19.140725,
+      "lng": 72.831729,
+      "verified": "osm",
+      "mx": -90,
+      "my": -329,
+      "lp": "l"
+    },
+    {
+      "id": "m2a_andheriwest",
+      "name": "Andheri West",
+      "lat": 19.129171,
+      "lng": 72.831467,
+      "verified": "osm",
+      "mx": -90,
+      "my": -305,
+      "lp": "l"
+    },
+    {
+      "id": "m7_gundavali",
+      "name": "Gundavali",
+      "lat": 19.114509,
+      "lng": 72.855177,
+      "verified": "osm",
+      "mx": 60,
+      "my": -305,
+      "lp": "r"
+    },
+    {
+      "id": "m7_mogra",
+      "name": "Mogra",
+      "lat": 19.128448,
+      "lng": 72.855465,
+      "verified": "osm",
+      "mx": 60,
+      "my": -334,
+      "lp": "r"
+    },
+    {
+      "id": "m7_jogeshwarieast",
+      "name": "Jogeshwari East",
+      "lat": 19.142934,
+      "lng": 72.855207,
+      "verified": "osm",
+      "mx": 60,
+      "my": -363,
+      "lp": "r"
+    },
+    {
+      "id": "m7_goregaoneast",
+      "name": "Goregaon East",
+      "lat": 19.152412,
+      "lng": 72.856622,
+      "verified": "osm",
+      "mx": 60,
+      "my": -392,
+      "lp": "r"
+    },
+    {
+      "id": "m7_aarey",
+      "name": "Aarey",
+      "lat": 19.169533,
+      "lng": 72.858836,
+      "verified": "osm",
+      "mx": 60,
+      "my": -421,
+      "lp": "r"
+    },
+    {
+      "id": "m7_dindoshi",
+      "name": "Dindoshi",
+      "lat": 19.179757,
+      "lng": 72.858321,
+      "verified": "osm",
+      "mx": 60,
+      "my": -450,
+      "lp": "r"
+    },
+    {
+      "id": "m7_kurar",
+      "name": "Kurar",
+      "lat": 19.187101,
+      "lng": 72.85854,
+      "verified": "osm",
+      "mx": 60,
+      "my": -479,
+      "lp": "r"
+    },
+    {
+      "id": "m7_akurli",
+      "name": "Akurli",
+      "lat": 19.198314,
+      "lng": 72.860647,
+      "verified": "osm",
+      "mx": 60,
+      "my": -508,
+      "lp": "r"
+    },
+    {
+      "id": "m7_poisar",
+      "name": "Poisar",
+      "lat": 19.203758,
+      "lng": 72.863339,
+      "verified": "osm",
+      "mx": 60,
+      "my": -537,
+      "lp": "r"
+    },
+    {
+      "id": "m7_magathane",
+      "name": "Magathane",
+      "lat": 19.217126,
+      "lng": 72.866797,
+      "verified": "osm",
+      "mx": 60,
+      "my": -566,
+      "lp": "r"
+    },
+    {
+      "id": "m7_devipada",
+      "name": "Devipada",
+      "lat": 19.224342,
+      "lng": 72.864227,
+      "verified": "osm",
+      "mx": 60,
+      "my": -595,
+      "lp": "r"
+    },
+    {
+      "id": "m7_rashtriyaudyan",
+      "name": "Rashtriya Udyan",
+      "lat": 19.234616,
+      "lng": 72.863159,
+      "verified": "osm",
+      "mx": 60,
+      "my": -624,
+      "lp": "r"
+    },
+    {
+      "id": "m7_ovaripada",
+      "name": "Ovaripada",
+      "lat": 19.24294,
+      "lng": 72.864196,
+      "verified": "osm",
+      "mx": 60,
+      "my": -653,
+      "lp": "r"
+    },
+    {
+      "id": "m9_pandurangwadi",
+      "name": "Pandurang Wadi",
+      "lat": 19.260096,
+      "lng": 72.872618,
+      "verified": "osm",
+      "mx": 60,
+      "my": -726,
+      "lp": "r"
+    },
+    {
+      "id": "m9_miragaon",
+      "name": "Miragaon",
+      "lat": 19.271016,
+      "lng": 72.880668,
+      "verified": "osm",
+      "mx": 60,
+      "my": -766,
+      "lp": "r"
+    },
+    {
+      "id": "m9_kashigaon",
+      "name": "Kashigaon",
+      "lat": 19.277686,
+      "lng": 72.880273,
+      "verified": "osm",
+      "mx": 60,
+      "my": -806,
+      "lp": "r"
+    },
+    {
+      "id": "m3_aareyjvlr",
+      "name": "Aarey JVLR",
+      "lat": 19.131081,
+      "lng": 72.884209,
+      "verified": "osm",
+      "mx": 170,
+      "my": -375,
+      "lp": "r"
+    },
+    {
+      "id": "m3_seepz",
+      "name": "SEEPZ",
+      "lat": 19.126225,
+      "lng": 72.873779,
+      "verified": "osm",
+      "mx": 170,
+      "my": -345,
+      "lp": "r"
+    },
+    {
+      "id": "m3_midcandheri",
+      "name": "MIDC Andheri",
+      "lat": 19.117429,
+      "lng": 72.873089,
+      "verified": "osm",
+      "mx": 170,
+      "my": -315,
+      "lp": "r"
+    },
+    {
+      "id": "m3_marolnaka",
+      "name": "Marol Naka",
+      "lat": 19.108152,
+      "lng": 72.879487,
+      "verified": "osm",
+      "mx": 170,
+      "my": -255,
+      "lp": "b"
+    },
+    {
+      "id": "m3_csmiat2",
+      "name": "CSMIA T2",
+      "lat": 19.102157,
+      "lng": 72.873666,
+      "verified": "osm",
+      "mx": 130,
+      "my": -255,
+      "lp": "b"
+    },
+    {
+      "id": "m3_saharroad",
+      "name": "Sahar Road",
+      "lat": 19.102056,
+      "lng": 72.864711,
+      "verified": "osm",
+      "mx": 95,
+      "my": -255,
+      "lp": "b"
+    },
+    {
+      "id": "m3_csmiat1",
+      "name": "CSMIA T1",
+      "lat": 19.09362,
+      "lng": 72.853081,
+      "verified": "osm",
+      "mx": 60,
+      "my": -255,
+      "lp": "b"
+    },
+    {
+      "id": "m3_santacruz",
+      "name": "Santacruz",
+      "lat": 19.079611,
+      "lng": 72.847057,
+      "verified": "osm",
+      "mx": 30,
+      "my": -225,
+      "lp": "r"
+    },
+    {
+      "id": "m3_vidyanagari",
+      "name": "Vidyanagari",
+      "lat": 19.069313,
+      "lng": 72.84984,
+      "verified": "osm",
+      "mx": 55,
+      "my": -200,
+      "lp": "r"
+    },
+    {
+      "id": "m3_bkc",
+      "name": "BKC",
+      "lat": 19.060234,
+      "lng": 72.854963,
+      "verified": "osm",
+      "mx": 55,
+      "my": -180,
+      "lp": "r"
+    },
+    {
+      "id": "m3_dharavi",
+      "name": "Dharavi",
+      "lat": 19.046364,
+      "lng": 72.850064,
+      "verified": "osm",
+      "mx": 30,
+      "my": -155,
+      "lp": "r"
+    },
+    {
+      "id": "m3_shitaladevimandir",
+      "name": "Shitaladevi Mandir",
+      "lat": 19.03832,
+      "lng": 72.842042,
+      "verified": "osm",
+      "mx": -30,
+      "my": -95,
+      "lp": "l"
+    },
+    {
+      "id": "m3_dadar",
+      "name": "Dadar",
+      "lat": 19.023353,
+      "lng": 72.839047,
+      "verified": "osm",
+      "mx": -30,
+      "my": 0,
+      "lp": "l"
+    },
+    {
+      "id": "m3_siddhivinayak",
+      "name": "Siddhivinayak",
+      "lat": 19.015959,
+      "lng": 72.830562,
+      "verified": "osm",
+      "mx": -30,
+      "my": 30,
+      "lp": "l"
+    },
+    {
+      "id": "m3_worli",
+      "name": "Worli",
+      "lat": 19.008596,
+      "lng": 72.819294,
+      "verified": "osm",
+      "mx": -30,
+      "my": 60,
+      "lp": "l"
+    },
+    {
+      "id": "m3_acharyaatrechowk",
+      "name": "Acharya Atre Chowk",
+      "lat": 18.997806,
+      "lng": 72.817695,
+      "verified": "osm",
+      "mx": -30,
+      "my": 90,
+      "lp": "l"
+    },
+    {
+      "id": "m3_sciencemuseum",
+      "name": "Science Museum",
+      "lat": 18.990869,
+      "lng": 72.821353,
+      "verified": "osm",
+      "mx": -30,
+      "my": 120,
+      "lp": "l"
+    },
+    {
+      "id": "m3_mahalaxmi",
+      "name": "Mahalaxmi",
+      "lat": 18.979467,
+      "lng": 72.825405,
+      "verified": "osm",
+      "mx": -30,
+      "my": 150,
+      "lp": "l"
+    },
+    {
+      "id": "m3_mumbaicentral",
+      "name": "Mumbai Central",
+      "lat": 18.969987,
+      "lng": 72.821178,
+      "verified": "osm",
+      "mx": -30,
+      "my": 180,
+      "lp": "l"
+    },
+    {
+      "id": "m3_grantroad",
+      "name": "Grant Road",
+      "lat": 18.963215,
+      "lng": 72.818043,
+      "verified": "osm",
+      "mx": -30,
+      "my": 210,
+      "lp": "l"
+    },
+    {
+      "id": "m3_girgaon",
+      "name": "Girgaon",
+      "lat": 18.952126,
+      "lng": 72.822235,
+      "verified": "osm",
+      "mx": -30,
+      "my": 240,
+      "lp": "l"
+    },
+    {
+      "id": "m3_kalbadevi",
+      "name": "Kalbadevi",
+      "lat": 18.946345,
+      "lng": 72.827204,
+      "verified": "osm",
+      "mx": 30,
+      "my": 300,
+      "lp": "t"
+    },
+    {
+      "id": "m3_csmt",
+      "name": "CSMT",
+      "lat": 18.940873,
+      "lng": 72.8319,
+      "verified": "osm",
+      "mx": 90,
+      "my": 300,
+      "lp": "r"
+    },
+    {
+      "id": "m3_hutatmachowk",
+      "name": "Hutatma Chowk",
+      "lat": 18.93417,
+      "lng": 72.83252,
+      "verified": "osm",
+      "mx": 90,
+      "my": 370,
+      "lp": "r"
+    },
+    {
+      "id": "m3_churchgate",
+      "name": "Churchgate",
+      "lat": 18.931486,
+      "lng": 72.826932,
+      "verified": "osm",
+      "mx": 0,
+      "my": 370,
+      "lp": "l"
+    },
+    {
+      "id": "m3_vidhanbhavan",
+      "name": "Vidhan Bhavan",
+      "lat": 18.92475,
+      "lng": 72.825439,
+      "verified": "osm",
+      "mx": 0,
+      "my": 400,
+      "lp": "r"
+    },
+    {
+      "id": "m3_cuffeparade",
+      "name": "Cuffe Parade",
+      "lat": 18.913577,
+      "lng": 72.820688,
+      "verified": "osm",
+      "mx": 0,
+      "my": 430,
+      "lp": "r"
+    },
+    {
+      "id": "m2b_diamondgarden",
+      "name": "Diamond Garden",
+      "lat": 19.051774,
+      "lng": 72.901822,
+      "verified": "osm",
+      "mx": 318,
+      "my": -120,
+      "lp": "t"
+    },
+    {
+      "id": "m2b_shivajichowk",
+      "name": "Shivaji Chowk",
+      "lat": 19.048381,
+      "lng": 72.906492,
+      "verified": "osm",
+      "mx": 345,
+      "my": -120,
+      "lp": "b"
+    },
+    {
+      "id": "m2b_bsnlmetro",
+      "name": "BSNL Metro",
+      "lat": 19.04485,
+      "lng": 72.917532,
+      "verified": "osm",
+      "mx": 372,
+      "my": -120,
+      "lp": "t"
+    },
+    {
+      "id": "m2b_mankhurd",
+      "name": "Mankhurd",
+      "lat": 19.049167,
+      "lng": 72.931162,
+      "verified": "osm",
+      "mx": 400,
+      "my": -120,
+      "lp": "b"
+    },
+    {
+      "id": "m2b_mandale",
+      "name": "Mandale",
+      "lat": 19.049596,
+      "lng": 72.938694,
+      "verified": "osm",
+      "mx": 428,
+      "my": -120,
+      "lp": "b"
+    },
+    {
+      "id": "n1_belapurterminal",
+      "name": "Belapur Terminal",
+      "lat": 19.020529,
+      "lng": 73.040306,
+      "verified": "osm",
+      "mx": 570,
+      "my": -75,
+      "lp": "t"
+    },
+    {
+      "id": "n1_sector7belapur",
+      "name": "Sector 7 Belapur",
+      "lat": 19.023003,
+      "lng": 73.047947,
+      "verified": "osm",
+      "mx": 590,
+      "my": -75,
+      "lp": "b"
+    },
+    {
+      "id": "n1_sciencepark",
+      "name": "Science Park",
+      "lat": 19.025297,
+      "lng": 73.054924,
+      "verified": "osm",
+      "mx": 610,
+      "my": -75,
+      "lp": "t"
+    },
+    {
+      "id": "n1_utsavchowk",
+      "name": "Utsav Chowk",
+      "lat": 19.032588,
+      "lng": 73.058979,
+      "verified": "osm",
+      "mx": 630,
+      "my": -75,
+      "lp": "r"
+    },
+    {
+      "id": "n1_sector11kharghar",
+      "name": "Sector 11 Kharghar",
+      "lat": 19.037688,
+      "lng": 73.064094,
+      "verified": "osm",
+      "mx": 630,
+      "my": -100,
+      "lp": "l"
+    },
+    {
+      "id": "n1_sector14kharghar",
+      "name": "Sector 14 Kharghar",
+      "lat": 19.043227,
+      "lng": 73.074339,
+      "verified": "osm",
+      "mx": 630,
+      "my": -125,
+      "lp": "r"
+    },
+    {
+      "id": "n1_centralpark",
+      "name": "Central Park",
+      "lat": 19.053674,
+      "lng": 73.076029,
+      "verified": "osm",
+      "mx": 630,
+      "my": -150,
+      "lp": "l"
+    },
+    {
+      "id": "n1_pethapada",
+      "name": "Pethapada",
+      "lat": 19.06387,
+      "lng": 73.077393,
+      "verified": "osm",
+      "mx": 630,
+      "my": -175,
+      "lp": "l"
+    },
+    {
+      "id": "n1_sector34kharghar",
+      "name": "Sector 34 Kharghar",
+      "lat": 19.073646,
+      "lng": 73.08186,
+      "verified": "osm",
+      "mx": 655,
+      "my": -200,
+      "lp": "r"
+    },
+    {
+      "id": "n1_panchanand",
+      "name": "Panchanand",
+      "lat": 19.074636,
+      "lng": 73.090672,
+      "verified": "osm",
+      "mx": 680,
+      "my": -225,
+      "lp": "r"
+    },
+    {
+      "id": "n1_pendhar",
+      "name": "Pendhar",
+      "lat": 19.072228,
+      "lng": 73.097859,
+      "verified": "osm",
+      "mx": 705,
+      "my": -250,
+      "lp": "r"
+    },
+    {
+      "id": "mo_chembur",
+      "name": "Chembur",
+      "lat": 19.061213,
+      "lng": 72.897591,
+      "verified": "osm",
+      "mx": 260,
+      "my": -126,
+      "lp": "l"
+    },
+    {
+      "id": "mo_vnpuravmarg",
+      "name": "V.N. Purav Marg",
+      "lat": 19.052642,
+      "lng": 72.894279,
+      "verified": "osm",
+      "mx": 260,
+      "my": -104,
+      "lp": "l"
+    },
+    {
+      "id": "mo_fertilisertownship",
+      "name": "Fertiliser Township",
+      "lat": 19.043878,
+      "lng": 72.893456,
+      "verified": "osm",
+      "mx": 260,
+      "my": -82,
+      "lp": "r"
+    },
+    {
+      "id": "mo_bharatpetroleum",
+      "name": "Bharat Petroleum",
+      "lat": 19.035284,
+      "lng": 72.895555,
+      "verified": "osm",
+      "mx": 260,
+      "my": -59,
+      "lp": "b"
+    },
+    {
+      "id": "mo_mysorecolony",
+      "name": "Mysore Colony",
+      "lat": 19.027717,
+      "lng": 72.89144,
+      "verified": "osm",
+      "mx": 235,
+      "my": -59,
+      "lp": "b"
+    },
+    {
+      "id": "mo_bhaktipark",
+      "name": "Bhakti Park",
+      "lat": 19.028972,
+      "lng": 72.877572,
+      "verified": "osm",
+      "mx": 210,
+      "my": -59,
+      "lp": "b"
+    },
+    {
+      "id": "mo_wadaladepot",
+      "name": "Wadala Depot",
+      "lat": 19.038824,
+      "lng": 72.874025,
+      "verified": "osm",
+      "mx": 185,
+      "my": -84,
+      "lp": "l"
+    },
+    {
+      "id": "mo_gtbnagar",
+      "name": "GTB Nagar",
+      "lat": 19.036687,
+      "lng": 72.870786,
+      "verified": "osm",
+      "mx": 185,
+      "my": -60,
+      "lp": "r"
+    },
+    {
+      "id": "mo_antophill",
+      "name": "Antop Hill",
+      "lat": 19.030181,
+      "lng": 72.86695,
+      "verified": "osm",
+      "mx": 185,
+      "my": -36,
+      "lp": "r"
+    },
+    {
+      "id": "mo_acharyaatrenagar",
+      "name": "Acharya Atre Nagar",
+      "lat": 19.023647,
+      "lng": 72.863799,
+      "verified": "osm",
+      "mx": 185,
+      "my": -12,
+      "lp": "r"
+    },
+    {
+      "id": "mo_wadalabridge",
+      "name": "Wadala Bridge",
+      "lat": 19.017485,
+      "lng": 72.859317,
+      "verified": "osm",
+      "mx": 185,
+      "my": 15,
+      "lp": "r"
+    },
+    {
+      "id": "mo_dadareast",
+      "name": "Dadar East",
+      "lat": 19.016253,
+      "lng": 72.852227,
+      "verified": "osm",
+      "mx": 75,
+      "my": 15,
+      "lp": "t"
+    },
+    {
+      "id": "mo_naigaon",
+      "name": "Naigaon",
+      "lat": 19.009539,
+      "lng": 72.847871,
+      "verified": "osm",
+      "mx": 75,
+      "my": 35,
+      "lp": "l"
+    },
+    {
+      "id": "mo_ambedkarnagar",
+      "name": "Ambedkar Nagar",
+      "lat": 19.001592,
+      "lng": 72.844227,
+      "verified": "osm",
+      "mx": 75,
+      "my": 55,
+      "lp": "r"
+    },
+    {
+      "id": "mo_mintcolony",
+      "name": "Mint Colony",
+      "lat": 18.994514,
+      "lng": 72.843309,
+      "verified": "osm",
+      "mx": 55,
+      "my": 75,
+      "lp": "r"
+    },
+    {
+      "id": "mo_lowerparel",
+      "name": "Lower Parel",
+      "lat": 18.99312,
+      "lng": 72.83147,
+      "verified": "osm",
+      "mx": 30,
+      "my": 100,
+      "lp": "r"
+    },
+    {
+      "id": "mo_santgadgemaharajchowk",
+      "name": "Sant Gadge Maharaj Chowk",
+      "lat": 18.983092,
+      "lng": 72.828587,
+      "verified": "osm",
+      "mx": 30,
+      "my": 140,
+      "lp": "r"
+    },
+    {
+      "id": "m2b_chembur",
+      "name": "Chembur",
+      "lat": 19.054151,
+      "lng": 72.893483,
+      "verified": "osm",
+      "mx": 290,
+      "my": -120,
+      "lp": "b"
+    },
+    {
+      "id": "m4_cadburyjunction",
+      "name": "Cadbury Junction",
+      "lat": 19.206418,
+      "lng": 72.970449,
+      "verified": "osm",
+      "mx": 420,
+      "my": -480,
+      "lp": "l"
+    },
+    {
+      "id": "m4_majiwada",
+      "name": "Majiwada",
+      "lat": 19.211558,
+      "lng": 72.97577,
+      "verified": "osm",
+      "mx": 420,
+      "my": -510,
+      "lp": "l"
+    },
+    {
+      "id": "m4_kapurbawdi",
+      "name": "Kapurbawdi",
+      "lat": 19.224143,
+      "lng": 72.977424,
+      "verified": "osm",
+      "mx": 420,
+      "my": -540,
+      "lp": "l"
+    },
+    {
+      "id": "m4_manpada",
+      "name": "Manpada",
+      "lat": 19.230762,
+      "lng": 72.976683,
+      "verified": "osm",
+      "mx": 420,
+      "my": -570,
+      "lp": "l"
+    },
+    {
+      "id": "m4_tikujiniwadi",
+      "name": "Tikuji-ni-wadi",
+      "lat": 19.23836,
+      "lng": 72.97561,
+      "verified": "osm",
+      "mx": 420,
+      "my": -600,
+      "lp": "l"
+    },
+    {
+      "id": "m4_dongripada",
+      "name": "Dongripada",
+      "lat": 19.25059,
+      "lng": 72.973262,
+      "verified": "osm",
+      "mx": 420,
+      "my": -630,
+      "lp": "l"
+    },
+    {
+      "id": "m4_vijaygarden",
+      "name": "Vijay Garden",
+      "lat": 19.258726,
+      "lng": 72.970134,
+      "verified": "osm",
+      "mx": 420,
+      "my": -660,
+      "lp": "l"
+    },
+    {
+      "id": "m4_kasarvadavali",
+      "name": "Kasarvadavali",
+      "lat": 19.267429,
+      "lng": 72.966646,
+      "verified": "osm",
+      "mx": 420,
+      "my": -690,
+      "lp": "l"
+    },
+    {
+      "id": "m4_gowniwada",
+      "name": "Gowniwada",
+      "lat": 19.276747,
+      "lng": 72.958227,
+      "verified": "osm",
+      "mx": 390,
+      "my": -720,
+      "lp": "l"
+    },
+    {
+      "id": "m4_gaimukh",
+      "name": "Gaimukh",
+      "lat": 19.284435,
+      "lng": 72.946808,
+      "verified": "osm",
+      "mx": 360,
+      "my": -750,
+      "lp": "l"
+    }
+  ],
+  "lines": [
+    {
+      "id": "L1",
+      "code": "1",
+      "family": "1|#1f5cff",
+      "name": "Blue Line 1 · Versova–Ghatkopar",
+      "color": "#1f5cff",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "m1_versova",
+        "m1_dnnagar",
+        "m1_azadnagar",
+        "m1_andheri",
+        "m1_westernexpresshighway",
+        "m1_chakalajbnagar",
+        "m1_airportroad",
+        "m1_marolnaka",
+        "m1_sakinaka",
+        "m1_asalpha",
+        "m1_jagrutinagar",
+        "m1_ghatkopar"
+      ]
+    },
+    {
+      "id": "L2A",
+      "code": "2A",
+      "family": "2A|#ffd400",
+      "name": "Yellow Line 2A · Dahisar E–Andheri W",
+      "color": "#ffd400",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "m2a_dahisareast",
+        "m2a_anandnagar",
+        "m2a_kandarpada",
+        "m2a_mandapeshwar",
+        "m2a_eksar",
+        "m2a_borivaliwest",
+        "m2a_pahadieksar",
+        "m2a_kandivaliwest",
+        "m2a_dahanukarwadi",
+        "m2a_valnai",
+        "m2a_maladwest",
+        "m2a_lowermalad",
+        "m2a_pahadigoregaon",
+        "m2a_goregaonwest",
+        "m2a_oshiwara",
+        "m2a_loweroshiwara",
+        "m2a_andheriwest"
+      ]
+    },
+    {
+      "id": "L2B",
+      "code": "2B",
+      "family": "2B|#e0a100",
+      "name": "Yellow Line 2B · Chembur–Mandale",
+      "color": "#e0a100",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "partial",
+      "statusNote": "Phase 1 · Chembur–Mandale",
+      "stations": [
+        "m2b_chembur",
+        "m2b_diamondgarden",
+        "m2b_shivajichowk",
+        "m2b_bsnlmetro",
+        "m2b_mankhurd",
+        "m2b_mandale"
+      ]
+    },
+    {
+      "id": "L3",
+      "code": "3",
+      "family": "3|#00b2b8",
+      "name": "Aqua Line 3 · Aarey JVLR–Cuffe Parade",
+      "color": "#00b2b8",
+      "kind": "metro",
+      "avgSpeedKmh": 35,
+      "underground": true,
+      "status": "live",
+      "statusNote": "Underground: GPS drops",
+      "stations": [
+        "m3_aareyjvlr",
+        "m3_seepz",
+        "m3_midcandheri",
+        "m3_marolnaka",
+        "m3_csmiat2",
+        "m3_saharroad",
+        "m3_csmiat1",
+        "m3_santacruz",
+        "m3_vidyanagari",
+        "m3_bkc",
+        "m3_dharavi",
+        "m3_shitaladevimandir",
+        "m3_dadar",
+        "m3_siddhivinayak",
+        "m3_worli",
+        "m3_acharyaatrechowk",
+        "m3_sciencemuseum",
+        "m3_mahalaxmi",
+        "m3_mumbaicentral",
+        "m3_grantroad",
+        "m3_girgaon",
+        "m3_kalbadevi",
+        "m3_csmt",
+        "m3_hutatmachowk",
+        "m3_churchgate",
+        "m3_vidhanbhavan",
+        "m3_cuffeparade"
+      ]
+    },
+    {
+      "id": "L4",
+      "code": "4",
+      "family": "4|#2e7d32",
+      "name": "Green Line 4 · Cadbury Jn–Gaimukh",
+      "color": "#2e7d32",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "upcoming",
+      "statusNote": "Trial runs · awaiting CMRS",
+      "stations": [
+        "m4_cadburyjunction",
+        "m4_majiwada",
+        "m4_kapurbawdi",
+        "m4_manpada",
+        "m4_tikujiniwadi",
+        "m4_dongripada",
+        "m4_vijaygarden",
+        "m4_kasarvadavali",
+        "m4_gowniwada",
+        "m4_gaimukh"
+      ]
+    },
+    {
+      "id": "L7",
+      "code": "7",
+      "family": "7|#ec1c24",
+      "name": "Red Line 7 · Gundavali–Dahisar E",
+      "color": "#ec1c24",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "m7_gundavali",
+        "m7_mogra",
+        "m7_jogeshwarieast",
+        "m7_goregaoneast",
+        "m7_aarey",
+        "m7_dindoshi",
+        "m7_kurar",
+        "m7_akurli",
+        "m7_poisar",
+        "m7_magathane",
+        "m7_devipada",
+        "m7_rashtriyaudyan",
+        "m7_ovaripada",
+        "m2a_dahisareast"
+      ]
+    },
+    {
+      "id": "L9",
+      "code": "9",
+      "family": "9|#a1122f",
+      "name": "Red Line 9 · Dahisar E–Kashigaon",
+      "color": "#a1122f",
+      "kind": "metro",
+      "avgSpeedKmh": 33,
+      "underground": false,
+      "status": "partial",
+      "statusNote": "Phase 1 · Dahisar E–Kashigaon",
+      "stations": [
+        "m2a_dahisareast",
+        "m9_pandurangwadi",
+        "m9_miragaon",
+        "m9_kashigaon"
+      ]
+    },
+    {
+      "id": "NM1",
+      "code": "NM1",
+      "family": "NM1|#ff2e93",
+      "name": "Navi Mumbai Metro 1 · Belapur–Pendhar",
+      "color": "#ff2e93",
+      "kind": "metro",
+      "avgSpeedKmh": 30,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "n1_belapurterminal",
+        "n1_sector7belapur",
+        "n1_sciencepark",
+        "n1_utsavchowk",
+        "n1_sector11kharghar",
+        "n1_sector14kharghar",
+        "n1_centralpark",
+        "n1_pethapada",
+        "n1_sector34kharghar",
+        "n1_panchanand",
+        "n1_pendhar"
+      ]
+    },
+    {
+      "id": "MONO",
+      "code": "MONO",
+      "family": "MONO|#7d7d7d",
+      "name": "Monorail · Chembur–Sant Gadge Maharaj Chowk",
+      "color": "#7d7d7d",
+      "kind": "mono",
+      "avgSpeedKmh": 22,
+      "underground": false,
+      "status": "suspended",
+      "statusNote": "Service temporarily suspended pending safety clearance",
+      "stations": [
+        "mo_chembur",
+        "mo_vnpuravmarg",
+        "mo_fertilisertownship",
+        "mo_bharatpetroleum",
+        "mo_mysorecolony",
+        "mo_bhaktipark",
+        "mo_wadaladepot",
+        "mo_gtbnagar",
+        "mo_antophill",
+        "mo_acharyaatrenagar",
+        "mo_wadalabridge",
+        "mo_dadareast",
+        "mo_naigaon",
+        "mo_ambedkarnagar",
+        "mo_mintcolony",
+        "mo_lowerparel",
+        "mo_santgadgemaharajchowk"
+      ]
+    },
+    {
+      "id": "WR",
+      "code": "W",
+      "family": "W|#ff6a00",
+      "name": "Western Railway · Churchgate–Dahanu Rd",
+      "color": "#ff6a00",
+      "kind": "rail",
+      "avgSpeedKmh": 38,
+      "fastSpeedKmh": 52,
+      "fastStops": [
+        "r_churchgate",
+        "r_mumbaicentral",
+        "r_dadar",
+        "r_bandra",
+        "r_andheri",
+        "r_borivali",
+        "r_bhayandar",
+        "r_vasairoad",
+        "r_virar",
+        "r_vaitarna",
+        "r_saphale",
+        "r_kelveroad",
+        "r_palghar",
+        "r_umroli",
+        "r_boisar",
+        "r_vangaon",
+        "r_dahanuroad"
+      ],
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_churchgate",
+        "r_marinelines",
+        "r_charniroad",
+        "r_grantroad",
+        "r_mumbaicentral",
+        "r_mahalaxmi",
+        "r_lowerparel",
+        "r_prabhadevi",
+        "r_dadar",
+        "r_matungaroad",
+        "r_mahim",
+        "r_bandra",
+        "r_kharroad",
+        "r_santacruz",
+        "r_vileparle",
+        "r_andheri",
+        "r_jogeshwari",
+        "r_rammandir",
+        "r_goregaon",
+        "r_malad",
+        "r_kandivali",
+        "r_borivali",
+        "r_dahisar",
+        "r_miraroad",
+        "r_bhayandar",
+        "r_naigaon",
+        "r_vasairoad",
+        "r_nallasopara",
+        "r_virar",
+        "r_vaitarna",
+        "r_saphale",
+        "r_kelveroad",
+        "r_palghar",
+        "r_umroli",
+        "r_boisar",
+        "r_vangaon",
+        "r_dahanuroad"
+      ]
+    },
+    {
+      "id": "CR",
+      "code": "C",
+      "family": "C|#0b8a3e",
+      "name": "Central Railway · CSMT–Kalyan",
+      "color": "#0b8a3e",
+      "kind": "rail",
+      "avgSpeedKmh": 38,
+      "fastSpeedKmh": 52,
+      "fastStops": [
+        "r_csmt",
+        "r_byculla",
+        "r_dadar",
+        "r_kurla",
+        "r_ghatkopar",
+        "r_mulund",
+        "r_thane",
+        "r_dombivli",
+        "r_kalyan"
+      ],
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_csmt",
+        "r_masjid",
+        "r_sandhurstroad",
+        "r_byculla",
+        "r_chinchpokli",
+        "r_curreyroad",
+        "r_parel",
+        "r_dadar",
+        "r_matunga",
+        "r_sion",
+        "r_kurla",
+        "r_vidyavihar",
+        "r_ghatkopar",
+        "r_vikhroli",
+        "r_kanjurmarg",
+        "r_bhandup",
+        "r_nahur",
+        "r_mulund",
+        "r_thane",
+        "r_kalwa",
+        "r_mumbra",
+        "r_diva",
+        "r_kopar",
+        "r_dombivli",
+        "r_thakurli",
+        "r_kalyan"
+      ]
+    },
+    {
+      "id": "CRK",
+      "code": "C",
+      "family": "C|#0b8a3e",
+      "name": "Central Railway · Kalyan–Karjat",
+      "color": "#0b8a3e",
+      "kind": "rail",
+      "avgSpeedKmh": 40,
+      "fastSpeedKmh": 52,
+      "fastStops": [
+        "r_kalyan",
+        "r_vithalwadi",
+        "r_ulhasnagar",
+        "r_ambernath",
+        "r_badlapur",
+        "r_vangani",
+        "r_shelu",
+        "r_neral",
+        "r_bhivpuriroad",
+        "r_karjat"
+      ],
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_kalyan",
+        "r_vithalwadi",
+        "r_ulhasnagar",
+        "r_ambernath",
+        "r_badlapur",
+        "r_vangani",
+        "r_shelu",
+        "r_neral",
+        "r_bhivpuriroad",
+        "r_karjat"
+      ]
+    },
+    {
+      "id": "CRX",
+      "code": "C",
+      "family": "C|#0b8a3e",
+      "name": "Central Railway · Kalyan–Kasara",
+      "color": "#0b8a3e",
+      "kind": "rail",
+      "avgSpeedKmh": 40,
+      "fastSpeedKmh": 52,
+      "fastStops": [
+        "r_kalyan",
+        "r_shahad",
+        "r_ambivli",
+        "r_titwala",
+        "r_khadavli",
+        "r_vasind",
+        "r_asangaon",
+        "r_atgaon",
+        "r_thansit",
+        "r_khardi",
+        "r_umbermali",
+        "r_kasara"
+      ],
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_kalyan",
+        "r_shahad",
+        "r_ambivli",
+        "r_titwala",
+        "r_khadavli",
+        "r_vasind",
+        "r_asangaon",
+        "r_atgaon",
+        "r_thansit",
+        "r_khardi",
+        "r_umbermali",
+        "r_kasara"
+      ]
+    },
+    {
+      "id": "HR",
+      "code": "H",
+      "family": "H|#6b2bd9",
+      "name": "Harbour Line · CSMT–Panvel",
+      "color": "#6b2bd9",
+      "kind": "rail",
+      "avgSpeedKmh": 36,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_csmt",
+        "r_masjid",
+        "r_sandhurstroad",
+        "r_dockyardroad",
+        "r_reayroad",
+        "r_cottongreen",
+        "r_sewri",
+        "r_wadalaroad",
+        "r_gtbnagar",
+        "r_chunabhatti",
+        "r_kurla",
+        "r_tilaknagar",
+        "r_chembur",
+        "r_govandi",
+        "r_mankhurd",
+        "r_vashi",
+        "r_sanpada",
+        "r_juinagar",
+        "r_nerul",
+        "r_seawoods",
+        "r_belapur",
+        "r_kharghar",
+        "r_manasarovar",
+        "r_khandeshwar",
+        "r_panvel"
+      ]
+    },
+    {
+      "id": "HRW",
+      "code": "H",
+      "family": "H|#6b2bd9",
+      "name": "Harbour Line · Wadala–Goregaon",
+      "color": "#6b2bd9",
+      "kind": "rail",
+      "avgSpeedKmh": 36,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_wadalaroad",
+        "r_kingscircle",
+        "r_mahim",
+        "r_bandra",
+        "r_kharroad",
+        "r_santacruz",
+        "r_vileparle",
+        "r_andheri",
+        "r_jogeshwari",
+        "r_rammandir",
+        "r_goregaon"
+      ]
+    },
+    {
+      "id": "THR",
+      "code": "TH",
+      "family": "TH|#8a5a00",
+      "name": "Trans-Harbour · Thane–Vashi",
+      "color": "#8a5a00",
+      "kind": "rail",
+      "avgSpeedKmh": 36,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_thane",
+        "r_dighagaon",
+        "r_airoli",
+        "r_rabale",
+        "r_ghansoli",
+        "r_koparkhairane",
+        "r_turbhe",
+        "r_sanpada",
+        "r_vashi"
+      ]
+    },
+    {
+      "id": "THR2",
+      "code": "TH",
+      "family": "TH|#8a5a00",
+      "name": "Trans-Harbour · Turbhe–Juinagar",
+      "color": "#8a5a00",
+      "kind": "rail",
+      "avgSpeedKmh": 36,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_turbhe",
+        "r_juinagar"
+      ]
+    },
+    {
+      "id": "UR",
+      "code": "U",
+      "family": "U|#3d6e8f",
+      "name": "Uran Line · Seawoods–Uran",
+      "color": "#3d6e8f",
+      "kind": "rail",
+      "avgSpeedKmh": 38,
+      "underground": false,
+      "status": "live",
+      "stations": [
+        "r_seawoods",
+        "r_bamandongri",
+        "r_kharkopar",
+        "r_gavhan",
+        "r_ranjanpada",
+        "r_nhavasheva",
+        "r_dronagiri",
+        "r_uran"
+      ]
+    }
+  ],
+  "transfers": [
+    {
+      "from": "m1_andheri",
+      "to": "r_andheri",
+      "walkMin": 8
+    },
+    {
+      "from": "m1_dnnagar",
+      "to": "m2a_andheriwest",
+      "walkMin": 4
+    },
+    {
+      "from": "m1_westernexpresshighway",
+      "to": "m7_gundavali",
+      "walkMin": 5
+    },
+    {
+      "from": "m1_marolnaka",
+      "to": "m3_marolnaka",
+      "walkMin": 4
+    },
+    {
+      "from": "m1_ghatkopar",
+      "to": "r_ghatkopar",
+      "walkMin": 3
+    },
+    {
+      "from": "m3_santacruz",
+      "to": "r_santacruz",
+      "walkMin": 12
+    },
+    {
+      "from": "m3_dadar",
+      "to": "r_dadar",
+      "walkMin": 15
+    },
+    {
+      "from": "m3_mahalaxmi",
+      "to": "r_mahalaxmi",
+      "walkMin": 7
+    },
+    {
+      "from": "m3_mumbaicentral",
+      "to": "r_mumbaicentral",
+      "walkMin": 5
+    },
+    {
+      "from": "m3_grantroad",
+      "to": "r_grantroad",
+      "walkMin": 6
+    },
+    {
+      "from": "m3_csmt",
+      "to": "r_csmt",
+      "walkMin": 12
+    },
+    {
+      "from": "m3_churchgate",
+      "to": "r_churchgate",
+      "walkMin": 9
+    },
+    {
+      "from": "m2b_mankhurd",
+      "to": "r_mankhurd",
+      "walkMin": 4
+    },
+    {
+      "from": "m2b_diamondgarden",
+      "to": "r_chembur",
+      "walkMin": 21
+    },
+    {
+      "from": "mo_chembur",
+      "to": "r_chembur",
+      "walkMin": 8
+    },
+    {
+      "from": "mo_chembur",
+      "to": "m2b_diamondgarden",
+      "walkMin": 20
+    },
+    {
+      "from": "n1_belapurterminal",
+      "to": "r_belapur",
+      "walkMin": 5
+    },
+    {
+      "from": "mo_lowerparel",
+      "to": "r_lowerparel",
+      "walkMin": 6
+    },
+    {
+      "from": "mo_wadalabridge",
+      "to": "r_wadalaroad",
+      "walkMin": 4
+    },
+    {
+      "from": "m2a_dahisareast",
+      "to": "r_dahisar",
+      "walkMin": 15
+    },
+    {
+      "from": "mo_dadareast",
+      "to": "r_dadar",
+      "walkMin": 17
+    },
+    {
+      "from": "r_parel",
+      "to": "r_prabhadevi",
+      "walkMin": 3,
+      "note": "FOB to Prabhadevi"
+    },
+    {
+      "from": "r_kingscircle",
+      "to": "r_matunga",
+      "walkMin": 6,
+      "note": "Walk via Matunga E"
+    },
+    {
+      "from": "r_kingscircle",
+      "to": "r_matungaroad",
+      "walkMin": 7,
+      "note": "Walk via Matunga W"
+    },
+    {
+      "from": "n1_utsavchowk",
+      "to": "r_kharghar",
+      "walkMin": 12,
+      "note": "Walk / feeder to Kharghar"
+    },
+    {
+      "from": "m2b_chembur",
+      "to": "r_chembur",
+      "walkMin": 2,
+      "note": "Chembur interchange"
+    },
+    {
+      "from": "m2b_chembur",
+      "to": "mo_chembur",
+      "walkMin": 2,
+      "note": "Chembur Monorail interchange"
+    }
+  ]
+}
