@@ -4,6 +4,16 @@
       "cream-palette"
     ],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "tests/store.test.ts"
+        ],
+        "createdAt": "2026-12-16T13:05:57.966Z",
+        "reason": "Claude: Anton is declared in DESIGN.md typography; the hit is a regex string in a CSS-guard test, not a rendered font"
+      }
+    ]
   }
 }
