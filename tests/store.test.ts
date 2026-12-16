@@ -304,7 +304,7 @@ describe('brutalist signal-box CSS system', () => {
     expect(tokens).toContain('#ffd400');
     expect(tokens).toContain('#00c853');
     expect(tokens).toContain('#ff9100');
-    expect(tokens).toContain('#ec1c24');
+    expect(tokens).toContain('#f2262e');
     expect(tokens).toContain('data-theme="light"');
     expect(tokens).toContain('data-theme="dark"');
     expect(tokens).toContain('data-theme="auto"');

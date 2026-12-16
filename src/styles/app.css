@@ -998,7 +998,7 @@ input::placeholder {
   text-transform: uppercase;
 }
 
-.ln .nm span {
+.ln .nm > span {
   font-size: 12px;
   color: var(--mut);
 }
@@ -1041,7 +1041,7 @@ input::placeholder {
 
 .status-badge.suspended {
   background: var(--err);
-  color: #ffffff;
+  color: #0b0b0b;
 }
 
 .status-badge.partial {
@@ -1344,12 +1344,8 @@ input::placeholder {
   stroke-width: calc(3px * var(--k, 1));
 }
 
-#svg .lbl.minor {
+#svg .lbl.hid {
   display: none;
-}
-
-#svg.zoomed .lbl.minor {
-  display: block;
 }
 
 #svg .lbl.dim {
@@ -1359,4 +1355,36 @@ input::placeholder {
 #svg .xfer.dim,
 #svg .st.dim {
   opacity: 0.25;
+}
+
+.picker-modal .picker-hd input {
+  font: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--bg);
+  border: var(--b);
+  min-height: 46px;
+  padding: 8px 12px;
+}
+
+.picker-modal .picker-hd input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.ticket-modal .ticket-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: var(--ink);
+  color: var(--bg);
+  border: var(--b);
+}
+
+.ticket-modal .ticket-link:visited {
+  color: var(--bg);
 }

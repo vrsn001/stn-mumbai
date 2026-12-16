@@ -38,7 +38,6 @@ interface View {
 
 const FALLBACK_BOX_W = 390;
 const FALLBACK_BOX_H = 640;
-const FIT_PAD = 60;
 const MINOR_LABEL_ZOOM = 2.2;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -164,14 +163,22 @@ export function mountMap(
 
   const fitView = (): View => {
     const { w: bw, h: bh } = boxSize();
-    const cw = bounds.maxX - bounds.minX + FIT_PAD * 2 + 160; // room for right-anchored labels
-    const ch = bounds.maxY - bounds.minY + FIT_PAD * 2;
-    const scale = Math.max(cw / bw, ch / bh);
+    // Reserve room for left-anchored labels, right-hand controls and the bottom legend.
+    const legendPx = (legendEl.offsetHeight || 110) + 24;
+    const effH = Math.max(120, bh - legendPx);
+    const contentW = bounds.maxX - bounds.minX;
+    const contentH = bounds.maxY - bounds.minY;
+    const padL = 230;
+    const padR = 210;
+    const padT = 50;
+    const cw = contentW + padL + padR;
+    const ch = contentH + padT * 2;
+    const scale = Math.max(cw / bw, ch / effH);
     const w = bw * scale;
     const h = bh * scale;
     return {
-      x: bounds.minX - FIT_PAD - (w - cw) / 2 - 40,
-      y: bounds.minY - FIT_PAD - (h - ch) / 2,
+      x: bounds.minX - padL - (w - cw) / 2,
+      y: bounds.minY - padT,
       w,
       h,
     };
@@ -180,6 +187,40 @@ export function mountMap(
   let fit = fitView();
   let view: View = { ...fit };
 
+  /** Greedy label declutter: hubs/terminals first, then minor names when zoomed in. */
+  const declutterLabels = (): void => {
+    const { w: bw } = boxSize();
+    const k = view.w / bw;
+    const fontPx = 12 * k;
+    const zoomed = svgEl.classList.contains('zoomed');
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
+      .map((el) => ({
+        el,
+        prio: Number(el.dataset.prio ?? 0),
+        major: el.classList.contains('major'),
+        x: Number(el.getAttribute('x')),
+        y: Number(el.getAttribute('y')),
+        anchor: el.getAttribute('text-anchor') ?? 'start',
+        len: (el.textContent ?? '').length,
+      }))
+      .sort((a, b) => b.prio - a.prio);
+    for (const it of items) {
+      if (!it.major && !zoomed) {
+        it.el.classList.add('hid');
+        continue;
+      }
+      const wUnits = it.len * 0.62 * fontPx;
+      const x0 = it.anchor === 'end' ? it.x - wUnits : it.anchor === 'middle' ? it.x - wUnits / 2 : it.x;
+      const box = { x0, x1: x0 + wUnits, y0: it.y - fontPx, y1: it.y + fontPx * 0.25 };
+      const clash = placed.some(
+        (p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0,
+      );
+      it.el.classList.toggle('hid', clash);
+      if (!clash) placed.push(box);
+    }
+  };
+
   const applyView = (): void => {
     svgEl.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
     const { w: bw } = boxSize();
@@ -187,6 +228,7 @@ export function mountMap(
     svgEl.style.setProperty('--k', String(k));
     svgEl.dataset.zoom = String(Math.round((fit.w / view.w) * 100) / 100);
     svgEl.classList.toggle('zoomed', fit.w / view.w >= MINOR_LABEL_ZOOM);
+    declutterLabels();
   };
 
   const zoomAt = (factor: number, cx: number, cy: number): void => {
@@ -293,7 +335,7 @@ export function mountMap(
       );
       const la = labelAttrs(st.lp);
       labelHtml.push(
-        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
+        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
       );
     }
 

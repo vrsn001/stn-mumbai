@@ -86,12 +86,13 @@ describe('Route station picker', () => {
     const slow = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'slow' })!;
     expect(fast.totalMinutes).toBeLessThan(slow.totalMinutes);
 
-    expect(container.querySelector('.sum')?.textContent).toContain(String(fast.totalMinutes));
+    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(fast.totalMinutes)} MIN`);
     expect(container.querySelectorAll('.leg').length).toBeGreaterThan(0);
 
+    expect(container.querySelector('.sum')?.textContent).not.toMatch(/\d\.\d/);
     container.querySelector<HTMLElement>('[data-speed="slow"]')!.click();
     expect(cb.onPatch).toHaveBeenCalledWith({ trainSpeed: 'slow' });
-    expect(container.querySelector('.sum')?.textContent).toContain(String(slow.totalMinutes));
+    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(slow.totalMinutes)} MIN`);
     expect(container.querySelector('[data-speed="slow"]')?.classList.contains('on')).toBe(true);
   });
 

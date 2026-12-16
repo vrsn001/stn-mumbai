@@ -31,7 +31,7 @@
   --hi: #ffd400;
   --ok: #00c853;
   --warn: #ff9100;
-  --err: #ec1c24;
+  --err: #f2262e;
   --lc: var(--ink);
   --lcText: var(--bg);
   --t-fast: 150ms cubic-bezier(0.2, 0, 0, 1);

@@ -6,3 +6,4 @@ dist/
 .impeccable/review/
 coverage/
 .DS_Store
+.impeccable/hook.cache.json

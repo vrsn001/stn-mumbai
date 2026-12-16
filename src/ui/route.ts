@@ -98,6 +98,8 @@ function chipsForLines(lines: IndexedLine[]): string {
     .join('');
 }
 
+const fmtMin = (m: number): number => Math.max(1, Math.round(m));
+
 const SERVICE_LABEL: Record<RideLeg['service'], string> = {
   fast: 'FAST',
   slow: 'SLOW',
@@ -145,7 +147,7 @@ export function mountRoute(
   const legHtml = (leg: RouteLeg, i: number): string => {
     if (leg.kind === 'walk') {
       return `<div class="leg walk"><div class="c"></div><div class="b">
-        <div class="big">WALK ~${leg.minutes} MIN</div>
+        <div class="big">WALK ~${fmtMin(leg.minutes)} MIN</div>
         <div class="leg-meta">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))} · ${Math.round(leg.distM)} M${leg.note ? ` · ${esc(leg.note)}` : ''}</div>
       </div></div>`;
     }
@@ -157,7 +159,7 @@ export function mountRoute(
       : '';
     return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · TOWARDS ${esc(leg.towards)} · ${leg.stops} STOPS · ${leg.minutes} MIN</div>
+      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · TOWARDS ${esc(leg.towards)} · ${leg.stops} STOPS · ${fmtMin(leg.minutes)} MIN</div>
       <button type="button" data-toggle-stops="${i}" aria-expanded="${isOpen}" style="margin-top:8px;min-height:46px">${isOpen ? 'HIDE STOPS' : 'SHOW STOPS'}</button>
       ${stops}
     </div></div>`;
@@ -185,7 +187,7 @@ export function mountRoute(
     } else {
       results = `
         <div class="sum">
-          <div><div class="lab">TIME ≈</div><div class="val">${plan.totalMinutes} MIN</div></div>
+          <div><div class="lab">TIME ≈</div><div class="val">${fmtMin(plan.totalMinutes)} MIN</div></div>
           <div><div class="lab">STOPS</div><div class="val">${plan.totalStops}</div></div>
           <div><div class="lab">CHANGES</div><div class="val">${plan.changes}</div></div>
         </div>

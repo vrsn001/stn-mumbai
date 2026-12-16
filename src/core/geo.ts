@@ -48,7 +48,7 @@ export function walkMinutes(meters: number): number {
 }
 
 /**
- * Picks high-contrast foreground ink (`#0b0b0b` or `#ffffff`) for a hex background color.
+ * Picks the foreground ink (`#0b0b0b` or `#ffffff`) with the higher WCAG contrast ratio for a hex background color.
  */
 export function lumContrast(hex: string): '#0b0b0b' | '#ffffff' {
   const clean = hex.trim().replace(/^#/, '');
@@ -66,6 +66,13 @@ export function lumContrast(hex: string): '#0b0b0b' | '#ffffff' {
   const b = parseInt(full.slice(4, 6), 16);
   if ([r, g, b].some(Number.isNaN)) return '#ffffff';
 
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6 ? '#0b0b0b' : '#ffffff';
+  const lin = (v: number): number => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  // WCAG contrast against near-black ink (L ≈ 0.0033) vs white; pick whichever reads better.
+  const contrastBlack = (lum + 0.05) / (0.0033 + 0.05);
+  const contrastWhite = 1.05 / (lum + 0.05);
+  return contrastBlack >= contrastWhite ? '#0b0b0b' : '#ffffff';
 }

@@ -61,7 +61,7 @@ export function mountTicket(
         ${routeHtml}
         <p class="note" style="padding:0">STN. does not sell tickets. Official QR tickets for Metro, local trains and buses are bought in Mumbai One.</p>
         <div class="ticket-acts">
-          <a class="inv" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:52px;font-weight:700;text-decoration:none;border:var(--b)">OPEN MUMBAI ONE</a>
+          <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">OPEN MUMBAI ONE</a>
           ${route ? '<button type="button" data-ticket-action="copy">COPY ROUTE</button>' : ''}
         </div>
       </div>

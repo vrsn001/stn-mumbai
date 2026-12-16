@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T13:05:06.043220+00:00",
+  "title": "Design System: STN. Mumbai",
+  "extensions": {
+    "colorMeta": {
+      "signal-paper": {
+        "role": "neutral",
+        "displayName": "Signal Paper",
+        "canonical": "#f1efe8",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#2a2a27",
+          "#5b5a55",
+          "#8a887f",
+          "#b9b6aa",
+          "#e5e2d8",
+          "#f1efe8",
+          "#faf9f5"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#0b0b0b",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#161614",
+          "#2a2a27",
+          "#3d3c38",
+          "#5b5a55",
+          "#a3a199",
+          "#f1efe8"
+        ]
+      },
+      "highlight": {
+        "role": "secondary",
+        "displayName": "Highlight Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": [
+          "#4d3f00",
+          "#806a00",
+          "#b39500",
+          "#e0b800",
+          "#ffd400",
+          "#ffe14d",
+          "#ffeb80",
+          "#fff5bf"
+        ]
+      },
+      "alert-red": {
+        "role": "tertiary",
+        "displayName": "Alert Red",
+        "canonical": "#f2262e",
+        "tonalRamp": [
+          "#4d0a0d",
+          "#85121a",
+          "#b81a22",
+          "#d9202a",
+          "#f2262e",
+          "#f55b61",
+          "#f98d91",
+          "#fcc4c6"
+        ]
+      },
+      "estimate-orange": {
+        "role": "tertiary",
+        "displayName": "Estimate Orange",
+        "canonical": "#ff9100",
+        "tonalRamp": [
+          "#4d2b00",
+          "#804800",
+          "#b36500",
+          "#e07f00",
+          "#ff9100",
+          "#ffad40",
+          "#ffc880",
+          "#ffe3bf"
+        ]
+      },
+      "live-green": {
+        "role": "tertiary",
+        "displayName": "Live Green",
+        "canonical": "#00c853",
+        "tonalRamp": [
+          "#003d19",
+          "#006b2c",
+          "#009940",
+          "#00b34a",
+          "#00c853",
+          "#4ddb88",
+          "#80e8ac",
+          "#bff3d5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Billboard",
+        "purpose": "Current station name only."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "NEXT, DISTANCE, SPEED and route summary values."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "View and section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, notes, descriptions in Plex Mono."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Captions, buttons, chips, tabs."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "t-fast",
+        "value": "150ms cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Sheet and panel transitions, button colour swaps."
+      },
+      {
+        "name": "pulse",
+        "value": "1s steps(2) infinite",
+        "purpose": "Live position dot blink."
+      },
+      {
+        "name": "alarm-flash",
+        "value": "0.5s steps(2) infinite",
+        "purpose": "Alarm overlay ground flash."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "content-max",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default square button.",
+      "html": "<button class=\"ds-btn\">SCREEN ON</button>",
+      "css": ".ds-btn{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn:hover{background:var(--surface-2,#e5e2d8)}.ds-btn:active{transform:translate(2px,2px)}.ds-btn:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+    },
+    {
+      "name": "Inverse Button",
+      "kind": "button",
+      "refersTo": "button-inverse",
+      "description": "Primary action, ink face.",
+      "html": "<button class=\"ds-btn-inv\">START TRIP ALARM</button>",
+      "css": ".ds-btn-inv{background:var(--ink,#0b0b0b);color:var(--bg,#f1efe8);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn-inv:hover{opacity:.9}.ds-btn-inv:active{transform:translate(2px,2px)}.ds-btn-inv:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+    },
+    {
+      "name": "Station Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Full-screen picker search field.",
+      "html": "<input class=\"ds-input\" placeholder=\"STATION OR LINE (E.G. DADAR, L3)\">",
+      "css": ".ds-input{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 12px;min-height:46px;width:100%;font:700 16px 'IBM Plex Mono',monospace;text-transform:uppercase;border-radius:0}.ds-input:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Fixed bottom navigation, active tab inverted.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"on\">HERE</a><a>ROUTE</a><a>MAP</a><a>LINES</a></nav>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid #0b0b0b;background:#f1efe8}.ds-tabs a{display:flex;align-items:center;justify-content:center;min-height:64px;border-right:3px solid #0b0b0b;font:700 14px 'IBM Plex Mono',monospace;color:#0b0b0b}.ds-tabs a:last-child{border-right:0}.ds-tabs a.on{background:#0b0b0b;color:#f1efe8}"
+    },
+    {
+      "name": "Line Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Line badge with contrast-chosen ink.",
+      "html": "<span class=\"ds-chip\" style=\"background:#00b2b8;color:#0b0b0b;border-color:#00b2b8\">3</span>",
+      "css": ".ds-chip{display:inline-flex;font:700 12px 'IBM Plex Mono',monospace;padding:2px 6px;border:2px solid #0b0b0b;text-transform:uppercase;line-height:1.3}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Line status flag.",
+      "html": "<span class=\"ds-badge\">UPCOMING · TRIALS</span>",
+      "css": ".ds-badge{display:inline-block;font:700 11px 'IBM Plex Mono',monospace;text-transform:uppercase;padding:2px 6px;border:2px solid #0b0b0b;background:#ff9100;color:#0b0b0b}"
+    },
+    {
+      "name": "Billboard Station",
+      "kind": "custom",
+      "description": "Hero: current station in Anton with 18px line bar.",
+      "html": "<div class=\"ds-hero\"><div class=\"ds-lab\">YOU ARE AT</div><div class=\"ds-big\">VERSOVA</div></div>",
+      "css": ".ds-hero{border-left:18px solid #1f5cff;border-bottom:3px solid #0b0b0b;padding:18px 14px 16px;background:#f1efe8;color:#0b0b0b}.ds-lab{font:700 12px 'IBM Plex Mono',monospace;color:#5b5a55;letter-spacing:.03em}.ds-big{font:400 64px/.95 Anton,sans-serif;text-transform:uppercase}"
+    },
+    {
+      "name": "Route Leg",
+      "kind": "custom",
+      "description": "Ride leg with line colour bar and service badge.",
+      "html": "<div class=\"ds-leg\"><div class=\"ds-bar\"></div><div class=\"ds-body\"><div class=\"ds-t\">CHURCHGATE → BORIVALI</div><div class=\"ds-m\">FAST W · TOWARDS DAHANU ROAD · 5 STOPS · 41 MIN</div></div></div>",
+      "css": ".ds-leg{display:flex;border-bottom:3px solid #0b0b0b;background:#f1efe8;color:#0b0b0b}.ds-bar{width:18px;background:#ff6a00}.ds-body{padding:12px 14px}.ds-t{font:700 22px/1.1 'IBM Plex Mono',monospace;text-transform:uppercase}.ds-m{margin-top:4px;font:700 13px 'IBM Plex Mono',monospace;color:#5b5a55;text-transform:uppercase}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Box",
+    "overview": "A Mumbai departure indicator board turned into a pocket instrument, built to be read in under a second by a rider in a crowded coach. Flat, boxy, rectangular; depth from 3px rules and ink/paper inversion. Hue is rationed to official line colours and semantic states.",
+    "keyCharacteristics": [
+      "Zero radius, zero shadow, 3px rules",
+      "Anton for the board, IBM Plex Mono for everything operable",
+      "Line colours are data, never decoration",
+      "Daylight default, explicit Night Coach toggle",
+      "Estimated or unverified data is always labelled"
+    ],
+    "rules": [
+      {
+        "name": "The Only Hue Rule",
+        "body": "Colour means a line or a state. If it is neither, it is paper or ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Honest Estimate Rule",
+        "body": "Anything not from a live fix is orange and says ESTIMATED.",
+        "section": "colors"
+      },
+      {
+        "name": "The Board-Only Rule",
+        "body": "Anton is for reading, never for tapping.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero Shadow Rule",
+        "body": "If something needs to stand out, invert it or box it. Never blur it.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every border 3px ink and every corner square.",
+      "Do reserve Anton for the station name, metrics and titles.",
+      "Do label non-live data ESTIMATED / APPROXIMATE.",
+      "Do choose text over a line colour by measured contrast.",
+      "Do keep controls at least 46px tall and Daylight the default."
+    ],
+    "donts": [
+      "Don't add shadows, gradients or rounded corners.",
+      "Don't use hue for anything that is not a line or a state.",
+      "Don't set Anton on buttons, inputs or dense lists.",
+      "Don't add onboarding splash screens to the rider view.",
+      "Don't let OS dark mode override the Daylight default."
+    ]
+  }
+}
