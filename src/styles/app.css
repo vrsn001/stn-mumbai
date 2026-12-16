@@ -578,6 +578,88 @@ input::placeholder {
   color: #0b0b0b;
 }
 
+.day-board {
+  border-bottom: var(--b);
+}
+
+.day-note {
+  padding: 10px 14px;
+  border-bottom: var(--b2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.day-note .lab {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.day-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.day-acts button {
+  border: 0;
+  border-right: var(--b);
+  border-bottom: var(--b2);
+  min-height: 46px;
+  font-size: 12px;
+  background: var(--bg);
+}
+
+.day-acts button:nth-child(2n) {
+  border-right: 0;
+}
+
+.day-acts button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.hero-local:empty {
+  display: none;
+}
+
+.local-name {
+  text-transform: none;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.sheet-guide {
+  padding: 10px 14px 12px;
+  border-bottom: var(--b);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sheet-guide[hidden] {
+  display: none;
+}
+
+.sheet-guide .lab {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.leave-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: var(--b2);
+}
+
+.leave-row input {
+  min-height: 46px;
+  border: var(--b);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  padding: 0 8px;
+}
+
 .sec {
   padding: 14px 14px 8px;
   display: flex;

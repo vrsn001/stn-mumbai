@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import network from '../src/data/network.json';
+import type { NetworkData } from '../src/data/types';
+import {
+  crowdBand,
+  fareBand,
+  fastDecision,
+  leaveByText,
+  localLabel,
+  missedStop,
+  nightNote,
+  stationMatchesQuery,
+  sundayBlockNote,
+} from '../src/core/everyday';
+import { buildIndex } from '../src/core/networkIndex';
+import { planRoute } from '../src/core/router';
+import { patchStore, defaultStore } from '../src/core/store';
+import { filterStations } from '../src/ui/route';
+
+const idx = buildIndex(network as NetworkData);
+const mondayMorning = new Date(2026, 11, 14, 9, 0, 0);
+const sundayNoon = new Date(2026, 11, 13, 12, 0, 0);
+const wednesdayNight = new Date(2026, 11, 16, 22, 10, 0);
+
+describe('everyday Mumbai tools', () => {
+  it('finds stations by announcer aliases', () => {
+    expect(stationMatchesQuery('r_prabhadevi', 'Prabhadevi', 'elphinstone')).toBe(true);
+    expect(stationMatchesQuery('r_csmt', 'CSMT', 'vt')).toBe(true);
+    const hits = filterStations(idx, 'elphinstone');
+    expect(hits.some((entry) => entry.ids.includes('r_prabhadevi'))).toBe(true);
+    expect(filterStations(idx, 'oshiwara').some((entry) => entry.ids.includes('r_rammandir'))).toBe(true);
+    const churchgate = filterStations(idx, 'churchgate');
+    expect(churchgate[0]?.station.name).toBe('Churchgate');
+    expect(churchgate.some((entry) => entry.station.name === 'Virar')).toBe(false);
+  });
+
+  it('shows a local spelling when one is known', () => {
+    expect(localLabel('r_dadar')).toBe('दादर');
+    expect(localLabel('r_bandra')).toContain('बांद्रा');
+    expect(localLabel('r_not_a_station')).toBeNull();
+  });
+
+  it('tells you to wait for a fast into town and to board a slow for a short hop', () => {
+    const intoTown = fastDecision(idx, 'r_andheri', 'r_churchgate', mondayMorning, {});
+    expect(intoTown?.verdict).toBe('WAIT FOR FAST');
+
+    const hop = fastDecision(idx, 'r_churchgate', 'r_marinelines', mondayMorning, {});
+    expect(hop?.verdict).toBe('BOARD THE SLOW');
+  });
+
+  it('marks the weekday morning town-side local as a crush', () => {
+    expect(crowdBand(mondayMorning, 'WR', -1, 'rail').band).toBe('CRUSH');
+    expect(crowdBand(mondayMorning, 'WR', 1, 'rail').band).toBe('OK');
+  });
+
+  it('warns on Sunday and late at night without inventing today’s circular', () => {
+    expect(sundayBlockNote(sundayNoon)).toMatch(/circular/i);
+    expect(sundayBlockNote(mondayMorning)).toBeNull();
+    expect(nightNote(wednesdayNight, 'WR')).toMatch(/Churchgate/);
+    expect(nightNote(mondayMorning, 'WR')).toBeNull();
+  });
+
+  it('prices a long suburban ride as an estimate and computes leave-by', () => {
+    const plan = planRoute(idx, 'r_andheri', 'r_churchgate', { trainSpeed: 'fast' });
+    expect(plan).not.toBeNull();
+    expect(fareBand(idx, plan!).detail).toMatch(/₹/);
+    expect(leaveByText(plan!.totalMinutes, '09:10', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/Leave by/);
+    expect(leaveByText(30, '07:00', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/already passed/);
+  });
+
+  it('reroutes after a missed stop back toward the destination', () => {
+    const line = idx.lineMap.get('WR');
+    expect(line).toBeTruthy();
+    const rec = missedStop(
+      idx,
+      {
+        line: line!,
+        dir: 1,
+        state: 'between',
+        fromId: 'r_andheri',
+        toId: 'r_jogeshwari',
+        destId: 'r_churchgate',
+      },
+      { trainSpeed: 'fast' },
+    );
+    expect(rec?.originId).toBe('r_jogeshwari');
+    expect(rec?.plan.toId).toBe('r_churchgate');
+  });
+
+  it('keeps named pins on the store', () => {
+    const saved = patchStore(idx, defaultStore(), {
+      pins: [{ id: 'college', label: 'COLLEGE', stationId: 'r_dadar' }],
+    });
+    expect(saved.pins).toEqual([{ id: 'college', label: 'COLLEGE', stationId: 'r_dadar' }]);
+    const dropped = patchStore(idx, saved, {
+      pins: [{ id: 'x', label: 'NOPE', stationId: 'missing' }],
+    });
+    expect(dropped.pins).toEqual([]);
+  });
+});

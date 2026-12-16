@@ -45,12 +45,16 @@ describe('persistent store & legacy v1 migration', () => {
       theme: 'light',
       home: null,
       work: null,
+      pins: [],
       trainSpeed: 'fast',
       includeUpcoming: false,
       includeSuspended: false,
+      showLocalNames: false,
+      weekdayArm: false,
       routeFrom: null,
       routeTo: null,
       singleDest: null,
+      lastTrip: null,
       activeTrip: null,
     });
   });
@@ -146,12 +150,16 @@ describe('persistent store & legacy v1 migration', () => {
       theme: 'dark',
       home: 'r_andheri',
       work: 'm3_bkc',
+      pins: [],
       trainSpeed: 'slow',
       includeUpcoming: true,
       includeSuspended: false,
+      showLocalNames: false,
+      weekdayArm: false,
       routeFrom: 'm1_sakinaka',
       routeTo: 'm3_bkc',
       singleDest: 'r_dadar',
+      lastTrip: null,
       activeTrip: trip,
     };
 

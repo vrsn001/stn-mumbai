@@ -1,4 +1,16 @@
 import type { AlarmStatus } from '../core/alarm';
+import {
+  coachCard,
+  crowdBand,
+  fastDecision,
+  fasterWalk,
+  liveShareText,
+  localLabel,
+  nightNote,
+  sundayBlockNote,
+  weekdayArmReady,
+  type TravelDir,
+} from '../core/everyday';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
@@ -27,6 +39,12 @@ export interface HereCallbacks {
   onNextLeg: () => void;
   onClearAlarm: () => void;
   onQuickCommute: (target: 'home' | 'work') => void;
+  onPinCommute?: (stationId: string) => void;
+  onMissed?: () => void;
+  onShare?: (text: string) => void;
+  onToggleLocal?: () => void;
+  onToggleWeekday?: () => void;
+  onReverse?: () => void;
   onSelectStation: (stationId: string) => void;
   onToast?: (msg: string) => void;
 }
@@ -143,6 +161,7 @@ export function mountHere(
     <div class="hero">
       <div class="lab hero-pre">STANDBY</div>
       <div class="big hero-name">START TRACKING</div>
+      <div class="hero-local local-name"></div>
       <div class="lines hero-lines"></div>
       <div class="hero-snap"></div>
     </div>
@@ -170,6 +189,7 @@ export function mountHere(
       <div class="alarm-acts"></div>
     </div>
     <div class="commute-bar" hidden></div>
+    <div class="day-board"></div>
     <div class="sec"><h2>NEARBY</h2><span class="lab" id="nbFrom"></span></div>
     <div class="rows" id="nearby">
       <div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div>
@@ -182,6 +202,8 @@ export function mountHere(
   const corridorEl = container.querySelector<HTMLElement>('.corridor-bar')!;
   const heroPreEl = container.querySelector<HTMLElement>('.hero-pre')!;
   const heroNameEl = container.querySelector<HTMLElement>('.hero-name')!;
+  const heroLocalEl = container.querySelector<HTMLElement>('.hero-local')!;
+  const dayEl = container.querySelector<HTMLElement>('.day-board')!;
   const heroLinesEl = container.querySelector<HTMLElement>('.hero-lines')!;
   const heroSnapEl = container.querySelector<HTMLElement>('.hero-snap')!;
   const cellNextEl = container.querySelector<HTMLElement>('.cell-next')!;
@@ -341,7 +363,7 @@ export function mountHere(
     const homeSt = store.home ? idx.stationMap.get(store.home) : undefined;
     const workSt = store.work ? idx.stationMap.get(store.work) : undefined;
 
-    if (!homeSt && !workSt) {
+    if (!homeSt && !workSt && store.pins.length === 0) {
       commuteEl.hidden = true;
       commuteEl.innerHTML = '';
       return;
@@ -358,8 +380,15 @@ export function mountHere(
         `<button type="button" data-commute="work">${iconWork(16)}<span>→ WORK: ${esc(workSt.name)}</span></button>`,
       );
     }
+    for (const pin of store.pins) {
+      const pinSt = idx.stationMap.get(pin.stationId);
+      if (!pinSt) continue;
+      buttons.push(
+        `<button type="button" data-commute="pin" data-pin="${esc(pin.stationId)}"><span>→ ${esc(pin.label)}: ${esc(pinSt.name)}</span></button>`,
+      );
+    }
 
-    commuteEl.style.gridTemplateColumns = homeSt && workSt ? '' : '1fr';
+    commuteEl.style.gridTemplateColumns = buttons.length > 1 ? '' : '1fr';
     commuteEl.innerHTML = buttons.join('');
     commuteEl.hidden = false;
   };
@@ -444,6 +473,92 @@ export function mountHere(
     }
   };
 
+  const renderDayBoard = (input: HereRenderInput, line: IndexedLine | null): void => {
+    const { tracker, store } = input;
+    const now = new Date(input.nowMs ?? Date.now());
+    const r = tracker.state;
+    const notes: string[] = [];
+    const sunday = sundayBlockNote(now);
+    if (sunday) {
+      notes.push(`<div class="day-note"><span class="lab">SUNDAY BLOCK</span>${esc(sunday)}</div>`);
+    }
+    const night = nightNote(now, line?.id ?? null);
+    if (night) {
+      notes.push(`<div class="day-note"><span class="lab">LAST TRAIN · EST.</span>${esc(night)}</div>`);
+    }
+
+    const dir = (tracker.dir === 0 ? 0 : tracker.dir > 0 ? 1 : -1) as TravelDir;
+    if (line && r && r.state !== 'off') {
+      const crowd = crowdBand(now, line.id, dir, line.kind);
+      notes.push(`<div class="day-note"><span class="lab">${esc(crowd.band)}</span>${esc(crowd.detail)}</div>`);
+      if (dir !== 0) {
+        const cityEnd = idx.stationMap.get(line.stations[0])?.name ?? 'the city end';
+        const coach = coachCard(line, dir, cityEnd);
+        notes.push(
+          `<div class="day-note"><span class="lab">${esc(coach.title)}</span>${coach.lines.map((lineText) => esc(lineText)).join(' ')}</div>`,
+        );
+      }
+    }
+
+    const destId = store.activeTrip?.plan.toId ?? store.singleDest ?? store.routeTo ?? store.work;
+    const originId =
+      r && r.state === 'at'
+        ? (r.stationId ?? null)
+        : r && r.state === 'between'
+          ? dir >= 0
+            ? (r.toId ?? r.fromId ?? null)
+            : (r.fromId ?? r.toId ?? null)
+          : null;
+
+    if (originId && destId && originId !== destId) {
+      const decision = fastDecision(idx, originId, destId, now, {
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+      });
+      if (decision) {
+        notes.push(
+          `<div class="day-note"><span class="lab">${esc(decision.verdict)}</span>${esc(decision.detail)}</div>`,
+        );
+      }
+      const shortcut = fasterWalk(idx, originId, destId, r?.nearby ?? [], {
+        trainSpeed: store.trainSpeed,
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+      });
+      if (shortcut) {
+        const name = idx.stationMap.get(shortcut.stationId)?.name ?? shortcut.stationId;
+        notes.push(
+          `<div class="day-note"><span class="lab">WALK TO A FASTER LINE</span>Walk ${shortcut.walkMin} min to ${esc(name)} and save about ${shortcut.saveMin} min.</div>`,
+        );
+      }
+    }
+
+    const atHome = Boolean(store.home && originId === store.home);
+    if (weekdayArmReady(now, atHome, store.weekdayArm) && store.work) {
+      notes.push('<div class="day-note"><span class="lab">WEEKDAY</span>You are at home. Arm the work trip.</div>');
+    }
+
+    const acts: string[] = [];
+    if (r && r.state !== 'off' && dir !== 0) {
+      acts.push('<button type="button" data-action="missed">I PASSED THIS STOP</button>');
+      acts.push('<button type="button" data-action="share-live">SHARE WHERE I AM</button>');
+    }
+    if (store.lastTrip) {
+      acts.push('<button type="button" data-action="reverse-last">REVERSE LAST TRIP</button>');
+    }
+    if (weekdayArmReady(now, atHome, store.weekdayArm)) {
+      acts.push('<button type="button" data-commute="work">ARM WORK TRIP</button>');
+    }
+    acts.push(
+      `<button type="button" data-action="toggle-local" class="${store.showLocalNames ? 'on' : ''}" aria-pressed="${store.showLocalNames}">${store.showLocalNames ? 'LOCAL NAMES ON' : 'LOCAL NAMES'}</button>`,
+    );
+    acts.push(
+      `<button type="button" data-action="toggle-weekday" class="${store.weekdayArm ? 'on' : ''}" aria-pressed="${store.weekdayArm}">${store.weekdayArm ? 'WEEKDAY ARM ON' : 'WEEKDAY ARM'}</button>`,
+    );
+
+    dayEl.innerHTML = `${notes.join('')}<div class="day-acts">${acts.join('')}</div>`;
+  };
+
   const render = (input: HereRenderInput): void => {
     lastInput = input;
     const { tracker, store, alarm, gpsError } = input;
@@ -522,6 +637,14 @@ export function mountHere(
           ? `<button type="button" class="snap-btn" data-snap-station="${esc(nextId)}">SNAP: AT ${esc(nextStation.name)}</button>`
           : '';
     }
+
+    const localId =
+      r?.state === 'at'
+        ? (r.stationId ?? null)
+        : r?.state === 'off'
+          ? (r.nearby[0]?.stationId ?? null)
+          : nextId;
+    heroLocalEl.textContent = store.showLocalNames && localId ? (localLabel(localId) ?? '') : '';
 
     // 4. Metric cells
     cellNextEl.textContent = nextStation ? nextStation.name : '—';
@@ -605,9 +728,43 @@ export function mountHere(
     }
     alarmActsEl.innerHTML = alarmBtns.join('');
 
-    // 8. Commute bar & Nearby
+    // 8. Commute bar, everyday board, nearby
     renderCommuteBar(store);
+    renderDayBoard(input, line);
     renderNearby(input, isEst);
+  };
+
+  const shareWhereIAm = (): string => {
+    const input = lastInput;
+    if (!input) return 'STN. Mumbai. No position yet.';
+    const { tracker, store } = input;
+    const r = tracker.state;
+    const line = tracker.line ? idx.lineMap.get(tracker.line) ?? null : null;
+    let place = 'position unknown';
+    if (r?.state === 'at' && r.stationId) {
+      place = `at ${idx.stationMap.get(r.stationId)?.name ?? r.stationId}`;
+    } else if (r?.state === 'between') {
+      const fromName = r.fromId ? idx.stationMap.get(r.fromId)?.name : null;
+      const toName = r.toId ? idx.stationMap.get(r.toId)?.name : null;
+      place = fromName && toName ? `between ${fromName} and ${toName}` : 'between stations';
+    } else if (r?.state === 'off' && r.nearby[0]) {
+      place = `near ${idx.stationMap.get(r.nearby[0].stationId)?.name ?? 'a station'}`;
+    }
+    const nextId = resolveNextStationId(tracker, line);
+    let towards: string | null = null;
+    if (line && tracker.dir !== 0) {
+      const termId = tracker.dir > 0 ? line.stations[line.stations.length - 1] : line.stations[0];
+      towards = idx.stationMap.get(termId)?.name ?? null;
+    }
+    const destId = store.activeTrip?.plan.toId ?? store.singleDest;
+    return liveShareText({
+      lineName: line ? shortLineName(line.name) : null,
+      place,
+      next: nextId ? (idx.stationMap.get(nextId)?.name ?? null) : null,
+      towards,
+      dest: destId ? (idx.stationMap.get(destId)?.name ?? null) : null,
+      minutes: store.activeTrip?.plan.totalMinutes ?? null,
+    });
   };
 
   const onContainerClick = (event: Event): void => {
@@ -634,6 +791,12 @@ export function mountHere(
       if (which === 'home' || which === 'work') {
         void requestNotificationPermission();
         callbacks.onQuickCommute(which);
+      } else if (which === 'pin') {
+        const pinId = commuteBtn.getAttribute('data-pin');
+        if (pinId) {
+          void requestNotificationPermission();
+          callbacks.onPinCommute?.(pinId);
+        }
       }
       return;
     }
@@ -681,6 +844,21 @@ export function mountHere(
         break;
       case 'clear-alarm':
         callbacks.onClearAlarm();
+        break;
+      case 'missed':
+        callbacks.onMissed?.();
+        break;
+      case 'share-live':
+        callbacks.onShare?.(shareWhereIAm());
+        break;
+      case 'toggle-local':
+        callbacks.onToggleLocal?.();
+        break;
+      case 'toggle-weekday':
+        callbacks.onToggleWeekday?.();
+        break;
+      case 'reverse-last':
+        callbacks.onReverse?.();
         break;
     }
   };

@@ -1,4 +1,14 @@
 import type { Station } from '../data/types';
+import {
+  branchNote,
+  fareBand,
+  fastDecision,
+  leaveByText,
+  localLabel,
+  routeShareText,
+  stationMatchesQuery,
+  stationQueryRank,
+} from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
@@ -26,6 +36,7 @@ export interface RouteCallbacks {
   onStartTrip: (plan: RoutePlan) => void;
   onShowOnMap: (plan: RoutePlan) => void;
   onOpenTicket: (plan: RoutePlan) => void;
+  onShare?: (text: string) => void;
   onToast?: (msg: string) => void;
 }
 
@@ -74,16 +85,14 @@ export function filterStations(
   const entries = buildEntries(idx, opts);
   const q = query.trim().toLowerCase();
   if (!q) return entries;
+  const stationHit = (e: StationEntry): boolean =>
+    e.ids.some((id) => stationMatchesQuery(id, e.station.name, q));
+  const anyStation = entries.some(stationHit);
   const matched = entries.filter(
-    (e) => e.station.name.toLowerCase().includes(q) || e.lines.some((l) => lineMatches(l, q)),
+    (e) => stationHit(e) || (!anyStation && e.lines.some((l) => lineMatches(l, q))),
   );
-  const rank = (e: StationEntry): number => {
-    const name = e.station.name.toLowerCase();
-    if (name === q) return 0;
-    if (name.startsWith(q)) return 1;
-    if (name.includes(q)) return 2;
-    return 3;
-  };
+  const rank = (e: StationEntry): number =>
+    Math.min(...e.ids.map((id) => stationQueryRank(id, e.station.name, q)));
   return matched.sort((a, b) => rank(a) - rank(b) || a.station.name.localeCompare(b.station.name));
 }
 
@@ -134,6 +143,8 @@ export function mountRoute(
   let last: RouteRenderInput | null = null;
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
+  let arriveBy = '';
+  let arriveTouched = false;
   const expanded = new Set<number>();
 
   const locOpts = (): LocateOptions => ({
@@ -153,13 +164,14 @@ export function mountRoute(
     }
     const line = idx.lineMap.get(leg.lineId);
     const color = line?.color ?? 'var(--ink)';
+    const branch = branchNote(leg.lineId);
     const isOpen = expanded.has(i);
     const stops = isOpen
       ? `<div class="leg-stops">${leg.path.map((id) => esc(stationName(id))).join(' → ')}</div>`
       : '';
     return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · TOWARDS ${esc(leg.towards)} · ${leg.stops} STOPS · ${fmtMin(leg.minutes)} MIN</div>
+      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · TOWARDS ${esc(leg.towards)} · ${leg.stops} STOPS · ${fmtMin(leg.minutes)} MIN${branch ? ` · ${esc(branch)}` : ''}</div>
       <button type="button" data-toggle-stops="${i}" aria-expanded="${isOpen}" style="margin-top:8px;min-height:46px">${isOpen ? 'HIDE STOPS' : 'SHOW STOPS'}</button>
       ${stops}
     </div></div>`;
@@ -185,17 +197,33 @@ export function mountRoute(
       results =
         '<div class="note">No route found between these stations with the enabled lines. Check the Lines tab toggles.</div>';
     } else {
+      if (!arriveTouched) {
+        const t = new Date(Date.now() + (plan.totalMinutes + 15) * 60_000);
+        t.setMinutes(Math.ceil(t.getMinutes() / 5) * 5, 0, 0);
+        arriveBy = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      }
+      const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
+      const fare = fareBand(idx, plan);
+      const leave = leaveByText(plan.totalMinutes, arriveBy, new Date());
       results = `
         <div class="sum">
           <div><div class="lab">TIME ≈</div><div class="val">${fmtMin(plan.totalMinutes)} MIN</div></div>
           <div><div class="lab">STOPS</div><div class="val">${plan.totalStops}</div></div>
           <div><div class="lab">CHANGES</div><div class="val">${plan.changes}</div></div>
         </div>
+        ${decision ? `<div class="day-note"><span class="lab">${esc(decision.verdict)}</span>${esc(decision.detail)}</div>` : ''}
+        <div class="day-note"><span class="lab">${esc(fare.title)}</span>${esc(fare.detail)}</div>
+        <div class="leave-row">
+          <label class="lab" for="arriveBy">ARRIVE BY</label>
+          <input id="arriveBy" type="time" data-arrive value="${esc(arriveBy)}" aria-label="Arrive by">
+        </div>
+        <div class="day-note leave-by">${esc(leave)}</div>
         ${plan.legs.map(legHtml).join('')}
         <div class="route-acts">
           <button type="button" class="inv" data-route-action="alarm">START TRIP ALARM</button>
           <button type="button" data-route-action="map">SHOW ON MAP</button>
           <button type="button" data-route-action="ticket">BUY TICKET → MUMBAI ONE</button>
+          <button type="button" data-route-action="share">SHARE ROUTE</button>
         </div>`;
     }
 
@@ -215,6 +243,7 @@ export function mountRoute(
           <button type="button" data-speed="fast" class="${store.trainSpeed === 'fast' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'fast'}">ALL / FAST</button>
           <button type="button" data-speed="slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">SLOW ONLY</button>
         </div>
+        ${store.lastTrip ? '<button type="button" data-route-action="reverse" style="width:100%;border:var(--b);border-top:0;min-height:46px">REVERSE LAST TRIP</button>' : ''}
       </div>
       <div class="res">${results}</div>
     `;
@@ -226,6 +255,9 @@ export function mountRoute(
     if (last?.meStationId) chips.push('<button type="button" data-quick="me">ME</button>');
     if (store?.home) chips.push('<button type="button" data-quick="home">HOME</button>');
     if (store?.work) chips.push('<button type="button" data-quick="work">WORK</button>');
+    for (const pin of store?.pins ?? []) {
+      chips.push(`<button type="button" data-quick="pin" data-pin="${esc(pin.stationId)}">${esc(pin.label)}</button>`);
+    }
     quickEl.innerHTML = chips.join('');
     quickEl.hidden = chips.length === 0;
   };
@@ -239,10 +271,13 @@ export function mountRoute(
     listEl.innerHTML = entries
       .slice(0, MAX_PICKER_ROWS)
       .map(
-        (e) => `<div class="row" role="option" tabindex="0" data-station="${esc(e.station.id)}">
-          <div class="n">${esc(e.station.name)}</div>
+        (e) => {
+          const local = last?.store.showLocalNames ? localLabel(e.station.id) : null;
+          return `<div class="row" role="option" tabindex="0" data-station="${esc(e.station.id)}">
+          <div class="n">${esc(e.station.name)}${local ? `<div class="local-name">${esc(local)}</div>` : ''}</div>
           <div class="d">${chipsForLines(e.lines)}</div>
-        </div>`,
+        </div>`;
+        },
       )
       .join('');
   };
@@ -289,10 +324,20 @@ export function mountRoute(
     if (!action || !last) return;
     if (action === 'swap') {
       callbacks.onPatch({ routeFrom: last.store.routeTo, routeTo: last.store.routeFrom });
+    } else if (action === 'reverse' && last.store.lastTrip) {
+      callbacks.onPatch({
+        routeFrom: last.store.lastTrip.toId,
+        routeTo: last.store.lastTrip.fromId,
+      });
     } else if (plan) {
       if (action === 'alarm') callbacks.onStartTrip(plan);
       else if (action === 'map') callbacks.onShowOnMap(plan);
       else if (action === 'ticket') callbacks.onOpenTicket(plan);
+      else if (action === 'share') {
+        callbacks.onShare?.(
+          routeShareText(stationName(plan.fromId), stationName(plan.toId), plan),
+        );
+      }
     }
   };
 
@@ -306,7 +351,15 @@ export function mountRoute(
     const quick = target.closest<HTMLElement>('[data-quick]')?.dataset.quick;
     if (quick && last) {
       const id =
-        quick === 'me' ? last.meStationId : quick === 'home' ? last.store.home : last.store.work;
+        quick === 'me'
+          ? last.meStationId
+          : quick === 'home'
+            ? last.store.home
+            : quick === 'work'
+              ? last.store.work
+              : quick === 'pin'
+                ? target.closest<HTMLElement>('[data-pin]')?.dataset.pin ?? null
+                : null;
       if (id) choose(id);
       else callbacks.onToast?.('NOT SET YET');
       return;
@@ -329,7 +382,17 @@ export function mountRoute(
   };
   const onInput = (): void => renderList();
 
+  const onArrive = (ev: Event): void => {
+    const input = ev.target as HTMLInputElement | null;
+    if (!input || input.dataset.arrive === undefined || !plan) return;
+    arriveTouched = true;
+    arriveBy = input.value;
+    const out = container.querySelector('.leave-by');
+    if (out) out.textContent = leaveByText(plan.totalMinutes, arriveBy, new Date());
+  };
+
   container.addEventListener('click', onContainerClick);
+  container.addEventListener('input', onArrive);
   pickerEl.addEventListener('click', onPickerClick);
   pickerEl.addEventListener('keydown', onPickerKey);
   inputEl.addEventListener('input', onInput);
@@ -344,6 +407,7 @@ export function mountRoute(
     closePicker,
     destroy: () => {
       container.removeEventListener('click', onContainerClick);
+      container.removeEventListener('input', onArrive);
       pickerEl.removeEventListener('click', onPickerClick);
       pickerEl.removeEventListener('keydown', onPickerKey);
       pickerEl.removeEventListener('close', onCancel);

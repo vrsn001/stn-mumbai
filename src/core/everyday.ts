@@ -1,0 +1,561 @@
+import { walkMinutes } from './geo';
+import type { IndexedLine, NetworkIndex } from './networkIndex';
+import { planRoute, type RouteOptions, type RoutePlan } from './router';
+
+export type CrowdBand = 'CRUSH' | 'BUSY' | 'OK';
+export type TravelDir = -1 | 0 | 1;
+
+export interface FastDecision {
+  verdict: 'WAIT FOR FAST' | 'BOARD THE SLOW';
+  detail: string;
+}
+
+export interface CrowdRead {
+  band: CrowdBand;
+  detail: string;
+}
+
+export interface CoachRead {
+  title: string;
+  lines: string[];
+}
+
+export interface FareRead {
+  title: string;
+  detail: string;
+}
+
+export interface WalkShortcut {
+  stationId: string;
+  walkMin: number;
+  saveMin: number;
+}
+
+export interface MissedStopInput {
+  line: IndexedLine;
+  dir: 1 | -1;
+  state: 'at' | 'between';
+  stationId?: string;
+  fromId?: string;
+  toId?: string;
+  destId: string | null;
+}
+
+const CITY_AT_START = new Set(['WR', 'CR', 'CRK', 'CRX', 'HR']);
+
+const BRANCH: Record<string, string> = {
+  CRK: 'Karjat branch. Not every CSMT local comes this way.',
+  CRX: 'Kasara branch. Not every CSMT local comes this way.',
+  THR: 'Trans-Harbour. Thane–Vashi–Panvel, not the Harbour line.',
+  THR2: 'Trans-Harbour spur. Read the board before you board.',
+  UR: 'Uran line. These trains do not go to CSMT or Panvel.',
+  HR: 'Harbour. CSMT–Panvel via Wadala.',
+  HRW: 'Harbour towards Andheri / Goregaon, not towards CSMT.',
+};
+
+const ALIAS_GROUPS: { ids: string[]; names: string[] }[] = [
+  { ids: ['r_prabhadevi'], names: ['elphinstone', 'elphinstone road'] },
+  { ids: ['r_mumbaicentral'], names: ['bombay central', 'bc'] },
+  { ids: ['r_csmt'], names: ['vt', 'victoria terminus', 'cst', 'chhatrapati shivaji', 'chatrapati shivaji terminus'] },
+  { ids: ['r_charniroad'], names: ['charni rd'] },
+  { ids: ['r_grantroad'], names: ['grant rd'] },
+  { ids: ['r_sandhurstroad'], names: ['sandhurst rd'] },
+  { ids: ['r_curreyroad'], names: ['curry road', 'currey rd'] },
+  { ids: ['r_kingscircle'], names: ['kings circle', 'king circle', 'maheshwari udyan'] },
+  { ids: ['r_rammandir'], names: ['oshiwara'] },
+  { ids: ['r_dadar'], names: ['dadar west', 'dadar western', 'dadar central', 'dadar east'] },
+  { ids: ['r_gtbnagar'], names: ['guru tegh bahadur nagar', 'guru tegh bahadur'] },
+  { ids: ['r_lowerparel'], names: ['lower parel western'] },
+  { ids: ['r_marinelines'], names: ['marine line'] },
+  { ids: ['r_byculla'], names: ['byculla'] },
+  { ids: ['r_parel'], names: ['parel central'] },
+];
+
+interface LocalName {
+  hi: string;
+  mr: string;
+}
+
+const LOCAL: Record<string, LocalName> = {
+  r_churchgate: { hi: 'चर्चगेट', mr: 'चर्चगेट' },
+  r_marinelines: { hi: 'मरीन लाइन्स', mr: 'मरीन लाइन्स' },
+  r_charniroad: { hi: 'चर्नी रोड', mr: 'चर्नी रोड' },
+  r_grantroad: { hi: 'ग्रांट रोड', mr: 'ग्रँट रोड' },
+  r_mumbaicentral: { hi: 'मुंबई सेंट्रल', mr: 'मुंबई सेंट्रल' },
+  r_lowerparel: { hi: 'लोअर परेल', mr: 'लोअर परळ' },
+  r_prabhadevi: { hi: 'प्रभादेवी', mr: 'प्रभादेवी' },
+  r_dadar: { hi: 'दादर', mr: 'दादर' },
+  r_bandra: { hi: 'वांद्रे', mr: 'बांद्रा' },
+  r_andheri: { hi: 'अंधेरी', mr: 'अंधेरी' },
+  r_rammandir: { hi: 'राम मंदिर', mr: 'राम मंदिर' },
+  r_borivali: { hi: 'बोरीवली', mr: 'बोरिवली' },
+  r_virar: { hi: 'विरार', mr: 'विरार' },
+  r_csmt: { hi: 'छत्रपति शिवाजी महाराज टर्मिनस', mr: 'छत्रपती शिवाजी महाराज टर्मिनस' },
+  r_sandhurstroad: { hi: 'सैंडहर्स्ट रोड', mr: 'सँडहर्स्ट रोड' },
+  r_curreyroad: { hi: 'करी रोड', mr: 'करी रोड' },
+  r_parel: { hi: 'परेल', mr: 'परळ' },
+  r_matunga: { hi: 'माटुंगा', mr: 'माटुंगा' },
+  r_sion: { hi: 'सायन', mr: 'शीव' },
+  r_kurla: { hi: 'कुर्ला', mr: 'कुर्ला' },
+  r_ghatkopar: { hi: 'घाटकोपर', mr: 'घाटकोपर' },
+  r_thane: { hi: 'ठाणे', mr: 'ठाणे' },
+  r_kalyan: { hi: 'कल्याण', mr: 'कल्याण' },
+  r_nerul: { hi: 'नेरुल', mr: 'नेरुळ' },
+  r_panvel: { hi: 'पनवेल', mr: 'पनवेल' },
+  r_kingscircle: { hi: 'किंग्स सर्कल', mr: 'किंग्ज सर्कल' },
+  r_gtbnagar: { hi: 'जीटीबी नगर', mr: 'जीटीबी नगर' },
+  r_chembur: { hi: 'चेंबूर', mr: 'चेंबूर' },
+  r_vashi: { hi: 'वाशी', mr: 'वाशी' },
+  m1_andheri: { hi: 'अंधेरी', mr: 'अंधेरी' },
+  m1_ghatkopar: { hi: 'घाटकोपर', mr: 'घाटकोपर' },
+  m3_dadar: { hi: 'दादर', mr: 'दादर' },
+};
+
+const GUIDES: Record<string, string> = {
+  r_dadar:
+    'Western platforms exit west towards Senapati Bapat Marg. Central platforms exit east towards Tilak Bridge and Parel. The FOB joins them. Assume stairs. Lifts here are often out.',
+  r_kurla:
+    'Central and Harbour are a long walk apart through the station. East exit faces LTT and the metro. Give yourself extra minutes to change.',
+  r_andheri:
+    'Western local platforms. Metro Line 1 is the skywalk, not the east exit. West is SV Road. East is a separate long walk.',
+  r_thane:
+    'East is the city, court, and bus side. West is Kopri. Trans-Harbour platforms are at the north end. The change is not a short hop.',
+  r_csmt:
+    'Suburban platforms sit far from the Fort-facing heritage exit. It is a long indoor walk. The bus stand is on the south side.',
+  r_churchgate:
+    'Terminal. The exit faces the Oval, Eros, and the subway towards Flora Fountain. Confirm you are in a Churchgate train, not one that turns back earlier.',
+  r_ghatkopar:
+    'Central line with Metro Line 1 above the FOB. East is the busier market side. Follow the metro signs off the FOB.',
+  r_bandra:
+    'West exit: Linking Road and Hill Road. East exit is not a short walk to BKC. Take a bus or auto for BKC.',
+  r_panvel:
+    'Suburban, Trans-Harbour, and Navi Mumbai Metro meet in a large concourse. Read the platform board before you leave the FOB.',
+  r_mumbaicentral:
+    'Western local platforms are separate from the long-distance terminus. Metro Line 3 is a walk from the local exit.',
+  r_prabhadevi:
+    'Still announced as Elphinstone. The FOB east reaches Parel on Central in a few minutes. West exit faces the mill side.',
+  r_parel:
+    'Central line. The FOB west reaches Prabhadevi, the old Elphinstone station, on Western.',
+  r_kalyan:
+    'Junction. The indicator decides CSMT, Karjat, or Kasara. Do not board until the board names your branch. East is the town side.',
+  r_nerul:
+    'Harbour and the Uran line split here. A train marked Uran does not go to CSMT. A train marked Panvel is not the Uran line.',
+  r_borivali:
+    'Western fast halt. Both east and west exits exist. Metro Line 2A and Line 7 are nearby, not inside this station.',
+  r_virar:
+    'Most Western locals end here. Some continue to Dahanu Road. Read the board if you are going past Virar.',
+  r_kingscircle:
+    'Also called Maheshwari Udyan. Harbour line. The walk to Matunga Road on Western is a few minutes outside, not a cross-platform change.',
+};
+
+const aliasById = new Map<string, string[]>();
+
+for (const group of ALIAS_GROUPS) {
+  for (const name of group.names) {
+    const key = normQuery(name);
+    for (const id of group.ids) {
+      const list = aliasById.get(id) ?? [];
+      list.push(key);
+      aliasById.set(id, list);
+    }
+  }
+}
+
+/** Lowercase, strip dots and apostrophes, collapse spaces. */
+export function normQuery(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[.'’]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+/** True when the English name, announcer alias, or local spelling matches. */
+export function stationMatchesQuery(id: string, name: string, query: string): boolean {
+  const q = normQuery(query);
+  if (!q) return true;
+  if (normQuery(name).includes(q)) return true;
+  if ((aliasById.get(id) ?? []).some((alias) => alias.includes(q))) return true;
+  const local = LOCAL[id];
+  if (!local) return false;
+  const raw = query.trim();
+  return local.hi.includes(raw) || local.mr.includes(raw);
+}
+
+/** 0 exact name or alias, 1 prefix, 2 substring, 3 none. */
+export function stationQueryRank(id: string, name: string, query: string): number {
+  const q = normQuery(query);
+  const nameN = normQuery(name);
+  if (nameN === q) return 0;
+  if ((aliasById.get(id) ?? []).some((alias) => alias === q)) return 0;
+  if (nameN.startsWith(q)) return 1;
+  if (nameN.includes(q)) return 2;
+  if (stationMatchesQuery(id, name, query)) return 2;
+  return 3;
+}
+
+/** Devanagari label. One spelling when Hindi and Marathi match. */
+export function localLabel(id: string): string | null {
+  const local = LOCAL[id];
+  if (!local) return null;
+  if (local.hi === local.mr) return local.hi;
+  return `${local.hi} · ${local.mr}`;
+}
+
+/** Exit and change note for a hub. Null when this station has no written guide. */
+export function stationGuide(id: string): string | null {
+  return GUIDES[id] ?? null;
+}
+
+/** Standing note for every rail station sheet. */
+export function stepFreeNote(): string {
+  return 'No live lift status. At Dadar, Kurla, Thane, and CSMT, assume stairs. Toilets and water are signed in the station, not tracked here.';
+}
+
+/** Branch warning for a line id, or null for a plain corridor. */
+export function branchNote(lineId: string): string | null {
+  return BRANCH[lineId] ?? null;
+}
+
+function hourOf(now: Date): number {
+  return now.getHours() + now.getMinutes() / 60;
+}
+
+function isWeekday(now: Date): boolean {
+  const day = now.getDay();
+  return day >= 1 && day <= 5;
+}
+
+/** Typical fast-train wait, half the usual headway, at least 3 minutes. */
+export function expectedFastWaitMin(now: Date): number {
+  const sunday = now.getDay() === 0;
+  const h = hourOf(now);
+  const peak = !sunday && ((h >= 8 && h < 11) || (h >= 17.5 && h < 21));
+  const midday = h >= 11 && h < 17.5;
+  let fastEvery = 22;
+  if (peak) fastEvery = 8;
+  else if (midday) fastEvery = 14;
+  else if (sunday && h >= 10 && h < 20) fastEvery = 16;
+  return Math.max(3, Math.round(fastEvery / 2));
+}
+
+/**
+ * Slow-now versus wait-for-Fast, using the offline router.
+ * Returns null when the trip has no suburban fast/slow choice.
+ */
+export function fastDecision(
+  idx: NetworkIndex,
+  fromId: string,
+  toId: string,
+  now: Date,
+  opts: Omit<RouteOptions, 'trainSpeed'>,
+): FastDecision | null {
+  const slow = planRoute(idx, fromId, toId, { ...opts, trainSpeed: 'slow' });
+  const fast = planRoute(idx, fromId, toId, { ...opts, trainSpeed: 'fast' });
+  if (!slow || !fast) return null;
+
+  const usesFastPattern = fast.legs.some((leg) => leg.kind === 'ride' && leg.service === 'fast');
+  const usesRail = slow.legs.some((leg) => {
+    if (leg.kind !== 'ride') return false;
+    return idx.lineMap.get(leg.lineId)?.kind === 'rail';
+  });
+  if (!usesRail) return null;
+
+  const wait = expectedFastWaitMin(now);
+  const slowMin = Math.max(1, Math.round(slow.totalMinutes));
+  const fastMin = Math.max(1, Math.round(fast.totalMinutes));
+
+  if (!usesFastPattern || fastMin >= slowMin - 1) {
+    return {
+      verdict: 'BOARD THE SLOW',
+      detail: `A fast does not skip your stops. Slow is about ${slowMin} min. Waiting does not help.`,
+    };
+  }
+
+  const withWait = wait + fastMin;
+  if (withWait + 1 < slowMin) {
+    const saved = slowMin - withWait;
+    return {
+      verdict: 'WAIT FOR FAST',
+      detail: `Fast about every ${wait * 2} min, so the wait is ~${wait} min. Fast ride ~${fastMin} min versus slow ~${slowMin} min. Waiting saves about ${saved} min.`,
+    };
+  }
+
+  return {
+    verdict: 'BOARD THE SLOW',
+    detail: `Fast ride is ~${fastMin} min and slow is ~${slowMin} min, but the ~${wait} min wait eats the gain. Board the slow.`,
+  };
+}
+
+/** True when travel toward stations[0] is toward the city end of this line. */
+export function towardsCity(lineId: string, dir: TravelDir): boolean | null {
+  if (!CITY_AT_START.has(lineId) || dir === 0) return null;
+  return dir < 0;
+}
+
+/** Offline crowd band from the clock and whether you are heading into town. */
+export function crowdBand(now: Date, lineId: string | null, dir: TravelDir, kind: 'rail' | 'metro' | 'mono'): CrowdRead {
+  if (kind === 'mono') {
+    return { band: 'OK', detail: 'Monorail is suspended in routing unless you turn it on.' };
+  }
+  const h = hourOf(now);
+  const sunday = now.getDay() === 0;
+  const intoTown = lineId ? towardsCity(lineId, dir) : null;
+  const morning = h >= 8 && h < 11;
+  const evening = h >= 17.5 && h < 21;
+  const midday = h >= 11 && h < 17.5;
+
+  if (sunday) {
+    if (h >= 10 && h < 20) {
+      return { band: 'BUSY', detail: 'Sunday afternoon is busy, not the weekday crush. Watch for a mega block.' };
+    }
+    return { band: 'OK', detail: 'Sunday off-peak. Still check the indicator.' };
+  }
+
+  if (kind === 'metro') {
+    if ((isWeekday(now) && (morning || evening)) || midday) {
+      return { band: 'BUSY', detail: 'Metro is busy in office hours. All coaches are general, with a marked ladies section.' };
+    }
+    return { band: 'OK', detail: 'Off-peak metro.' };
+  }
+
+  if (isWeekday(now) && morning && intoTown === true) {
+    return { band: 'CRUSH', detail: 'Weekday morning into town. Ladies and first fill first. Doors will be packed.' };
+  }
+  if (isWeekday(now) && morning && intoTown === false) {
+    return { band: 'OK', detail: 'Weekday morning away from town. This direction is the easier side.' };
+  }
+  if (isWeekday(now) && evening && intoTown === false) {
+    return { band: 'CRUSH', detail: 'Weekday evening leaving town. Expect a crush on the slow and the fast.' };
+  }
+  if (isWeekday(now) && evening && intoTown === true) {
+    return { band: 'BUSY', detail: 'Weekday evening into town. Easier than the return crush, still busy.' };
+  }
+  if (morning || evening) {
+    return {
+      band: 'BUSY',
+      detail: 'Office peak. It is a crush on the town side and easier on the return side.',
+    };
+  }
+  if (midday) return { band: 'BUSY', detail: 'Midday locals are busy, with room to board at most stations.' };
+  return { band: 'OK', detail: 'Off-peak. You should get a seat on a slow.' };
+}
+
+/** Typical rake layout. This is a pattern, not a guarantee for the train in front of you. */
+export function coachCard(line: IndexedLine, dir: TravelDir, cityEndName = 'the city end'): CoachRead {
+  if (line.kind !== 'rail') {
+    return {
+      title: 'METRO COACH',
+      lines: [
+        'All coaches are general. A ladies section is marked inside the car.',
+        'Doors open on the platform side. At some stations that side flips.',
+      ],
+    };
+  }
+
+  const front =
+    dir < 0
+      ? `That end is the FRONT, towards ${cityEndName}.`
+      : dir > 0
+        ? `That end is the REAR on this direction. You are heading away from ${cityEndName}.`
+        : 'Front and rear depend on which way the train is pointed.';
+
+  return {
+    title: 'TYPICAL 12-CAR',
+    lines: [
+      `Ladies, first class, and the divyang coach are usually grouped at the ${cityEndName} end. ${front}`,
+      'General coaches fill the middle. Luggage and vendors sit toward the outer end.',
+      'Some Western and Central trains are 15-car. The extra coaches are at the outer end. On a short platform those doors may not open. If you are unsure, stand inside the 12-car mark.',
+      'Which side the doors open changes by station. Read the coach board on the platform pillar.',
+    ],
+  };
+}
+
+function inrBand(stops: number, edges: number[]): number {
+  if (stops <= edges[0]) return 10;
+  if (stops <= edges[1]) return 15;
+  if (stops <= edges[2]) return 20;
+  if (stops <= edges[3]) return 30;
+  return 40;
+}
+
+/** Coarse second-class and metro fare band. Not a tariff. */
+export function fareBand(idx: NetworkIndex, plan: RoutePlan): FareRead {
+  let railStops = 0;
+  let metroStops = 0;
+  for (const leg of plan.legs) {
+    if (leg.kind !== 'ride') continue;
+    const kind = idx.lineMap.get(leg.lineId)?.kind;
+    if (kind === 'metro') metroStops += leg.stops;
+    else if (kind === 'rail') railStops += leg.stops;
+  }
+
+  const parts: string[] = [];
+  if (railStops > 0) {
+    const rupee = inrBand(railStops, [5, 12, 22, 40]);
+    parts.push(`suburban 2nd class about ₹${rupee}`);
+  }
+  if (metroStops > 0) {
+    const rupee = inrBand(metroStops, [2, 7, 12, 18]);
+    parts.push(`metro about ₹${rupee}`);
+  }
+  if (parts.length === 0) {
+    return { title: 'FARE BAND · EST.', detail: 'No ride legs to price.' };
+  }
+  return {
+    title: 'FARE BAND · EST.',
+    detail: `${parts.join(' · ')}. First class is several times the 2nd-class fare. Buy the real ticket in Mumbai One.`,
+  };
+}
+
+/** Approximate last and first locals. Not today's timetable. */
+export function nightNote(now: Date, lineId: string | null): string | null {
+  const h = hourOf(now);
+  if (h < 21 && h >= 5) return null;
+
+  const late = h >= 21 || h < 1;
+  const byLine: Record<string, string> = {
+    WR: 'Western towards Churchgate roughly until 00:20, towards Virar until 00:45. First locals from about 04:15.',
+    CR: 'Central towards CSMT roughly until 00:15, out of CSMT until 00:40. First locals from about 04:00.',
+    CRK: 'Karjat branch thins out before midnight. Do not count on a train after 23:30 without reading the board.',
+    CRX: 'Kasara branch thins out before midnight. Do not count on a train after 23:30 without reading the board.',
+    HR: 'Harbour towards CSMT roughly until midnight, and earlier on the Panvel end.',
+    HRW: 'Harbour between Wadala and Goregaon thins out before midnight.',
+    THR: 'Trans-Harbour is mostly done by 23:40.',
+    THR2: 'Trans-Harbour is mostly done by 23:40.',
+    UR: 'Uran line is mostly done by 22:40.',
+  };
+
+  const specific = lineId ? byLine[lineId] : undefined;
+  const lead = late
+    ? 'Last locals are close.'
+    : 'You are in the first-train window.';
+  const body =
+    specific ??
+    'Western and Central last locals are roughly 00:15–00:45. Harbour and Uran finish earlier.';
+  return `${lead} ${body} Approximate. Read the station indicator.`;
+}
+
+/** Sunday maintenance warning. This app does not store today's railway circular. */
+export function sundayBlockNote(now: Date): string | null {
+  if (now.getDay() !== 0) return null;
+  return 'Sunday. A mega block often closes one corridor from late morning into the afternoon. This app does not have today’s railway circular. Read the station board before you leave.';
+}
+
+/** True on a weekday morning when an automatic work alarm is appropriate to offer. */
+export function weekdayArmReady(now: Date, atHome: boolean, enabled: boolean): boolean {
+  if (!enabled || !atHome || !isWeekday(now)) return false;
+  const h = hourOf(now);
+  return h >= 7 && h < 11;
+}
+
+export function leaveByText(rideMinutes: number, arriveHHMM: string, now: Date): string {
+  const match = /^(\d{2}):(\d{2})$/.exec(arriveHHMM);
+  if (!match) return 'Set an arrive-by time.';
+  const hours = Number(match[1]);
+  const mins = Number(match[2]);
+  if (hours > 23 || mins > 59) return 'Set an arrive-by time.';
+
+  const arrive = new Date(now);
+  arrive.setHours(hours, mins, 0, 0);
+  if (arrive.getTime() <= now.getTime()) return 'That arrive time has already passed today.';
+
+  const bufferMin = rideMinutes + 4;
+  const leave = new Date(arrive.getTime() - bufferMin * 60_000);
+  const fmt = (d: Date): string =>
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+  if (leave.getTime() <= now.getTime()) {
+    return `Leave now to reach by ${fmt(arrive)}. The ride is about ${Math.max(1, Math.round(rideMinutes))} min plus 4 min to the platform.`;
+  }
+  return `Leave by ${fmt(leave)} to arrive by ${fmt(arrive)}. Ride about ${Math.max(1, Math.round(rideMinutes))} min plus 4 min to the platform.`;
+}
+
+/** Suggest a nearby station on another corridor when the walk beats staying put. */
+export function fasterWalk(
+  idx: NetworkIndex,
+  originId: string,
+  destId: string,
+  nearby: { stationId: string; distM: number }[],
+  opts: RouteOptions,
+): WalkShortcut | null {
+  const direct = planRoute(idx, originId, destId, opts);
+  if (!direct) return null;
+  const originLines = new Set(idx.byStation.get(originId) ?? []);
+
+  let best: WalkShortcut | null = null;
+  for (const item of nearby) {
+    if (item.stationId === originId || item.distM > 900) continue;
+    const lines = idx.byStation.get(item.stationId) ?? [];
+    const different = lines.some((id) => !originLines.has(id));
+    if (!different) continue;
+    const walkMin = walkMinutes(item.distM);
+    if (walkMin > 12) continue;
+    const via = planRoute(idx, item.stationId, destId, opts);
+    if (!via) continue;
+    const save = Math.round(direct.totalMinutes - (walkMin + via.totalMinutes));
+    if (save < 5) continue;
+    if (!best || save > best.saveMin) {
+      best = { stationId: item.stationId, walkMin, saveMin: save };
+    }
+  }
+  return best;
+}
+
+/**
+ * Plan from the next station after the one you passed.
+ * With no destination, the plan rides back to the stop you missed.
+ */
+export function missedStop(
+  idx: NetworkIndex,
+  input: MissedStopInput,
+  opts: RouteOptions,
+): { plan: RoutePlan; originId: string; passedId: string } | null {
+  const { line, dir } = input;
+  let passedId: string | null = null;
+  let originId: string | null = null;
+
+  if (input.state === 'between') {
+    passedId = dir > 0 ? (input.fromId ?? null) : (input.toId ?? null);
+    originId = dir > 0 ? (input.toId ?? null) : (input.fromId ?? null);
+  } else if (input.stationId) {
+    const at = line.stations.indexOf(input.stationId);
+    if (at < 0) return null;
+    passedId = input.stationId;
+    const next = at + dir;
+    originId = next >= 0 && next < line.stations.length ? line.stations[next] : null;
+  }
+
+  if (!passedId || !originId) return null;
+  const destId = input.destId && input.destId !== originId ? input.destId : passedId;
+  if (destId === originId) return null;
+  const plan = planRoute(idx, originId, destId, opts);
+  if (!plan) return null;
+  return { plan, originId, passedId };
+}
+
+export function liveShareText(parts: {
+  lineName: string | null;
+  place: string;
+  next: string | null;
+  towards: string | null;
+  dest: string | null;
+  minutes: number | null;
+}): string {
+  const bits = ['STN. Mumbai'];
+  bits.push(parts.lineName ? `On ${parts.lineName}` : 'Off the mapped network');
+  bits.push(parts.place);
+  if (parts.next) bits.push(`next ${parts.next}`);
+  if (parts.towards) bits.push(`towards ${parts.towards}`);
+  if (parts.dest) {
+    const mins =
+      parts.minutes != null ? `, about ${Math.max(1, Math.round(parts.minutes))} min` : '';
+    bits.push(`going to ${parts.dest}${mins}`);
+  }
+  return `${bits.join('. ')}.`;
+}
+
+export function routeShareText(fromName: string, toName: string, plan: RoutePlan): string {
+  const mins = Math.max(1, Math.round(plan.totalMinutes));
+  return `STN. Mumbai. ${fromName} to ${toName}. About ${mins} min, ${plan.totalStops} stops, ${plan.changes} changes.`;
+}

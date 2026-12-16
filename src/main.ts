@@ -31,6 +31,7 @@ import {
   toggleEstimating,
   type TrackerState,
 } from './core/tracker';
+import { missedStop } from './core/everyday';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { showToast } from './ui/dom';
@@ -70,6 +71,15 @@ const locOpts = () => ({
   includeSuspended: store.includeSuspended,
 });
 const toast = (msg: string): void => showToast($('toast'), msg);
+
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('COPIED');
+  } catch {
+    toast(text);
+  }
+}
 
 function currentStationId(): string | null {
   const r = tracker.state;
@@ -154,6 +164,26 @@ const sheet = mountSheet($('sheet'), idx, {
     setStore({ work: stationId });
     toast('WORK SAVED');
   },
+  onPin: (stationId) => {
+    const existing = store.pins.some((pin) => pin.stationId === stationId);
+    if (existing) {
+      setStore({ pins: store.pins.filter((pin) => pin.stationId !== stationId) });
+      toast('PIN REMOVED');
+      return;
+    }
+    if (store.pins.length >= 6) {
+      toast('6 PINS MAX · UNPIN ONE FIRST');
+      return;
+    }
+    const station = idx.stationMap.get(stationId);
+    const suggested = station?.name ?? 'PIN';
+    const named =
+      typeof window.prompt === 'function' ? window.prompt('PIN NAME', suggested) : suggested;
+    if (named === null) return;
+    const label = named.trim().slice(0, 18) || suggested.slice(0, 18);
+    setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
+    toast('PIN SAVED');
+  },
   onCopyReport: (_text, copied) => toast(copied ? 'FIX REPORT COPIED' : 'COPY FAILED'),
   onToast: toast,
 });
@@ -182,6 +212,8 @@ function openSheet(stationId: string): void {
     locateOpts: locOpts(),
     homeId: store.home,
     workId: store.work,
+    pinned: store.pins.some((pin) => pin.stationId === stationId),
+    showLocalNames: store.showLocalNames,
     gpsFix: tracker.fix,
     gpsMode: tracker.mode,
   });
@@ -189,7 +221,11 @@ function openSheet(stationId: string): void {
 
 function startTrip(plan: RoutePlan): void {
   singleFired = false;
-  setStore({ activeTrip: createActiveTrip(plan), singleDest: null });
+  setStore({
+    activeTrip: createActiveTrip(plan),
+    singleDest: null,
+    lastTrip: { fromId: plan.fromId, toId: plan.toId },
+  });
   void requestNotificationPermission();
   overlay.unlockAudio();
   navigate('here');
@@ -321,6 +357,56 @@ const here = mountHere($('v-here'), idx, {
     if (!plan) return toast('NO ROUTE FOUND');
     startTrip(plan);
   },
+  onPinCommute: (stationId) => {
+    const from = currentStationId();
+    if (!from) return toast('NO POSITION YET · START GPS OR PICK "I\'M HERE"');
+    const plan = planRoute(idx, from, stationId, { trainSpeed: store.trainSpeed, ...locOpts() });
+    if (!plan) return toast('NO ROUTE FOUND');
+    startTrip(plan);
+  },
+  onMissed: () => {
+    const r = tracker.state;
+    const line = tracker.line ? idx.lineMap.get(tracker.line) : undefined;
+    if (!r || r.state === 'off' || !line || tracker.dir === 0) {
+      toast('SET A DIRECTION FIRST');
+      return;
+    }
+    const dest = store.activeTrip?.plan.toId ?? store.singleDest ?? store.routeTo ?? null;
+    const rec = missedStop(
+      idx,
+      {
+        line,
+        dir: tracker.dir > 0 ? 1 : -1,
+        state: r.state,
+        stationId: r.stationId,
+        fromId: r.fromId,
+        toId: r.toId,
+        destId: dest,
+      },
+      { trainSpeed: store.trainSpeed, ...locOpts() },
+    );
+    if (!rec) {
+      toast('NO WAY BACK FROM HERE');
+      return;
+    }
+    startTrip(rec.plan);
+    toast('MISSED STOP · REROUTED');
+  },
+  onShare: (text) => {
+    void copyText(text);
+  },
+  onToggleLocal: () => setStore({ showLocalNames: !store.showLocalNames }),
+  onToggleWeekday: () => {
+    const next = !store.weekdayArm;
+    setStore({ weekdayArm: next });
+    toast(next ? 'WEEKDAY ARM ON' : 'WEEKDAY ARM OFF');
+  },
+  onReverse: () => {
+    if (!store.lastTrip) return toast('NO LAST TRIP');
+    mapRoute = null;
+    setStore({ routeFrom: store.lastTrip.toId, routeTo: store.lastTrip.fromId });
+    navigate('route');
+  },
   onSelectStation: openSheet,
   onToast: toast,
 });
@@ -336,6 +422,9 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
     navigate('map');
   },
   onOpenTicket: (plan) => openTicket(plan),
+  onShare: (text) => {
+    void copyText(text);
+  },
   onToast: toast,
 });
 
@@ -405,5 +494,38 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   }
   $('swReload').addEventListener('click', () => location.reload());
 }
+
+type InstallPrompt = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+};
+
+let deferredInstall: InstallPrompt | null = null;
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  try {
+    if (localStorage.getItem('stn-install-dismissed') === '1') return;
+  } catch {
+    // Ignore storage failures.
+  }
+  if (window.matchMedia?.('(display-mode: standalone)').matches) return;
+  deferredInstall = event as InstallPrompt;
+  $('installBar').classList.add('on');
+});
+$('installBtn').addEventListener('click', () => {
+  if (!deferredInstall) return;
+  void deferredInstall.prompt().then(() => {
+    deferredInstall = null;
+    $('installBar').classList.remove('on');
+  });
+});
+$('installHide').addEventListener('click', () => {
+  try {
+    localStorage.setItem('stn-install-dismissed', '1');
+  } catch {
+    // Ignore storage failures.
+  }
+  $('installBar').classList.remove('on');
+});
 
 applyTab(tabFromHash());

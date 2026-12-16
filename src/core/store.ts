@@ -4,16 +4,31 @@ import type { ActiveTrip } from './trip';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
 
+export interface PlacePin {
+  id: string;
+  label: string;
+  stationId: string;
+}
+
+export interface LastTrip {
+  fromId: string;
+  toId: string;
+}
+
 export interface StoreData {
   theme: ThemeMode;
   home: string | null;
   work: string | null;
+  pins: PlacePin[];
   trainSpeed: 'fast' | 'slow';
   includeUpcoming: boolean;
   includeSuspended: boolean;
+  showLocalNames: boolean;
+  weekdayArm: boolean;
   routeFrom: string | null;
   routeTo: string | null;
   singleDest: string | null;
+  lastTrip: LastTrip | null;
   activeTrip: ActiveTrip | null;
 }
 
@@ -152,6 +167,29 @@ function validatePlan(raw: unknown, idx: NetworkIndex): RoutePlan | null {
   };
 }
 
+function validatePins(raw: unknown, idx: NetworkIndex): PlacePin[] {
+  if (!Array.isArray(raw)) return [];
+  const pins: PlacePin[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const stationId = validateStationId(item.stationId, idx);
+    if (!stationId || pins.some((pin) => pin.stationId === stationId)) continue;
+    const labelRaw = typeof item.label === 'string' ? item.label.trim().slice(0, 18) : '';
+    const idRaw = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 40) : stationId;
+    pins.push({ id: idRaw, label: labelRaw || 'PIN', stationId });
+    if (pins.length >= 6) break;
+  }
+  return pins;
+}
+
+function validateLastTrip(raw: unknown, idx: NetworkIndex): LastTrip | null {
+  if (!isRecord(raw)) return null;
+  const fromId = validateStationId(raw.fromId, idx);
+  const toId = validateStationId(raw.toId, idx);
+  if (!fromId || !toId || fromId === toId) return null;
+  return { fromId, toId };
+}
+
 function validateActiveTrip(raw: unknown, idx: NetworkIndex): ActiveTrip | null {
   if (!isRecord(raw)) return null;
   if (
@@ -199,12 +237,16 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     theme: validateTheme(raw.theme),
     home: validateStationId(raw.home, idx),
     work: validateStationId(raw.work, idx),
+    pins: validatePins(raw.pins, idx),
     trainSpeed: validateTrainSpeed(raw.trainSpeed),
     includeUpcoming: raw.includeUpcoming === true,
     includeSuspended: raw.includeSuspended === true,
+    showLocalNames: raw.showLocalNames === true,
+    weekdayArm: raw.weekdayArm === true,
     routeFrom: validateStationId(pickKey(raw, 'routeFrom', 'rf'), idx),
     routeTo: validateStationId(pickKey(raw, 'routeTo', 'rt'), idx),
     singleDest: validateStationId(pickKey(raw, 'singleDest', 'dest'), idx),
+    lastTrip: validateLastTrip(raw.lastTrip, idx),
     activeTrip: validateActiveTrip(raw.activeTrip, idx),
   };
 }
@@ -217,12 +259,16 @@ export function defaultStore(): StoreData {
     theme: 'light',
     home: null,
     work: null,
+    pins: [],
     trainSpeed: 'fast',
     includeUpcoming: false,
     includeSuspended: false,
+    showLocalNames: false,
+    weekdayArm: false,
     routeFrom: null,
     routeTo: null,
     singleDest: null,
+    lastTrip: null,
     activeTrip: null,
   };
 }

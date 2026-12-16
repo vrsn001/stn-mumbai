@@ -1,4 +1,5 @@
 import type { Station } from '../data/types';
+import { coachCard, localLabel, stationGuide, stepFreeNote } from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
@@ -20,6 +21,8 @@ export interface SheetOpenContext {
   locateOpts?: LocateOptions;
   homeId?: string | null;
   workId?: string | null;
+  pinned?: boolean;
+  showLocalNames?: boolean;
   gpsFix?: TrackerState['fix'];
   gpsMode?: TrackerState['mode'];
 }
@@ -31,6 +34,7 @@ export interface SheetCallbacks {
   onRouteTo: (stationId: string) => void;
   onSetHome: (stationId: string) => void;
   onSetWork: (stationId: string) => void;
+  onPin?: (stationId: string) => void;
   onOpenMaps?: (station: Station, mapsUrl: string) => void;
   onCopyReport?: (reportText: string, copied: boolean) => void;
   onToast?: (msg: string) => void;
@@ -86,6 +90,7 @@ export function mountSheet(
         <div class="big" id="sheetStationName"></div>
         <div class="lines sheet-lines" style="margin-top:8px"></div>
       </div>
+      <div class="sheet-guide" hidden></div>
       <div class="dir-grid" hidden></div>
       <div class="g">
         <button type="button" data-sheet-action="here">I'M HERE</button>
@@ -94,6 +99,7 @@ export function mountSheet(
         <button type="button" data-sheet-action="to">ROUTE TO</button>
         <button type="button" data-sheet-action="home">SET HOME</button>
         <button type="button" data-sheet-action="work">SET WORK</button>
+        <button type="button" data-sheet-action="pin" style="grid-column:1/-1">PIN</button>
         <button type="button" data-sheet-action="maps">WALK IN MAPS</button>
         <button type="button" data-sheet-action="report">COPY FIX REPORT</button>
         <button type="button" data-sheet-action="close" class="inv" style="grid-column:1/-1;border-right:0">CLOSE</button>
@@ -105,6 +111,8 @@ export function mountSheet(
   const subEl = dialogEl.querySelector<HTMLElement>('.sheet-sub')!;
   const nameEl = dialogEl.querySelector<HTMLElement>('.hd .big')!;
   const linesEl = dialogEl.querySelector<HTMLElement>('.sheet-lines')!;
+  const guideEl = dialogEl.querySelector<HTMLElement>('.sheet-guide')!;
+  const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
   const gridEl = dialogEl.querySelector<HTMLElement>('.g')!;
   const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
@@ -201,6 +209,23 @@ export function mountSheet(
 
     homeBtn.setAttribute('aria-pressed', String(ctx.homeId === stationId));
     workBtn.setAttribute('aria-pressed', String(ctx.workId === stationId));
+    pinBtn.textContent = ctx.pinned ? 'UNPIN' : 'PIN';
+    pinBtn.setAttribute('aria-pressed', String(Boolean(ctx.pinned)));
+
+    const guideBits: string[] = [];
+    const local = ctx.showLocalNames ? localLabel(stationId) : null;
+    if (local) guideBits.push(`<div class="local-name">${esc(local)}</div>`);
+    const guide = stationGuide(stationId);
+    if (guide) guideBits.push(`<div>${esc(guide)}</div>`);
+    const railLine = candidateLines.find((line) => line.kind === 'rail') ?? null;
+    if (railLine) {
+      const cityEnd = idx.stationMap.get(railLine.stations[0])?.name ?? 'the city end';
+      const coach = coachCard(railLine, 0, cityEnd);
+      guideBits.push(`<div><span class="lab">${esc(coach.title)}</span> ${coach.lines.map((line) => esc(line)).join(' ')}</div>`);
+      guideBits.push(`<div>${esc(stepFreeNote())}</div>`);
+    }
+    guideEl.innerHTML = guideBits.join('');
+    guideEl.hidden = guideBits.length === 0;
 
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
@@ -262,6 +287,10 @@ export function mountSheet(
       case 'work':
         close();
         callbacks.onSetWork(stationId);
+        break;
+      case 'pin':
+        close();
+        callbacks.onPin?.(stationId);
         break;
       case 'maps': {
         if (!station) break;
