@@ -390,14 +390,20 @@ function tabFromHash(): Tab {
 window.addEventListener('hashchange', () => applyTab(tabFromHash()));
 
 // ---- PWA update banner (non-blocking) ------------------------------------
+// The new service worker activates immediately (skipWaiting + clientsClaim), which also evicts the
+// legacy v1 worker. If a worker takes over a page that was already running, offer a reload.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  const updateSW = registerSW({
-    immediate: false,
-    onNeedRefresh() {
-      $('swBar').classList.add('on');
-    },
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) $('swBar').classList.add('on');
   });
-  $('swReload').addEventListener('click', () => void updateSW(true));
+  registerSW({ immediate: true });
+  if ('caches' in window) {
+    void caches.keys().then((keys) => {
+      for (const k of keys) if (/^stn-v\d/.test(k)) void caches.delete(k);
+    });
+  }
+  $('swReload').addEventListener('click', () => location.reload());
 }
 
 applyTab(tabFromHash());

@@ -10,6 +10,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webmanifest,json}'],
         navigateFallback: 'index.html',
+        // Take over from the legacy v1 worker (and later versions) immediately; the page shows a reload banner.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],
