@@ -1,0 +1,170 @@
+import type { VerifySource } from '../data/types';
+import { lumContrast } from '../core/geo';
+import type { LocateOptions } from '../core/locate';
+import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
+
+const toastTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/**
+ * Escapes HTML special characters for safe template interpolation.
+ */
+export function esc(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Extracts the concise display name of a line before its terminal range separator.
+ */
+export function shortLineName(name: string): string {
+  return name.split(' · ')[0] ?? name;
+}
+
+/**
+ * Maps a station's coordinate verification source to its UI badge label.
+ */
+export function verifyBadgeLabel(
+  verified: VerifySource,
+): 'OSM VERIFIED' | 'DATAMEET' | 'COORDS APPROXIMATE' {
+  if (verified === 'osm') return 'OSM VERIFIED';
+  if (verified === 'datameet') return 'DATAMEET';
+  return 'COORDS APPROXIMATE';
+}
+
+/**
+ * Picks the primary line serving a station, preferring `preferredLineId` and enabled lines first.
+ */
+export function stationPrimaryLine(
+  idx: NetworkIndex,
+  stationId: string,
+  preferredLineId?: string | null,
+  opts?: LocateOptions,
+): IndexedLine | null {
+  const lineIds = idx.byStation.get(stationId) ?? [];
+  if (lineIds.length === 0) return null;
+
+  if (preferredLineId && lineIds.includes(preferredLineId)) {
+    const preferred = idx.lineMap.get(preferredLineId);
+    if (preferred) return preferred;
+  }
+
+  for (const lid of lineIds) {
+    const line = idx.lineMap.get(lid);
+    if (line && isLineEnabled(line, opts)) {
+      return line;
+    }
+  }
+
+  return idx.lineMap.get(lineIds[0]) ?? null;
+}
+
+/**
+ * Builds family-deduplicated line badge HTML for a station using luminance contrast ink.
+ */
+export function lineChipsHtml(
+  idx: NetworkIndex,
+  stationId: string,
+  max?: number,
+): string {
+  const lineIds = idx.byStation.get(stationId) ?? [];
+  const seenFamilies = new Set<string>();
+  const uniqueLines: IndexedLine[] = [];
+
+  for (const lineId of lineIds) {
+    const line = idx.lineMap.get(lineId);
+    if (!line || seenFamilies.has(line.family)) continue;
+    seenFamilies.add(line.family);
+    uniqueLines.push(line);
+  }
+
+  const lines = max !== undefined && max >= 0 ? uniqueLines.slice(0, max) : uniqueLines;
+  return lines
+    .map((line) => {
+      const fg = lumContrast(line.color);
+      return `<span class="chip" style="background:${esc(line.color)};color:${fg};border-color:${esc(line.color)}">${esc(line.code)}</span>`;
+    })
+    .join('');
+}
+
+/**
+ * Opens a `<dialog>` (or fallback overlay) safely across browsers and jsdom.
+ */
+export function openDialogSafe(dlg: HTMLElement | null | undefined): void {
+  if (!dlg) return;
+  const dialogEl = dlg as HTMLDialogElement;
+  let openedNatively = false;
+
+  if (typeof dialogEl.showModal === 'function') {
+    try {
+      if (!dialogEl.open && !dlg.hasAttribute('open')) {
+        dialogEl.showModal();
+      }
+      openedNatively = true;
+    } catch {
+      openedNatively = false;
+    }
+  }
+
+  if (!openedNatively && !dlg.hasAttribute('open')) {
+    dlg.setAttribute('open', '');
+  }
+  dlg.classList.add('on');
+}
+
+/**
+ * Closes a `<dialog>` (or fallback overlay) safely across browsers and jsdom.
+ */
+export function closeDialogSafe(dlg: HTMLElement | null | undefined): void {
+  if (!dlg) return;
+  const dialogEl = dlg as HTMLDialogElement;
+
+  if (typeof dialogEl.close === 'function') {
+    try {
+      if (dialogEl.open || dlg.hasAttribute('open')) {
+        dialogEl.close();
+      }
+    } catch {
+      // Attribute removal below guarantees closure in fallback environments.
+    }
+  }
+
+  dlg.removeAttribute('open');
+  dlg.classList.remove('on');
+}
+
+/**
+ * Returns whether a `<dialog>` or fallback modal element is currently open.
+ */
+export function isDialogOpen(dlg: HTMLElement | null | undefined): boolean {
+  if (!dlg) return false;
+  const dialogEl = dlg as HTMLDialogElement;
+  return Boolean(dialogEl.open || dlg.hasAttribute('open') || dlg.classList.contains('on'));
+}
+
+/**
+ * Displays a transient toast banner and automatically hides it after `durationMs`.
+ */
+export function showToast(
+  toastEl: HTMLElement | null | undefined,
+  msg: string,
+  durationMs = 2600,
+): void {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+
+  const existingTimer = toastTimers.get(toastEl);
+  if (existingTimer !== undefined) {
+    clearTimeout(existingTimer);
+  }
+
+  const timer = setTimeout(() => {
+    toastEl.classList.remove('on');
+    toastTimers.delete(toastEl);
+  }, durationMs);
+  toastTimers.set(toastEl, timer);
+}

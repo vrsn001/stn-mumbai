@@ -1,0 +1,778 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import network from '../src/data/network.json';
+import type { NetworkData } from '../src/data/types';
+import { evaluateTripAlarm } from '../src/core/alarm';
+import { buildIndex } from '../src/core/networkIndex';
+import { planRoute } from '../src/core/router';
+import { defaultStore, type StoreData } from '../src/core/store';
+import {
+  createTrackerState,
+  onGpsFix,
+  setManualPosition,
+  tickDeadReckoning,
+  toggleEstimating,
+} from '../src/core/tracker';
+import { advanceTripLeg, createActiveTrip } from '../src/core/trip';
+import { closeDialogSafe, esc, lineChipsHtml, openDialogSafe, showToast } from '../src/ui/dom';
+import { mountHeader } from '../src/ui/header';
+import { mountHere } from '../src/ui/here';
+import { mountSheet } from '../src/ui/sheet';
+import { mountAlarmOverlay, requestNotificationPermission } from '../src/ui/alarmOverlay';
+
+const idx = buildIndex(network as NetworkData);
+
+function makeNoopHereCallbacks() {
+  return {
+    onToggleGps: vi.fn(),
+    onToggleDemo: vi.fn(),
+    onToggleEst: vi.fn(),
+    onSwitchLine: vi.fn(),
+    onFlipDir: vi.fn(),
+    onUseLiveGps: vi.fn(),
+    onSnapStation: vi.fn(),
+    onNextLeg: vi.fn(),
+    onClearAlarm: vi.fn(),
+    onQuickCommute: vi.fn(),
+    onSelectStation: vi.fn(),
+    onToast: vi.fn(),
+  };
+}
+
+describe('UI helpers (dom.ts)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('escapes HTML entities and builds deduplicated line chips with lumContrast and max limit', () => {
+    expect(esc('<script>"a"&\'b\'</script>')).toBe(
+      '&lt;script&gt;&quot;a&quot;&amp;&#39;b&#39;&lt;/script&gt;',
+    );
+
+    const dadarChips = lineChipsHtml(idx, 'r_dadar');
+    expect(dadarChips).toContain('class="chip"');
+    expect(dadarChips).toContain('>W<');
+    expect(dadarChips).toContain('>C<');
+    expect(dadarChips.match(/class="chip"/g)).toHaveLength(2);
+
+    // L2A yellow (#ffd400) has high luminance -> dark #0b0b0b text
+    const andheriChips = lineChipsHtml(idx, 'm2a_andheriwest');
+    expect(andheriChips).toContain('#ffd400');
+    expect(andheriChips).toContain('color:#0b0b0b');
+
+    const capped = lineChipsHtml(idx, 'r_dadar', 1);
+    expect(capped.match(/class="chip"/g)).toHaveLength(1);
+  });
+
+  it('opens and closes <dialog> safely both with and without native showModal()', () => {
+    const dlg = document.createElement('dialog');
+    document.body.appendChild(dlg);
+
+    // Simulate jsdom without showModal/close
+    Object.defineProperty(dlg, 'showModal', { value: undefined, configurable: true });
+    Object.defineProperty(dlg, 'close', { value: undefined, configurable: true });
+
+    openDialogSafe(dlg);
+    expect(dlg.hasAttribute('open')).toBe(true);
+    expect(dlg.classList.contains('on')).toBe(true);
+
+    closeDialogSafe(dlg);
+    expect(dlg.hasAttribute('open')).toBe(false);
+    expect(dlg.classList.contains('on')).toBe(false);
+
+    // Simulate native browser showModal/close
+    const showModalSpy = vi.fn(() => dlg.setAttribute('open', ''));
+    const closeSpy = vi.fn(() => dlg.removeAttribute('open'));
+    Object.defineProperty(dlg, 'showModal', { value: showModalSpy, configurable: true });
+    Object.defineProperty(dlg, 'close', { value: closeSpy, configurable: true });
+
+    openDialogSafe(dlg);
+    expect(showModalSpy).toHaveBeenCalledTimes(1);
+    expect(dlg.classList.contains('on')).toBe(true);
+
+    closeDialogSafe(dlg);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(dlg.classList.contains('on')).toBe(false);
+  });
+
+  it('displays and auto-clears toast notifications', () => {
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    document.body.appendChild(toastEl);
+
+    showToast(toastEl, 'Report copied', 2000);
+    expect(toastEl.textContent).toBe('Report copied');
+    expect(toastEl.classList.contains('on')).toBe(true);
+
+    vi.advanceTimersByTime(2000);
+    expect(toastEl.classList.contains('on')).toBe(false);
+  });
+});
+
+describe('Sticky Header (header.ts)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<header class="top"></header>';
+  });
+
+  it('renders brand, live status pills, theme button, and ticket button', () => {
+    const headerEl = document.querySelector<HTMLElement>('header.top')!;
+    const onToggleTheme = vi.fn();
+    const onOpenTicket = vi.fn();
+
+    const header = mountHeader(headerEl, { onToggleTheme, onOpenTicket });
+
+    const base = createTrackerState();
+    header.render({ tracker: base, theme: 'light' });
+    expect(headerEl.querySelector('.brand')?.textContent).toBe('STN.');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS OFF');
+    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('NIGHT');
+    expect(headerEl.querySelector('.theme-btn svg')).not.toBeNull();
+    expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('TICKET');
+    expect(headerEl.querySelector('.ticket-btn svg')).not.toBeNull();
+
+    // GPS LIVE
+    const versova = idx.stationMap.get('m1_versova')!;
+    const liveTracker = onGpsFix(
+      { ...base, gpsActive: true },
+      idx,
+      { lat: versova.lat, lng: versova.lng, acc: 15, time: 1_000 },
+    );
+    header.render({ tracker: liveTracker, theme: 'dark' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS LIVE');
+    expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
+    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('DAY');
+
+    // ESTIMATED
+    const manualEst = setManualPosition(base, idx, 'm3_bkc', 'L3', 1, 1_000);
+    header.render({ tracker: manualEst, theme: 'light' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('ESTIMATED');
+    expect(headerEl.querySelector('.dot')?.classList.contains('est')).toBe(true);
+
+    // MANUAL (static)
+    const manualStatic = setManualPosition(base, idx, 'm3_bkc', 'L3', 0, 1_000);
+    header.render({ tracker: manualStatic, theme: 'light' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('MANUAL');
+    expect(headerEl.querySelector('.dot')?.classList.contains('manual')).toBe(true);
+
+    // DEMO RIDE
+    const demoTracker = onGpsFix(base, idx, { lat: versova.lat, lng: versova.lng, acc: 10, time: 1_000 }, undefined, 'demo');
+    header.render({ tracker: demoTracker, theme: 'light' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('DEMO RIDE');
+    expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
+
+    // GPS ERROR
+    header.render({ tracker: base, gpsError: 'GPS permission denied', theme: 'light' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS ERROR');
+    expect(headerEl.querySelector('.dot')?.classList.contains('err')).toBe(true);
+
+    headerEl.querySelector<HTMLButtonElement>('.theme-btn')!.click();
+    headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!.click();
+    expect(onToggleTheme).toHaveBeenCalledTimes(1);
+    expect(onOpenTicket).toHaveBeenCalledTimes(1);
+
+    header.destroy();
+  });
+});
+
+describe('Here View (here.ts)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<section id="v-here" class="view on"></section>';
+  });
+
+  it('renders est: true mode with ESTIMATED · NO GPS, FROM EST. POSITION, [SNAP: AT <NEXT>], and nearby rows', () => {
+    const container = document.querySelector<HTMLElement>('#v-here')!;
+    const callbacks = makeNoopHereCallbacks();
+    const here = mountHere(container, idx, callbacks);
+
+    let tracker = setManualPosition(createTrackerState(), idx, 'm3_bkc', 'L3', 1, 10_000);
+    tracker = tickDeadReckoning(tracker, idx, 48_000); // 38s elapsed -> between BKC and Dharavi
+
+    const store = defaultStore();
+    const alarm = evaluateTripAlarm(idx, null, null, false, tracker);
+
+    here.render({ tracker, store, alarm, nowMs: 48_000 });
+
+    const status = container.querySelector('.status')!;
+    expect(status.classList.contains('est')).toBe(true);
+    expect(status.textContent).toContain('ESTIMATED · NO GPS');
+    expect(status.textContent).toContain('38s NO GPS');
+
+    expect(container.querySelector('#nbFrom')?.textContent).toBe('FROM EST. POSITION');
+
+    const snapBtn = container.querySelector<HTMLButtonElement>('.snap-btn');
+    expect(snapBtn).not.toBeNull();
+    expect(snapBtn!.textContent).toContain('SNAP: AT Dharavi');
+    snapBtn!.click();
+    expect(callbacks.onSnapStation).toHaveBeenCalledWith('m3_dharavi');
+
+    const nearbyRows = container.querySelectorAll('#nearby .row[data-s]');
+    expect(nearbyRows).toHaveLength(6);
+    expect(nearbyRows[0].textContent).toMatch(/min/);
+
+    // Clicking a nearby station row notifies onSelectStation
+    (nearbyRows[0] as HTMLButtonElement).click();
+    expect(callbacks.onSelectStation).toHaveBeenCalledWith(
+      nearbyRows[0].getAttribute('data-s'),
+    );
+
+    // Button 3 in manual moving mode shows PAUSE EST. and invokes onToggleEst
+    const pauseBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.acts button')).find(
+      (b) => b.textContent?.includes('PAUSE EST.'),
+    );
+    expect(pauseBtn).toBeDefined();
+    pauseBtn!.click();
+    expect(callbacks.onToggleEst).toHaveBeenCalledTimes(1);
+
+    // Corridor bar includes [USE LIVE GPS] and direction flip
+    const liveGpsBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('.corridor-bar button'),
+    ).find((b) => b.textContent?.includes('USE LIVE GPS'));
+    expect(liveGpsBtn).toBeDefined();
+    liveGpsBtn!.click();
+    expect(callbacks.onUseLiveGps).toHaveBeenCalledTimes(1);
+
+    here.destroy();
+  });
+
+  it('displays [ON <CODE> INSTEAD?] when ambiguous corridor is detected', () => {
+    const container = document.querySelector<HTMLElement>('#v-here')!;
+    const callbacks = makeNoopHereCallbacks();
+    const here = mountHere(container, idx, callbacks);
+
+    // Jogeshwari-Ram Mandir WR corridor + noisy fix ~120 m closer to L7 Jogeshwari E-Goregaon E
+    const jog = idx.stationMap.get('r_jogeshwari')!;
+    const ram = idx.stationMap.get('r_rammandir')!;
+    const wrMidLat = (jog.lat + ram.lat) / 2;
+    const wrMidLng = (jog.lng + ram.lng) / 2;
+
+    const l7Jog = idx.stationMap.get('m7_jogeshwarieast')!;
+    const l7Gor = idx.stationMap.get('m7_goregaoneast')!;
+    const l7MidLat = (l7Jog.lat + l7Gor.lat) / 2;
+    const l7MidLng = (l7Jog.lng + l7Gor.lng) / 2;
+
+    let tracker = { ...createTrackerState(), gpsActive: true };
+    tracker = onGpsFix(tracker, idx, { lat: wrMidLat, lng: wrMidLng, acc: 20, time: 1_000 });
+    tracker = onGpsFix(tracker, idx, {
+      lat: (wrMidLat + l7MidLat) / 2 + (l7MidLat - wrMidLat) * 0.06,
+      lng: (wrMidLng + l7MidLng) / 2 + (l7MidLng - wrMidLng) * 0.06,
+      acc: 450,
+      time: 5_000,
+    });
+
+    expect(tracker.line).toBe('WR');
+    expect(tracker.state?.ambiguousLine).toBe('L7');
+
+    const store = defaultStore();
+    const alarm = evaluateTripAlarm(idx, null, null, false, tracker);
+    here.render({ tracker, store, alarm, nowMs: 5_000 });
+
+    const switchChip = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('.corridor-bar button'),
+    ).find((b) => b.textContent?.includes('ON 7 INSTEAD?'));
+    expect(switchChip).toBeDefined();
+    switchChip!.click();
+    expect(callbacks.onSwitchLine).toHaveBeenCalledWith('L7');
+
+    const flipBtn = container.querySelector<HTMLButtonElement>(
+      '.corridor-bar button[data-action="flip-dir"]',
+    );
+    expect(flipBtn).not.toBeNull();
+    flipBtn!.click();
+    expect(callbacks.onFlipDir).toHaveBeenCalledTimes(1);
+
+    here.destroy();
+  });
+
+  it('renders active multi-leg alarm bar, quick commute bar, and WakeLock drop warning', async () => {
+    const container = document.querySelector<HTMLElement>('#v-here')!;
+    const callbacks = makeNoopHereCallbacks();
+    const here = mountHere(container, idx, callbacks);
+
+    // Mock WakeLock API
+    const releaseListeners: Array<() => void> = [];
+    const mockSentinel = {
+      released: false,
+      release: vi.fn().mockResolvedValue(undefined),
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event === 'release') releaseListeners.push(cb);
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const wakeRequest = vi.fn().mockResolvedValue(mockSentinel);
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: { request: wakeRequest },
+      configurable: true,
+    });
+
+    const plan = planRoute(idx, 'm1_sakinaka', 'm3_bkc', { trainSpeed: 'fast' })!;
+    const trip = createActiveTrip(plan, 1_000);
+    // Sakinaka -> Marol Naka on L1 is dir = -1 (towards Versova)
+    const tracker = setManualPosition(createTrackerState(), idx, 'm1_sakinaka', 'L1', -1, 1_000);
+    const store: StoreData = {
+      ...defaultStore(),
+      home: 'r_andheri',
+      work: 'm3_bkc',
+      activeTrip: trip,
+    };
+    const alarm = evaluateTripAlarm(idx, trip, null, false, tracker);
+
+    here.render({ tracker, store, alarm, nowMs: 2_000 });
+
+    // Active multi-leg alarm bar
+    const alarmEl = container.querySelector('.alarm')!;
+    expect(alarmEl.classList.contains('active')).toBe(true);
+    expect(alarmEl.textContent).toContain('LEG 1 OF 2 · CHANGE AT Marol Naka');
+    expect(alarmEl.textContent).toContain('1 stop to Marol Naka (interchange)');
+
+    const nextLegBtn = alarmEl.querySelector<HTMLButtonElement>('[data-action="next-leg"]')!;
+    const clearBtn = alarmEl.querySelector<HTMLButtonElement>('[data-action="clear-alarm"]')!;
+    nextLegBtn.click();
+    clearBtn.click();
+    expect(callbacks.onNextLeg).toHaveBeenCalledTimes(1);
+    expect(callbacks.onClearAlarm).toHaveBeenCalledTimes(1);
+
+    // Quick commute bar
+    const commuteBar = container.querySelector<HTMLElement>('.commute-bar')!;
+    expect(commuteBar.hidden).toBe(false);
+    const homeBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="home"]')!;
+    const workBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="work"]')!;
+    expect(homeBtn.textContent).toContain('→ HOME: Andheri');
+    expect(workBtn.textContent).toContain('→ WORK: BKC');
+    homeBtn.click();
+    workBtn.click();
+    expect(callbacks.onQuickCommute).toHaveBeenNthCalledWith(1, 'home');
+    expect(callbacks.onQuickCommute).toHaveBeenNthCalledWith(2, 'work');
+
+    // WakeLock acquisition & release warning banner
+    const screenBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-wake"]')!;
+    screenBtn.click();
+    await Promise.resolve();
+    expect(wakeRequest).toHaveBeenCalledWith('screen');
+
+    const warnBanner = container.querySelector<HTMLElement>('.wakelock-warn')!;
+    expect(warnBanner.classList.contains('on')).toBe(false);
+
+    for (const cb of releaseListeners) cb();
+    expect(warnBanner.classList.contains('on')).toBe(true);
+
+    // Also verify visibilitychange to hidden triggers warning while tracking/alarming
+    here.dismissWakeWarn();
+    expect(warnBanner.classList.contains('on')).toBe(false);
+
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'hidden',
+      configurable: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(warnBanner.classList.contains('on')).toBe(true);
+
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+    });
+    here.destroy();
+  });
+
+  it('handles OFF NETWORK, RESUME EST., DEMO RIDE/STOP DEMO, FINAL STOP alarm, and strip clicks', () => {
+    const container = document.querySelector<HTMLElement>('#v-here')!;
+    const callbacks = makeNoopHereCallbacks();
+    const here = mountHere(container, idx, callbacks);
+
+    // 1. OFF NETWORK state hides corridor bar and shows nearest station + TO STATION
+    const offTracker = onGpsFix(
+      { ...createTrackerState(), gpsActive: true },
+      idx,
+      { lat: 19.07, lng: 72.7, acc: 25, time: 1_000 },
+    );
+    here.renderHere({
+      tracker: offTracker,
+      store: defaultStore(),
+      alarm: evaluateTripAlarm(idx, null, null, false, offTracker),
+      nowMs: 1_000,
+    });
+    expect(container.querySelector('.status')?.textContent).toContain('OFF NETWORK');
+    expect(container.querySelector<HTMLElement>('.corridor-bar')?.hidden).toBe(true);
+    expect(container.querySelector('.cell-dist-lab')?.textContent).toBe('TO STATION');
+    expect(container.querySelector('.acts [data-action="toggle-gps"]')?.textContent).toBe('STOP GPS');
+    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('DEMO RIDE');
+
+    container.querySelector<HTMLButtonElement>('.acts [data-action="toggle-gps"]')!.click();
+    container.querySelector<HTMLButtonElement>('.acts [data-action="act-third"]')!.click();
+    expect(callbacks.onToggleGps).toHaveBeenCalledTimes(1);
+    expect(callbacks.onToggleDemo).toHaveBeenCalledTimes(1);
+
+    // 2. Paused estimation shows RESUME EST.; final trip leg shows FINAL STOP and omits NEXT LEG
+    const plan = planRoute(idx, 'm1_sakinaka', 'm3_bkc', { trainSpeed: 'fast' })!;
+    const finalTrip = advanceTripLeg(createActiveTrip(plan, 1_000))!;
+    const pausedManual = toggleEstimating(
+      setManualPosition(createTrackerState(), idx, 'm3_marolnaka', 'L3', 1, 1_000),
+      2_000,
+    );
+    const finalAlarm = evaluateTripAlarm(idx, finalTrip, null, false, pausedManual);
+    here.renderHere({
+      tracker: pausedManual,
+      store: { ...defaultStore(), activeTrip: finalTrip },
+      alarm: finalAlarm,
+      nowMs: 3_000,
+    });
+
+    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('RESUME EST.');
+    expect(container.querySelector('.alarm')?.textContent).toContain('LEG 2 OF 2 · FINAL STOP · BKC');
+    expect(container.querySelector('[data-action="next-leg"]')).toBeNull();
+    expect(container.querySelector('[data-action="clear-alarm"]')).not.toBeNull();
+
+    // Strip station click opens sheet for that station
+    const stripBkc = container.querySelector<HTMLButtonElement>('.strip .s[data-s="m3_bkc"]')!;
+    expect(stripBkc.classList.contains('dest')).toBe(true);
+    stripBkc.click();
+    expect(callbacks.onSelectStation).toHaveBeenCalledWith('m3_bkc');
+
+    // Demo mode shows STOP DEMO
+    const versova = idx.stationMap.get('m1_versova')!;
+    const demoTracker = onGpsFix(
+      createTrackerState(),
+      idx,
+      { lat: versova.lat, lng: versova.lng, acc: 15, time: 1_000 },
+      undefined,
+      'demo',
+    );
+    here.renderHere({
+      tracker: demoTracker,
+      store: defaultStore(),
+      alarm: evaluateTripAlarm(idx, null, null, false, demoTracker),
+      nowMs: 1_000,
+    });
+    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('STOP DEMO');
+
+    here.destroy();
+  });
+});
+
+describe('Station Sheet (sheet.ts)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<dialog class="sheet"></dialog>';
+  });
+
+  it('reveals 3-way I\'M HERE choices (PIN STATIC, → TOWARDS, ← TOWARDS) and invokes dir = 1', () => {
+    const dlg = document.querySelector<HTMLDialogElement>('dialog.sheet')!;
+    const onSetHere = vi.fn();
+    const sheet = mountSheet(dlg, idx, {
+      onSetHere,
+      onAlarmHere: vi.fn(),
+      onRouteFrom: vi.fn(),
+      onRouteTo: vi.fn(),
+      onSetHome: vi.fn(),
+      onSetWork: vi.fn(),
+    });
+
+    sheet.open('m3_bkc', { preferredLineId: 'L3' });
+    expect(sheet.isOpen()).toBe(true);
+    expect(dlg.querySelector('.hd .big')?.textContent).toBe('BKC');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('OSM VERIFIED');
+
+    const dirGrid = dlg.querySelector<HTMLElement>('.dir-grid')!;
+    expect(dirGrid.hidden).toBe(true);
+
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
+    expect(dirGrid.hidden).toBe(false);
+
+    const staticBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="0"]')!;
+    const fwdBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
+    const revBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="-1"]')!;
+
+    expect(staticBtn.textContent).toContain('PIN STATIC');
+    expect(fwdBtn.textContent).toContain('→ TOWARDS Cuffe Parade');
+    expect(revBtn.textContent).toContain('← TOWARDS Aarey JVLR');
+
+    fwdBtn.click();
+    expect(onSetHere).toHaveBeenCalledWith('m3_bkc', 'L3', 1);
+    expect(sheet.isOpen()).toBe(false);
+
+    sheet.destroy();
+  });
+
+  it('omits out-of-bounds direction at terminal stations and offers line selector on interchanges', () => {
+    const dlg = document.querySelector<HTMLDialogElement>('dialog.sheet')!;
+    const onSetHere = vi.fn();
+    const sheet = mountSheet(dlg, idx, {
+      onSetHere,
+      onAlarmHere: vi.fn(),
+      onRouteFrom: vi.fn(),
+      onRouteTo: vi.fn(),
+      onSetHome: vi.fn(),
+      onSetWork: vi.fn(),
+    });
+
+    // Terminal start station (Versova on L1) has PIN STATIC + → TOWARDS Ghatkopar only
+    sheet.open('m1_versova');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
+    const dirGrid = dlg.querySelector<HTMLElement>('.dir-grid')!;
+    expect(dirGrid.querySelector('[data-dir="0"]')).not.toBeNull();
+    expect(dirGrid.querySelector('[data-dir="1"]')).not.toBeNull();
+    expect(dirGrid.querySelector('[data-dir="-1"]')).toBeNull();
+
+    // Multi-line interchange (Dadar serves WR and CR) lets user switch boarded line
+    sheet.open('r_dadar', { preferredLineId: 'WR' });
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('DATAMEET');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
+
+    const crBtn = dirGrid.querySelector<HTMLButtonElement>('[data-select-line="CR"]')!;
+    expect(crBtn).not.toBeNull();
+    crBtn.click();
+
+    const crFwd = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
+    expect(crFwd.textContent).toContain('→ TOWARDS Kalyan');
+    crFwd.click();
+    expect(onSetHere).toHaveBeenCalledWith('r_dadar', 'CR', 1);
+
+    // Approx verification badge check
+    sheet.open('r_gavhan');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('COORDS APPROXIMATE');
+
+    sheet.destroy();
+  });
+
+  it('wires ALARM HERE, ROUTE FROM/TO, SET HOME/WORK, WALK IN MAPS, COPY FIX REPORT, and CLOSE', async () => {
+    const dlg = document.querySelector<HTMLDialogElement>('dialog.sheet')!;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const onAlarmHere = vi.fn();
+    const onRouteFrom = vi.fn();
+    const onRouteTo = vi.fn();
+    const onSetHome = vi.fn();
+    const onSetWork = vi.fn();
+    const onOpenMaps = vi.fn();
+    const onToast = vi.fn();
+
+    const sheet = mountSheet(dlg, idx, {
+      onSetHere: vi.fn(),
+      onAlarmHere,
+      onRouteFrom,
+      onRouteTo,
+      onSetHome,
+      onSetWork,
+      onOpenMaps,
+      onToast,
+    });
+
+    sheet.open('m3_bkc', {
+      gpsMode: 'gps',
+      gpsFix: { lat: 19.0601, lng: 72.8551, acc: 12, time: 1_000 },
+    });
+
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="alarm"]')!.click();
+    expect(onAlarmHere).toHaveBeenCalledWith('m3_bkc');
+    expect(sheet.isOpen()).toBe(false);
+
+    sheet.open('m3_bkc');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="from"]')!.click();
+    expect(onRouteFrom).toHaveBeenCalledWith('m3_bkc');
+
+    sheet.open('m3_bkc');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="to"]')!.click();
+    expect(onRouteTo).toHaveBeenCalledWith('m3_bkc');
+
+    sheet.open('m3_bkc');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!.click();
+    expect(onSetHome).toHaveBeenCalledWith('m3_bkc');
+
+    sheet.open('m3_bkc');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="work"]')!.click();
+    expect(onSetWork).toHaveBeenCalledWith('m3_bkc');
+
+    sheet.open('m3_bkc');
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="maps"]')!.click();
+    expect(onOpenMaps).toHaveBeenCalledTimes(1);
+    expect(onOpenMaps.mock.calls[0][1]).toContain('google.com/maps');
+
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="report"]')!.click();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).toContain('BKC');
+    expect(writeText.mock.calls[0][0]).toContain('m3_bkc');
+
+    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="close"]')!.click();
+    expect(sheet.isOpen()).toBe(false);
+
+    // Escape key & backdrop click close the sheet cleanly
+    sheet.open('m3_bkc');
+    expect(sheet.isOpen()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(sheet.isOpen()).toBe(false);
+
+    sheet.open('m3_bkc');
+    expect(sheet.isOpen()).toBe(true);
+    dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(sheet.isOpen()).toBe(false);
+
+    sheet.destroy();
+  });
+});
+
+describe('Alarm Overlay (alarmOverlay.ts)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<div class="boom"></div>';
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('renders CHANGE AT for interchange vs GET READY · NEXT STOP for final and calls onDismiss', () => {
+    const boomEl = document.querySelector<HTMLElement>('.boom')!;
+    const onDismiss = vi.fn();
+
+    const oscStart = vi.fn();
+    const oscStop = vi.fn();
+    const oscConnect = vi.fn().mockReturnValue({ connect: vi.fn() });
+    const mockOsc = {
+      type: 'sine',
+      frequency: { value: 440 },
+      connect: oscConnect,
+      start: oscStart,
+      stop: oscStop,
+    };
+    const mockCtx = {
+      state: 'running',
+      currentTime: 0,
+      destination: {},
+      resume: vi.fn().mockResolvedValue(undefined),
+      createOscillator: vi.fn(() => mockOsc),
+      createGain: vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn() })),
+    };
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(() => mockCtx),
+    );
+    const vibrateSpy = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrateSpy, configurable: true });
+
+    const overlay = mountAlarmOverlay(boomEl, { onDismiss });
+
+    // Interchange alarm
+    overlay.trigger({
+      active: true,
+      hit: true,
+      kind: 'interchange',
+      targetId: 'm1_marolnaka',
+      targetName: 'Marol Naka',
+      stopsLeft: 1,
+      distM: 400,
+      message: 'Next stop! Change at Marol Naka',
+    });
+
+    expect(overlay.isOpen()).toBe(true);
+    expect(boomEl.classList.contains('on')).toBe(true);
+    expect(boomEl.querySelector('.lab')?.textContent).toBe('CHANGE AT');
+    expect(boomEl.querySelector('.big')?.textContent).toBe('Marol Naka');
+    expect(boomEl.querySelector('button')?.textContent).toBe('I GOT OFF · NEXT LEG');
+    expect(mockOsc.type).toBe('square');
+    expect(mockOsc.frequency.value).toBe(880);
+    expect(oscStart).toHaveBeenCalled();
+    expect(vibrateSpy).toHaveBeenCalled();
+
+    boomEl.querySelector('button')!.click();
+    expect(overlay.isOpen()).toBe(false);
+    expect(onDismiss).toHaveBeenCalledWith('interchange');
+
+    // Final stop alarm
+    overlay.trigger({
+      active: true,
+      hit: true,
+      kind: 'final',
+      targetId: 'm3_bkc',
+      targetName: 'BKC',
+      stopsLeft: 1,
+      distM: 500,
+      message: 'Next stop! BKC',
+    });
+
+    expect(overlay.isOpen()).toBe(true);
+    expect(boomEl.querySelector('.lab')?.textContent).toBe('GET READY · NEXT STOP');
+    expect(boomEl.querySelector('.big')?.textContent).toBe('BKC');
+    expect(boomEl.querySelector('button')?.textContent).toBe("I'M GETTING OFF · STOP ALARM");
+
+    boomEl.querySelector('button')!.click();
+    expect(overlay.isOpen()).toBe(false);
+    expect(onDismiss).toHaveBeenCalledWith('final');
+
+    overlay.destroy();
+  });
+
+  it('requests notification permission and fires Notification safely when granted', async () => {
+    const boomEl = document.querySelector<HTMLElement>('.boom')!;
+    const notifSpy = vi.fn();
+    const requestPermission = vi.fn().mockResolvedValue('granted');
+
+    class MockNotification {
+      static permission: NotificationPermission = 'default';
+      static requestPermission = async () => {
+        const res = await requestPermission();
+        MockNotification.permission = res;
+        return res;
+      };
+      constructor(title: string, options?: NotificationOptions) {
+        notifSpy(title, options);
+      }
+    }
+    vi.stubGlobal('Notification', MockNotification);
+
+    const perm = await requestNotificationPermission();
+    expect(perm).toBe('granted');
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+
+    const overlay = mountAlarmOverlay(boomEl, { onDismiss: vi.fn() });
+    overlay.trigger({
+      active: true,
+      hit: true,
+      kind: 'final',
+      targetId: 'm3_bkc',
+      targetName: 'BKC',
+      stopsLeft: 1,
+      distM: 300,
+      message: 'Next stop! BKC',
+    });
+    expect(notifSpy).toHaveBeenCalledTimes(1);
+    expect(notifSpy.mock.calls[0][0]).toContain('BKC');
+
+    overlay.destroy();
+  });
+
+  it('safely operates when AudioContext and Notification are unavailable', async () => {
+    const boomEl = document.querySelector<HTMLElement>('.boom')!;
+    vi.stubGlobal('AudioContext', undefined);
+    vi.stubGlobal('webkitAudioContext', undefined);
+    vi.stubGlobal('Notification', undefined);
+
+    expect(await requestNotificationPermission()).toBe('unsupported');
+
+    const overlay = mountAlarmOverlay(boomEl, { onDismiss: vi.fn() });
+    expect(() => {
+      overlay.unlockAudio();
+      overlay.trigger({
+        active: true,
+        hit: true,
+        kind: 'final',
+        targetId: 'm3_bkc',
+        targetName: 'BKC',
+        stopsLeft: 1,
+        distM: 300,
+        message: 'Next stop! BKC',
+      });
+    }).not.toThrow();
+    expect(overlay.isOpen()).toBe(true);
+
+    overlay.destroy();
+  });
+});

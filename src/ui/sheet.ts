@@ -1,0 +1,338 @@
+import type { Station } from '../data/types';
+import { lumContrast } from '../core/geo';
+import type { LocateOptions } from '../core/locate';
+import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
+import type { TrackerState, TravelDir } from '../core/tracker';
+import { requestNotificationPermission } from './alarmOverlay';
+import {
+  closeDialogSafe,
+  esc,
+  isDialogOpen,
+  lineChipsHtml,
+  openDialogSafe,
+  shortLineName,
+  stationPrimaryLine,
+  verifyBadgeLabel,
+} from './dom';
+
+export interface SheetOpenContext {
+  preferredLineId?: string | null;
+  locateOpts?: LocateOptions;
+  homeId?: string | null;
+  workId?: string | null;
+  gpsFix?: TrackerState['fix'];
+  gpsMode?: TrackerState['mode'];
+}
+
+export interface SheetCallbacks {
+  onSetHere: (stationId: string, lineId: string, dir: TravelDir) => void;
+  onAlarmHere: (stationId: string) => void;
+  onRouteFrom: (stationId: string) => void;
+  onRouteTo: (stationId: string) => void;
+  onSetHome: (stationId: string) => void;
+  onSetWork: (stationId: string) => void;
+  onOpenMaps?: (station: Station, mapsUrl: string) => void;
+  onCopyReport?: (reportText: string, copied: boolean) => void;
+  onToast?: (msg: string) => void;
+}
+
+export interface SheetController {
+  open: (stationId: string, ctx?: SheetOpenContext) => void;
+  close: () => void;
+  isOpen: () => boolean;
+  destroy: () => void;
+}
+
+function getCandidateLines(
+  idx: NetworkIndex,
+  stationId: string,
+  opts?: LocateOptions,
+): IndexedLine[] {
+  const lineIds = idx.byStation.get(stationId) ?? [];
+  const all = lineIds
+    .map((id) => idx.lineMap.get(id))
+    .filter((line): line is IndexedLine => line !== undefined);
+  const enabled = all.filter((line) => isLineEnabled(line, opts));
+  return enabled.length > 0 ? enabled : all;
+}
+
+function buildMapsUrl(station: Station): string {
+  const coords = `${station.lat},${station.lng}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coords)}&travelmode=walking`;
+}
+
+function buildFixReport(station: Station, ctx: SheetOpenContext): string {
+  const fixPart =
+    ctx.gpsFix && ctx.gpsMode === 'gps'
+      ? `${ctx.gpsFix.lat.toFixed(5)}, ${ctx.gpsFix.lng.toFixed(5)} (my GPS)`
+      : '____';
+  return `STN. location fix: "${station.name}" (${station.id}) is listed at ${station.lat}, ${station.lng} [${station.verified}]. Correct position: ${fixPart}`;
+}
+
+/**
+ * Mounts the station action sheet `<dialog>` with inline 3-way `I'M HERE` direction and line selection.
+ */
+export function mountSheet(
+  dialogEl: HTMLElement,
+  idx: NetworkIndex,
+  callbacks: SheetCallbacks,
+): SheetController {
+  dialogEl.classList.add('sheet');
+  dialogEl.setAttribute('aria-labelledby', 'sheetStationName');
+  dialogEl.innerHTML = `
+    <div class="p">
+      <div class="hd">
+        <div class="lab sheet-sub"></div>
+        <div class="big" id="sheetStationName"></div>
+        <div class="lines sheet-lines" style="margin-top:8px"></div>
+      </div>
+      <div class="dir-grid" hidden></div>
+      <div class="g">
+        <button type="button" data-sheet-action="here">I'M HERE</button>
+        <button type="button" data-sheet-action="alarm">ALARM HERE</button>
+        <button type="button" data-sheet-action="from">ROUTE FROM</button>
+        <button type="button" data-sheet-action="to">ROUTE TO</button>
+        <button type="button" data-sheet-action="home">SET HOME</button>
+        <button type="button" data-sheet-action="work">SET WORK</button>
+        <button type="button" data-sheet-action="maps">WALK IN MAPS</button>
+        <button type="button" data-sheet-action="report">COPY FIX REPORT</button>
+        <button type="button" data-sheet-action="close" class="inv" style="grid-column:1/-1;border-right:0">CLOSE</button>
+      </div>
+    </div>
+  `;
+
+  const hdEl = dialogEl.querySelector<HTMLElement>('.hd')!;
+  const subEl = dialogEl.querySelector<HTMLElement>('.sheet-sub')!;
+  const nameEl = dialogEl.querySelector<HTMLElement>('.hd .big')!;
+  const linesEl = dialogEl.querySelector<HTMLElement>('.sheet-lines')!;
+  const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
+  const gridEl = dialogEl.querySelector<HTMLElement>('.g')!;
+  const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
+  const workBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="work"]')!;
+
+  let currentStationId: string | null = null;
+  let currentCtx: SheetOpenContext = {};
+  let candidateLines: IndexedLine[] = [];
+  let selectedLineId: string | null = null;
+
+  const renderDirGrid = (): void => {
+    if (!currentStationId) return;
+    const activeLine =
+      candidateLines.find((line) => line.id === selectedLineId) ?? candidateLines[0] ?? null;
+    if (!activeLine) {
+      dirGridEl.hidden = true;
+      dirGridEl.innerHTML = '';
+      return;
+    }
+
+    selectedLineId = activeLine.id;
+    const stIdx = activeLine.stations.indexOf(currentStationId);
+    const startName = idx.stationMap.get(activeLine.stations[0])?.name ?? '';
+    const endName =
+      idx.stationMap.get(activeLine.stations[activeLine.stations.length - 1])?.name ?? '';
+
+    const lineSelectorHtml =
+      candidateLines.length > 1
+        ? `<div class="dir-lines" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:var(--b2);align-items:center">
+            <span class="lab" style="margin-right:4px">LINE</span>
+            ${candidateLines
+              .map((line) => {
+                const isSelected = line.id === activeLine.id;
+                const style = isSelected
+                  ? `background:${esc(line.color)};color:${lumContrast(line.color)};border:var(--b2)`
+                  : 'border:var(--b2)';
+                return `<button type="button" data-select-line="${esc(line.id)}" aria-pressed="${isSelected}" style="min-height:46px;padding:6px 10px;${style}">${esc(line.code)} · ${esc(shortLineName(line.name))}</button>`;
+              })
+              .join('')}
+          </div>`
+        : '';
+
+    const dirButtons: string[] = ['<button type="button" data-dir="0">PIN STATIC</button>'];
+    if (stIdx >= 0 && stIdx < activeLine.stations.length - 1 && endName) {
+      dirButtons.push(
+        `<button type="button" data-dir="1">→ TOWARDS ${esc(endName)}</button>`,
+      );
+    }
+    if (stIdx > 0 && startName) {
+      dirButtons.push(
+        `<button type="button" data-dir="-1">← TOWARDS ${esc(startName)}</button>`,
+      );
+    }
+
+    dirGridEl.innerHTML = lineSelectorHtml + dirButtons.join('');
+    dirGridEl.hidden = false;
+  };
+
+  const close = (): void => {
+    dirGridEl.hidden = true;
+    dirGridEl.innerHTML = '';
+    closeDialogSafe(dialogEl);
+  };
+
+  const open = (stationId: string, ctx: SheetOpenContext = {}): void => {
+    const station = idx.stationMap.get(stationId);
+    if (!station) return;
+
+    currentStationId = stationId;
+    currentCtx = ctx;
+    candidateLines = getCandidateLines(idx, stationId, ctx.locateOpts);
+    const primaryLine = stationPrimaryLine(
+      idx,
+      stationId,
+      ctx.preferredLineId,
+      ctx.locateOpts,
+    );
+    selectedLineId = primaryLine?.id ?? candidateLines[0]?.id ?? null;
+
+    hdEl.style.setProperty('--lc', primaryLine ? primaryLine.color : 'var(--ink)');
+    nameEl.textContent = station.name;
+    linesEl.innerHTML = lineChipsHtml(idx, stationId);
+
+    const uniqueLineTitles: string[] = [];
+    for (const lineId of idx.byStation.get(stationId) ?? []) {
+      const line = idx.lineMap.get(lineId);
+      if (!line) continue;
+      const title = shortLineName(line.name);
+      if (!uniqueLineTitles.includes(title)) uniqueLineTitles.push(title);
+    }
+    const badge = verifyBadgeLabel(station.verified);
+    subEl.textContent =
+      uniqueLineTitles.length > 0 ? `${uniqueLineTitles.join(' · ')} · ${badge}` : badge;
+
+    homeBtn.setAttribute('aria-pressed', String(ctx.homeId === stationId));
+    workBtn.setAttribute('aria-pressed', String(ctx.workId === stationId));
+
+    dirGridEl.hidden = true;
+    dirGridEl.innerHTML = '';
+    openDialogSafe(dialogEl);
+  };
+
+  const onDirGridClick = (event: Event): void => {
+    const target = event.target as HTMLElement | null;
+    if (!target || !currentStationId) return;
+
+    const lineBtn = target.closest<HTMLButtonElement>('[data-select-line]');
+    if (lineBtn) {
+      selectedLineId = lineBtn.getAttribute('data-select-line');
+      renderDirGrid();
+      return;
+    }
+
+    const dirBtn = target.closest<HTMLButtonElement>('[data-dir]');
+    if (dirBtn && selectedLineId) {
+      const rawDir = Number(dirBtn.getAttribute('data-dir'));
+      const dir: TravelDir = rawDir > 0 ? 1 : rawDir < 0 ? -1 : 0;
+      const stationId = currentStationId;
+      const lineId = selectedLineId;
+      close();
+      callbacks.onSetHere(stationId, lineId, dir);
+    }
+  };
+
+  const onActionGridClick = async (event: Event): Promise<void> => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLButtonElement>('[data-sheet-action]');
+    if (!btn || !currentStationId) return;
+
+    const action = btn.getAttribute('data-sheet-action');
+    const stationId = currentStationId;
+    const station = idx.stationMap.get(stationId);
+
+    switch (action) {
+      case 'here':
+        renderDirGrid();
+        break;
+      case 'alarm':
+        void requestNotificationPermission();
+        close();
+        callbacks.onAlarmHere(stationId);
+        break;
+      case 'from':
+        close();
+        callbacks.onRouteFrom(stationId);
+        break;
+      case 'to':
+        close();
+        callbacks.onRouteTo(stationId);
+        break;
+      case 'home':
+        close();
+        callbacks.onSetHome(stationId);
+        break;
+      case 'work':
+        close();
+        callbacks.onSetWork(stationId);
+        break;
+      case 'maps': {
+        if (!station) break;
+        const url = buildMapsUrl(station);
+        if (callbacks.onOpenMaps) {
+          callbacks.onOpenMaps(station, url);
+        } else if (typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        break;
+      }
+      case 'report': {
+        if (!station) break;
+        const report = buildFixReport(station, currentCtx);
+        let copied = false;
+        if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(report);
+            copied = true;
+          } catch {
+            copied = false;
+          }
+        }
+        callbacks.onCopyReport?.(report, copied);
+        callbacks.onToast?.(copied ? 'Fix report copied' : `Copy blocked: ${report}`);
+        break;
+      }
+      case 'close':
+        close();
+        break;
+    }
+  };
+
+  const onBackdropClick = (event: MouseEvent): void => {
+    if (event.target === dialogEl) {
+      close();
+    }
+  };
+
+  const onNativeClose = (): void => {
+    dirGridEl.hidden = true;
+    dirGridEl.innerHTML = '';
+    dialogEl.classList.remove('on');
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && isDialogOpen(dialogEl)) {
+      close();
+    }
+  };
+
+  dirGridEl.addEventListener('click', onDirGridClick);
+  gridEl.addEventListener('click', onActionGridClick);
+  dialogEl.addEventListener('click', onBackdropClick);
+  dialogEl.addEventListener('close', onNativeClose);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', onKeyDown);
+  }
+
+  const isOpen = (): boolean => isDialogOpen(dialogEl);
+
+  const destroy = (): void => {
+    dirGridEl.removeEventListener('click', onDirGridClick);
+    gridEl.removeEventListener('click', onActionGridClick);
+    dialogEl.removeEventListener('click', onBackdropClick);
+    dialogEl.removeEventListener('close', onNativeClose);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('keydown', onKeyDown);
+    }
+    dialogEl.innerHTML = '';
+  };
+
+  return { open, close, isOpen, destroy };
+}
