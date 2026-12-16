@@ -7,3 +7,5 @@ dist/
 coverage/
 .DS_Store
 .impeccable/hook.cache.json
+.vercel
+.env*
