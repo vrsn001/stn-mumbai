@@ -1,0 +1,371 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import network from '../src/data/network.json';
+import type { NetworkData } from '../src/data/types';
+import { buildIndex } from '../src/core/networkIndex';
+import { planRoute } from '../src/core/router';
+import { createActiveTrip } from '../src/core/trip';
+import {
+  applyTheme,
+  defaultStore,
+  loadStore,
+  patchStore,
+  saveStore,
+  type StoreData,
+} from '../src/core/store';
+import {
+  iconAlert,
+  iconArrowRight,
+  iconChevronDown,
+  iconClose,
+  iconHome,
+  iconLocate,
+  iconMoon,
+  iconSearch,
+  iconSun,
+  iconSwap,
+  iconTicket,
+  iconWork,
+} from '../src/ui/icons';
+
+const idx = buildIndex(network as NetworkData);
+
+describe('persistent store & legacy v1 migration', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+    document.head.innerHTML = '<meta name="theme-color" content="#0b0b0b">';
+  });
+
+  it('returns clean defaultStore when localStorage is empty', () => {
+    const store = loadStore(idx);
+    expect(store).toEqual(defaultStore());
+    expect(store).toEqual({
+      theme: 'light',
+      home: null,
+      work: null,
+      trainSpeed: 'fast',
+      includeUpcoming: false,
+      includeSuspended: false,
+      routeFrom: null,
+      routeTo: null,
+      singleDest: null,
+      activeTrip: null,
+    });
+  });
+
+  it('migrates valid v1 keys (dest, rf, rt), drops unknown station IDs, and defaults theme to light', () => {
+    localStorage.setItem(
+      'stn',
+      JSON.stringify({
+        dest: 'm1_asalpha',
+        rf: 'm1_versova',
+        rt: 'm1_ghatkopar',
+      }),
+    );
+
+    const migrated = loadStore(idx);
+    expect(migrated.singleDest).toBe('m1_asalpha');
+    expect(migrated.routeFrom).toBe('m1_versova');
+    expect(migrated.routeTo).toBe('m1_ghatkopar');
+    expect(migrated.theme).toBe('light');
+    expect(migrated.trainSpeed).toBe('fast');
+
+    // Unknown IDs in both legacy and v1.5 keys are dropped to null
+    localStorage.setItem(
+      'stn',
+      JSON.stringify({
+        dest: 'no_such_dest',
+        rf: 'm1_versova',
+        rt: 'bad_target',
+        home: 'fake_home',
+        work: 'r_dadar',
+      }),
+    );
+
+    const partial = loadStore(idx);
+    expect(partial.singleDest).toBeNull();
+    expect(partial.routeFrom).toBe('m1_versova');
+    expect(partial.routeTo).toBeNull();
+    expect(partial.home).toBeNull();
+    expect(partial.work).toBe('r_dadar');
+  });
+
+  it('does not overwrite existing v1.5 keys with legacy v1 keys', () => {
+    localStorage.setItem(
+      'stn',
+      JSON.stringify({
+        dest: 'm1_asalpha',
+        singleDest: null,
+        rf: 'm1_versova',
+        routeFrom: 'r_andheri',
+        rt: 'm1_ghatkopar',
+        routeTo: 'r_dadar',
+      }),
+    );
+
+    const store = loadStore(idx);
+    expect(store.singleDest).toBeNull();
+    expect(store.routeFrom).toBe('r_andheri');
+    expect(store.routeTo).toBe('r_dadar');
+  });
+
+  it('handles corrupt JSON and non-object payloads safely without throwing', () => {
+    localStorage.setItem('stn', '{not-valid-json');
+    expect(loadStore(idx)).toEqual(defaultStore());
+
+    for (const nonObject of ['null', '[]', '"hello"', '123', 'true']) {
+      localStorage.setItem('stn', nonObject);
+      expect(loadStore(idx)).toEqual(defaultStore());
+    }
+  });
+
+  it('does not throw when localStorage throws on read or write', () => {
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    expect(() => loadStore(idx)).not.toThrow();
+    expect(loadStore(idx)).toEqual(defaultStore());
+    expect(() => saveStore(defaultStore())).not.toThrow();
+
+    getSpy.mockRestore();
+    setSpy.mockRestore();
+  });
+
+  it('round-trips home, work, theme, trainSpeed, toggles, and valid activeTrip cleanly', () => {
+    const plan = planRoute(idx, 'm1_sakinaka', 'm3_bkc', { trainSpeed: 'fast' });
+    expect(plan).not.toBeNull();
+    const trip = createActiveTrip(plan!, 123_456);
+
+    const toSave: StoreData = {
+      theme: 'dark',
+      home: 'r_andheri',
+      work: 'm3_bkc',
+      trainSpeed: 'slow',
+      includeUpcoming: true,
+      includeSuspended: false,
+      routeFrom: 'm1_sakinaka',
+      routeTo: 'm3_bkc',
+      singleDest: 'r_dadar',
+      activeTrip: trip,
+    };
+
+    saveStore(toSave);
+    const loaded = loadStore(idx);
+    expect(loaded).toEqual(toSave);
+
+    const patched = patchStore(idx, loaded, {
+      theme: 'auto',
+      work: 'bad_station_id',
+      includeSuspended: true,
+    });
+    expect(patched.theme).toBe('auto');
+    expect(patched.work).toBeNull();
+    expect(patched.includeSuspended).toBe(true);
+    expect(loadStore(idx)).toEqual(patched);
+  });
+
+  it('resets invalid or corrupted activeTrip to null while preserving other valid store fields', () => {
+    const plan = planRoute(idx, 'm1_sakinaka', 'm3_bkc', { trainSpeed: 'fast' })!;
+    const validTrip = createActiveTrip(plan, 50_000);
+
+    const invalidTrips = [
+      { ...validTrip, plan: { ...validTrip.plan, fromId: 'unknown_station' } },
+      { ...validTrip, plan: { ...validTrip.plan, toId: 'unknown_station' } },
+      {
+        ...validTrip,
+        plan: {
+          ...validTrip.plan,
+          legs: validTrip.plan.legs.map((leg, i) =>
+            i === 0 && leg.kind === 'ride' ? { ...leg, lineId: 'BAD_LINE' } : leg,
+          ),
+        },
+      },
+      {
+        ...validTrip,
+        plan: {
+          ...validTrip.plan,
+          legs: validTrip.plan.legs.map((leg, i) =>
+            i === 0 ? { ...leg, toId: 'unknown_stop' } : leg,
+          ),
+        },
+      },
+      { ...validTrip, activeLegIndex: 99 },
+      { ...validTrip, activeLegIndex: -1 },
+      { ...validTrip, alertedLegs: [false] },
+    ];
+
+    for (const badTrip of invalidTrips) {
+      localStorage.setItem(
+        'stn',
+        JSON.stringify({
+          theme: 'dark',
+          home: 'r_dadar',
+          activeTrip: badTrip,
+        }),
+      );
+      const loaded = loadStore(idx);
+      expect(loaded.theme).toBe('dark');
+      expect(loaded.home).toBe('r_dadar');
+      expect(loaded.activeTrip).toBeNull();
+    }
+  });
+
+  it('applies theme to documentElement.dataset.theme and updates meta theme-color', () => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
+
+    applyTheme('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(meta.getAttribute('content')).toBe('#f1efe8');
+
+    applyTheme('dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(meta.getAttribute('content')).toBe('#0b0b0b');
+
+    const matchMediaSpy = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('dark'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    vi.stubGlobal('matchMedia', matchMediaSpy);
+
+    applyTheme('auto');
+    expect(document.documentElement.dataset.theme).toBe('auto');
+    expect(meta.getAttribute('content')).toBe('#0b0b0b');
+
+    matchMediaSpy.mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    applyTheme('auto');
+    expect(meta.getAttribute('content')).toBe('#f1efe8');
+
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('SVG signal-box icons', () => {
+  it('renders crisp inline SVGs with uniform 24x24 grid and zero emojis/unicode glyphs', () => {
+    const icons = [
+      iconSwap(),
+      iconLocate(),
+      iconSun(),
+      iconMoon(),
+      iconTicket(),
+      iconClose(),
+      iconSearch(),
+      iconAlert(),
+      iconHome(),
+      iconWork(),
+      iconArrowRight(),
+      iconChevronDown(),
+    ];
+
+    for (const markup of icons) {
+      expect(markup).toMatch(/^<svg\b/);
+      expect(markup).toContain('viewBox="0 0 24 24"');
+      expect(markup).toContain('fill="none"');
+      expect(markup).toContain('stroke="currentColor"');
+      expect(markup).toContain('stroke-width="2.5"');
+      expect(markup).toContain('stroke-linecap="square"');
+      expect(markup).toContain('stroke-linejoin="miter"');
+      expect(markup).toContain('aria-hidden="true"');
+      expect(markup).not.toMatch(/[^\x20-\x7E]/);
+    }
+  });
+});
+
+describe('brutalist signal-box CSS system', () => {
+  it('defines light/dark/auto/semantic tokens in tokens.css', () => {
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(tokens).toContain('#f1efe8');
+    expect(tokens).toContain('#e5e2d8');
+    expect(tokens).toContain('#0b0b0b');
+    expect(tokens).toContain('#161614');
+    expect(tokens).toContain('#5b5a55');
+    expect(tokens).toContain('#a3a199');
+    expect(tokens).toContain('#ffd400');
+    expect(tokens).toContain('#00c853');
+    expect(tokens).toContain('#ff9100');
+    expect(tokens).toContain('#ec1c24');
+    expect(tokens).toContain('data-theme="light"');
+    expect(tokens).toContain('data-theme="dark"');
+    expect(tokens).toContain('data-theme="auto"');
+    expect(tokens).toContain('prefers-color-scheme: dark');
+    expect(tokens).toContain('--t-fast');
+  });
+
+  it('enforces brutalist geometry, zero box-shadow, craft-floor rules, and Anton restrictions in app.css', () => {
+    const appCss = readFileSync('src/styles/app.css', 'utf8');
+    expect(appCss).toContain('border-radius: 0');
+    expect(appCss).not.toMatch(/box-shadow\s*:/i);
+    expect(appCss).toContain('::selection');
+    expect(appCss).toContain('caret-color: var(--ink)');
+    expect(appCss).toContain(':focus-visible');
+    expect(appCss).toContain('prefers-reduced-motion: reduce');
+    expect(appCss).toContain('font-variant-numeric: tabular-nums');
+    expect(appCss).toContain('translate(2px, 2px)');
+    expect(appCss).toContain('scrollbar-width');
+    expect(appCss).toContain('::-webkit-scrollbar');
+    expect(appCss).toContain('min-height: 46px');
+    expect(appCss).toContain('min-height: 64px');
+
+    // Verify key layout selectors exist
+    for (const sel of [
+      '.top',
+      '.sw-toast',
+      '.corridor-bar',
+      '.snap-btn',
+      '.commute-bar',
+      '.picker-modal',
+      '.speed-toggle',
+      '.leg-badge',
+      '.hi-route',
+      '.status-badge',
+      '.dir-grid',
+      '.ticket-modal',
+      '.boom',
+      '.toast',
+    ]) {
+      expect(appCss).toContain(sel);
+    }
+
+    // Verify Anton is restricted to the display selectors only
+    const antonMatch = appCss.match(/([^{}]+)\{[^}]*font-family:\s*Anton[^}]*\}/g) ?? [];
+    expect(antonMatch).toHaveLength(1);
+    const firstRule = antonMatch[0] ?? '';
+    const selectorBlock = firstRule.split('{')[0] ?? '';
+    for (const expectedDisplay of [
+      '.top .brand',
+      '.hero .big',
+      '.val',
+      '.sec h2',
+      '.r-title',
+      '.sheet .hd .big',
+      '.boom .big',
+    ]) {
+      expect(selectorBlock).toContain(expectedDisplay);
+    }
+    expect(selectorBlock).not.toContain('button');
+    expect(selectorBlock).not.toContain('.chip');
+    expect(selectorBlock).not.toContain('.tabs');
+    expect(selectorBlock).not.toContain('.lab');
+  });
+});
