@@ -368,4 +368,33 @@ describe('brutalist signal-box CSS system', () => {
     expect(selectorBlock).not.toContain('.tabs');
     expect(selectorBlock).not.toContain('.lab');
   });
+
+  it('includes full UA <dialog> resets on .picker-modal and .ticket-modal in app.css', () => {
+    const appCss = readFileSync('src/styles/app.css', 'utf8');
+
+    const extractBlock = (selector: string): string => {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = appCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+      return match?.[1] ?? '';
+    };
+
+    const pickerBlock = extractBlock('.picker-modal');
+    const pickerBackdrop = extractBlock('.picker-modal::backdrop');
+    const ticketBlock = extractBlock('.ticket-modal');
+    const ticketBackdrop = extractBlock('.ticket-modal::backdrop');
+
+    for (const block of [pickerBlock, ticketBlock]) {
+      expect(block).toContain('width: 100%');
+      expect(block).toContain('height: 100%');
+      expect(block).toContain('max-width: none');
+      expect(block).toContain('max-height: none');
+      expect(block).toContain('margin: 0');
+      expect(block).toContain('border: 0');
+      expect(block).toContain('color: var(--ink)');
+    }
+
+    expect(pickerBlock).toContain('padding: 0');
+    expect(pickerBackdrop).toContain('background: transparent');
+    expect(ticketBackdrop).toContain('background: transparent');
+  });
 });
