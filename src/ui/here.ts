@@ -173,37 +173,41 @@ export function mountHere(
     </div>
     <div class="strip-lab lab" hidden>TAP YOUR STOP BELOW. THAT IS THE ONLY TAP THAT MATTERS.</div>
     <div class="strip" style="display:none"></div>
-    <div class="acts">
-      <button type="button" class="inv" data-action="toggle-gps">START GPS</button>
-    </div>
-    <div class="wakelock-warn" role="alert">
-      ${iconAlert(16)}
-      <span>SCREEN UNLOCKED / BACKGROUNDED — KEEP TAB OPEN FOR ALARM</span>
-    </div>
-    <div class="alarm">
-      <div class="t">
-        <div class="lab alarm-kind-lab">STOP ALARM</div>
-        <div class="big alarm-title">OFF</div>
-        <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
+    <div class="here-lower">
+      <div class="here-main">
+        <div class="acts">
+          <button type="button" class="inv" data-action="toggle-gps">START GPS</button>
+        </div>
+        <div class="wakelock-warn" role="alert">
+          ${iconAlert(16)}
+          <span>SCREEN UNLOCKED / BACKGROUNDED — KEEP TAB OPEN FOR ALARM</span>
+        </div>
+        <div class="alarm">
+          <div class="t">
+            <div class="lab alarm-kind-lab">STOP ALARM</div>
+            <div class="big alarm-title">OFF</div>
+            <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
+          </div>
+          <div class="alarm-acts"></div>
+        </div>
+        <div class="commute-bar" hidden></div>
+        <details class="more-tools">
+          <summary>MORE</summary>
+          <div class="more-acts">
+            <button type="button" data-action="toggle-wake" aria-pressed="false">SCREEN ON</button>
+            <button type="button" data-action="act-third">DEMO RIDE</button>
+          </div>
+          <div class="day-board"></div>
+        </details>
       </div>
-      <div class="alarm-acts"></div>
+      <details class="nearby-fold">
+        <summary>NEARBY</summary>
+        <div class="sec"><span class="lab" id="nbFrom"></span></div>
+        <div class="rows" id="nearby">
+          <div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div>
+        </div>
+      </details>
     </div>
-    <div class="commute-bar" hidden></div>
-    <details class="more-tools">
-      <summary>MORE</summary>
-      <div class="more-acts">
-        <button type="button" data-action="toggle-wake" aria-pressed="false">SCREEN ON</button>
-        <button type="button" data-action="act-third">DEMO RIDE</button>
-      </div>
-      <div class="day-board"></div>
-    </details>
-    <details class="nearby-fold">
-      <summary>NEARBY</summary>
-      <div class="sec"><span class="lab" id="nbFrom"></span></div>
-      <div class="rows" id="nearby">
-        <div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div>
-      </div>
-    </details>
   `;
 
   const statusEl = container.querySelector<HTMLElement>('.status')!;

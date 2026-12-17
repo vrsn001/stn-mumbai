@@ -99,10 +99,10 @@ export function mountSheet(
         <button type="button" data-sheet-action="to">ROUTE TO</button>
         <button type="button" data-sheet-action="home">SET HOME</button>
         <button type="button" data-sheet-action="work">SET WORK</button>
-        <button type="button" data-sheet-action="pin" style="grid-column:1/-1">PIN</button>
+        <button type="button" data-sheet-action="pin" class="span-all">PIN</button>
         <button type="button" data-sheet-action="maps">WALK IN MAPS</button>
         <button type="button" data-sheet-action="report">COPY FIX REPORT</button>
-        <button type="button" data-sheet-action="close" class="inv" style="grid-column:1/-1;border-right:0">CLOSE</button>
+        <button type="button" data-sheet-action="close" class="inv span-all">CLOSE</button>
       </div>
     </div>
   `;

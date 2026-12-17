@@ -289,6 +289,7 @@ export function mountRoute(
     inputEl.value = '';
     renderQuick();
     renderList();
+    listEl.scrollTop = 0;
     openDialogSafe(pickerEl);
     inputEl.focus?.();
   };
@@ -369,10 +370,24 @@ export function mountRoute(
   };
 
   const onPickerKey = (ev: KeyboardEvent): void => {
+    const target = ev.target as HTMLElement | null;
+    const row = target?.closest<HTMLElement>('[data-station]');
     if (ev.key === 'Escape') {
       closePicker();
-    } else if (ev.key === 'Enter') {
-      const row = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-station]');
+    } else if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const next = row
+        ? row.nextElementSibling?.closest<HTMLElement>('[data-station]')
+        : listEl.querySelector<HTMLElement>('[data-station]');
+      next?.focus();
+    } else if (ev.key === 'ArrowUp') {
+      if (row) {
+        ev.preventDefault();
+        const prev = row.previousElementSibling?.closest<HTMLElement>('[data-station]');
+        if (prev) prev.focus();
+        else inputEl.focus();
+      }
+    } else if (ev.key === 'Enter' || (ev.key === ' ' && row)) {
       const first = row ?? listEl.querySelector<HTMLElement>('[data-station]');
       if (first?.dataset.station) {
         ev.preventDefault();

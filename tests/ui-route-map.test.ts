@@ -122,6 +122,32 @@ describe('Route station picker', () => {
     container.querySelector<HTMLElement>('[data-route-action="swap"]')!.click();
     expect(cb.onPatch).toHaveBeenCalledWith({ routeFrom: 'r_borivali', routeTo: 'r_churchgate' });
   });
+
+  it('supports ArrowDown, ArrowUp, and Enter keyboard navigation in the station picker', () => {
+    const { container, picker, cb } = mountRouteHarness();
+    container.querySelector<HTMLElement>('[data-pick="to"]')!.click();
+
+    const input = picker.querySelector<HTMLInputElement>('input')!;
+    input.value = 'Andheri';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const rows = picker.querySelectorAll<HTMLElement>('[data-station]');
+    expect(rows.length).toBeGreaterThan(1);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(rows[0]);
+
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(rows[1]);
+
+    rows[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.activeElement).toBe(rows[0]);
+
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(cb.onPatch).toHaveBeenCalledWith(
+      expect.objectContaining({ routeTo: rows[0].dataset.station }),
+    );
+  });
 });
 
 describe('Octilinear schematic Map', () => {

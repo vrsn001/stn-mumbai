@@ -439,6 +439,7 @@ export function mountMap(
   };
 
   const onPointerDown = (ev: PointerEvent): void => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if ((ev.target as Element | null)?.closest('.mctl, .legend')) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 1) {
@@ -453,6 +454,11 @@ export function mountMap(
   const onPointerMove = (ev: PointerEvent): void => {
     const prev = pointers.get(ev.pointerId);
     if (!prev) return;
+    if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+      pointers.clear();
+      pinchDist = 0;
+      return;
+    }
     const cur = { x: ev.clientX, y: ev.clientY };
     pointers.set(ev.pointerId, cur);
 
@@ -512,20 +518,27 @@ export function mountMap(
   };
 
   svgEl.addEventListener('pointerdown', onPointerDown);
-  svgEl.addEventListener('pointermove', onPointerMove);
-  svgEl.addEventListener('pointerup', onPointerUp);
-  svgEl.addEventListener('pointercancel', onPointerUp);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
   svgEl.addEventListener('wheel', onWheel, { passive: false });
   container.addEventListener('click', onClick);
 
   const onResize = (): void => {
-    if (!userMoved && last) {
-      fit = fitView();
+    if (!last || boxEl.clientWidth <= 0 || boxEl.clientHeight <= 0) return;
+    fit = fitView();
+    if (!userMoved) {
       view = { ...fit };
-      applyView();
+    } else {
+      const { w: bw, h: bh } = boxSize();
+      view = { ...view, h: view.w * (bh / bw) };
     }
+    applyView();
   };
   window.addEventListener('resize', onResize);
+  const ro =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
+  ro?.observe(boxEl);
 
   applyView();
 
@@ -535,12 +548,13 @@ export function mountMap(
     centerOnMe,
     destroy: () => {
       svgEl.removeEventListener('pointerdown', onPointerDown);
-      svgEl.removeEventListener('pointermove', onPointerMove);
-      svgEl.removeEventListener('pointerup', onPointerUp);
-      svgEl.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       svgEl.removeEventListener('wheel', onWheel);
       container.removeEventListener('click', onClick);
       window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       container.innerHTML = '';
     },
   };
