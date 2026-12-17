@@ -482,9 +482,14 @@ input::placeholder {
 
 .acts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0;
   border-bottom: var(--b);
+}
+
+.acts[hidden],
+.alarm[hidden] {
+  display: none;
 }
 
 .acts button {
@@ -618,6 +623,89 @@ input::placeholder {
 }
 
 .hero-local:empty {
+  display: none;
+}
+
+.ride-cue {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: var(--b);
+  background: var(--hi);
+  color: #0b0b0b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.passed-lab {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.strip-lab {
+  padding: 10px 14px 0;
+}
+
+.strip-lab[hidden] {
+  display: none;
+}
+
+.more-tools {
+  border-bottom: var(--b);
+  background: var(--surface-2);
+}
+
+.more-tools summary {
+  min-height: 46px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.more-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-tools summary::before {
+  content: '+ ';
+}
+
+.more-tools[open] summary::before {
+  content: '– ';
+}
+
+.more-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--b);
+}
+
+.more-acts button {
+  border: 0;
+  border-right: var(--b);
+  border-bottom: var(--b2);
+  min-height: 46px;
+  background: var(--bg);
+}
+
+.more-acts button:nth-child(2n) {
+  border-right: 0;
+}
+
+.nearby-fold {
+  border-bottom: var(--b);
+}
+
+.nearby-fold summary {
+  min-height: 46px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.nearby-fold summary::-webkit-details-marker {
   display: none;
 }
 

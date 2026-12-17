@@ -207,7 +207,19 @@ export function locate(
 
   const ambiguousLine = competitors[0]?.line.id ?? null;
 
-  if (win.stDist <= atR) {
+  const fromXY = idx.sxy.get(win.fromId);
+  const toXY = idx.sxy.get(win.toId);
+  const segLen =
+    fromXY && toXY ? Math.hypot(toXY[0] - fromXY[0], toXY[1] - fromXY[1]) : 0;
+  const fromAlong = win.t * segLen;
+  const toAlong = (1 - win.t) * segLen;
+  const alongToNearest =
+    win.stId === win.fromId ? fromAlong : win.stId === win.toId ? toAlong : Infinity;
+  // A radial "at" bubble of 220–320 m kept the previous station lit well after the train
+  // had left. Call it "at" only on the platform: within 80 m, or within 160 m along the track.
+  const atStation = win.stDist <= 80 || (win.stDist <= atR && alongToNearest <= 160);
+
+  if (atStation) {
     return {
       state: 'at',
       line: win.line.id,

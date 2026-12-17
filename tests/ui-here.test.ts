@@ -206,6 +206,9 @@ describe('Here View (here.ts)', () => {
 
     const snapBtn = container.querySelector<HTMLButtonElement>('.snap-btn');
     expect(snapBtn).not.toBeNull();
+    expect(container.querySelector('.hero-name')?.textContent).toBe('Dharavi');
+    expect(container.querySelector('.hero-name')?.textContent).not.toContain('/');
+    expect(container.querySelector('.passed-lab')?.textContent).toContain('Passed');
     expect(snapBtn!.textContent).toContain('SNAP: AT Dharavi');
     snapBtn!.click();
     expect(callbacks.onSnapStation).toHaveBeenCalledWith('m3_dharavi');
@@ -398,11 +401,12 @@ describe('Here View (here.ts)', () => {
     expect(container.querySelector('.status')?.textContent).toContain('OFF NETWORK');
     expect(container.querySelector<HTMLElement>('.corridor-bar')?.hidden).toBe(true);
     expect(container.querySelector('.cell-dist-lab')?.textContent).toBe('TO STATION');
-    expect(container.querySelector('.acts [data-action="toggle-gps"]')?.textContent).toBe('STOP GPS');
-    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('DEMO RIDE');
+    expect(container.querySelector('[data-action="toggle-gps"]')?.textContent).toBe('STOP GPS');
+    expect(container.querySelector('[data-action="act-third"]')?.textContent).toBe('DEMO RIDE');
+    expect((container.querySelector('.acts') as HTMLElement).hidden).toBe(true);
 
-    container.querySelector<HTMLButtonElement>('.acts [data-action="toggle-gps"]')!.click();
-    container.querySelector<HTMLButtonElement>('.acts [data-action="act-third"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-action="toggle-gps"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-action="act-third"]')!.click();
     expect(callbacks.onToggleGps).toHaveBeenCalledTimes(1);
     expect(callbacks.onToggleDemo).toHaveBeenCalledTimes(1);
 

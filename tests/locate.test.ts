@@ -231,6 +231,23 @@ describe('corridor-aware locate()', () => {
     expect(famRes.ambiguousLine).toBe('L7');
   });
 
+  it('leaves Matunga Road once the train is on the way to Mahim', () => {
+    const from = idx.stationMap.get('r_matungaroad')!;
+    const to = idx.stationMap.get('r_mahim')!;
+    const hop = 280 / hav(from.lat, from.lng, to.lat, to.lng);
+    const lat = from.lat + (to.lat - from.lat) * hop;
+    const lng = from.lng + (to.lng - from.lng) * hop;
+
+    const leaving = locate(idx, lat, lng, 15, { currentLine: 'WR' });
+    expect(leaving.state).toBe('between');
+    expect(leaving.stationId).toBeUndefined();
+    expect([leaving.fromId, leaving.toId]).toEqual(expect.arrayContaining(['r_matungaroad', 'r_mahim']));
+
+    const arrived = locate(idx, to.lat, to.lng, 15, { currentLine: 'WR' });
+    expect(arrived.state).toBe('at');
+    expect(arrived.stationId).toBe('r_mahim');
+  });
+
   it('returns nearest 6 enabled stations sorted ascending when off network', () => {
     const offLat = 19.06;
     const offLng = 72.75; // Arabian Sea west of Bandra
