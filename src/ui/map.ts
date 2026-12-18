@@ -41,8 +41,8 @@ interface View {
 
 const FALLBACK_BOX_W = 390;
 const FALLBACK_BOX_H = 640;
-const MINOR_LABEL_ZOOM = 3.4;
-const TERMINAL_LABEL_ZOOM = 1.7;
+const MINOR_LABEL_ZOOM = 1.9;
+const TERMINAL_LABEL_ZOOM = 1.0;
 const TAP_RADIUS_PX = 24;
 const LABEL_EDGE_PX = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -114,7 +114,7 @@ function pointsAttr(pts: Pt[]): string {
   return pts.map((p) => `${p.x},${p.y}`).join(' ');
 }
 
-const TRACK_OFFSET = 3.4;
+const TRACK_OFFSET = 2.6;
 
 /** Offsets an octilinear polyline perpendicular to each segment (mitered at vertices). */
 function offsetPolyline(pts: Pt[], offset: number): Pt[] {
@@ -172,35 +172,35 @@ function terminusBadgeCode(line: IndexedLine): string {
 const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
   'WR:r_churchgate': [22, 0],
   'WR:r_dahanuroad': [22, 0],
-  'CR:r_csmt': [-22, 0],
-  'CRK:r_karjat': [0, 22],
-  'CRX:r_kasara': [22, 0],
-  'HR:r_csmt': [-44, 0],
-  'HR:r_panvel': [0, 22],
-  'HRW:r_goregaon': [22, 0],
-  'THR:r_thane': [0, 24],
-  'THR:r_vashi': [0, 22],
-  'THR2:r_juinagar': [-22, 0],
-  'UR:r_seawoods': [-20, 20],
-  'UR:r_uran': [0, 22],
-  'L1:m1_versova': [-22, 0],
-  'L1:m1_ghatkopar': [-22, 0],
-  'L2A:m2a_dahisareast': [-22, -22],
-  'L2A:m2a_andheriwest': [22, 0],
-  'L2B:m2b_chembur': [-16, -18],
-  'L2B:m2b_mandale': [22, 0],
-  'L3:m3_aareyjvlr': [0, -22],
-  'L3:m3_cuffeparade': [0, 22],
-  'L4:m4_cadburyjunction': [22, 0],
-  'L4:m4_gaimukh': [22, 0],
-  'L7:m7_gundavali': [-20, -20],
-  'L7:m2a_dahisareast': [-22, 22],
-  'L9:m2a_dahisareast': [20, -22],
-  'L9:m9_kashigaon': [0, -22],
-  'NM1:n1_belapurterminal': [-22, -4],
-  'NM1:n1_pendhar': [0, -22],
-  'MONO:mo_chembur': [-20, -14],
-  'MONO:mo_santgadgemaharajchowk': [0, 22],
+  'CR:r_csmt': [-24, 0],
+  'CRK:r_karjat': [0, 24],
+  'CRX:r_kasara': [24, 0],
+  'HR:r_csmt': [-52, 0],
+  'HR:r_panvel': [0, 24],
+  'HRW:r_goregaon': [24, 0],
+  'THR:r_thane': [0, 26],
+  'THR:r_vashi': [0, 24],
+  'THR2:r_juinagar': [-24, 0],
+  'UR:r_seawoods': [-22, 22],
+  'UR:r_uran': [0, 24],
+  'L1:m1_versova': [-24, 0],
+  'L1:m1_ghatkopar': [-24, 0],
+  'L2A:m2a_dahisareast': [-24, -22],
+  'L2A:m2a_andheriwest': [24, 0],
+  'L2B:m2b_chembur': [-18, -20],
+  'L2B:m2b_mandale': [24, 0],
+  'L3:m3_aareyjvlr': [0, -24],
+  'L3:m3_cuffeparade': [0, 24],
+  'L4:m4_cadburyjunction': [24, 0],
+  'L4:m4_gaimukh': [24, 0],
+  'L7:m7_gundavali': [-22, -22],
+  'L7:m2a_dahisareast': [24, 22],
+  'L9:m2a_dahisareast': [24, -22],
+  'L9:m9_kashigaon': [0, -24],
+  'NM1:n1_belapurterminal': [-24, -4],
+  'NM1:n1_pendhar': [0, -24],
+  'MONO:mo_chembur': [-22, -16],
+  'MONO:mo_santgadgemaharajchowk': [0, 24],
 };
 
 function renderTerminusBadge(line: IndexedLine, st: Station, dim: boolean): string {
@@ -209,10 +209,10 @@ function renderTerminusBadge(line: IndexedLine, st: Station, dim: boolean): stri
   const code = terminusBadgeCode(line);
   const bx = st.mx + offset[0];
   const by = st.my + offset[1];
-  const bw = code.length > 1 ? 24 : 18;
-  const bh = 18;
+  const bw = code.length > 1 ? 28 : 22;
+  const bh = 22;
   const fg = lumContrast(line.color);
-  return `<g class="term-badge${dim ? ' dim' : ''}" data-line-badge="${esc(line.id)}" data-terminus="${esc(st.id)}"><rect x="${bx - bw / 2}" y="${by - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="${esc(line.color)}" stroke="var(--ink)" stroke-width="1.8"/><text x="${bx}" y="${by}" dy="0.35em" text-anchor="middle" font-size="11" style="fill:${fg};stroke:none;font-weight:700">${esc(code)}</text></g>`;
+  return `<g class="term-badge${dim ? ' dim' : ''}" data-line-badge="${esc(line.id)}" data-terminus="${esc(st.id)}"><rect x="${bx - bw / 2}" y="${by - bh / 2}" width="${bw}" height="${bh}" rx="6" fill="${esc(line.color)}" stroke="var(--geo-land)" stroke-width="2.2"/><text x="${bx}" y="${by}" dy="0.35em" text-anchor="middle" font-size="13" style="fill:${fg};stroke:none;font-weight:700">${esc(code)}</text></g>`;
 }
 
 interface KeyGroupDef {
@@ -327,11 +327,11 @@ export function mountMap(
 
   const fitView = (): View => {
     const { w: bw, h: bh } = boxSize();
-    // Fit the network inside the usable map area between top pill and bottom nearby bar.
+    // Fit the network inside the usable map area above the bottom pill and nearby bar.
     const nearbyH = Math.max(46, nearbyEl.offsetHeight || 46);
     const pillH = Math.max(40, pickPillEl.offsetHeight || 40);
-    const topPad = Math.min(72, pillH + 16);
-    const bottomPad = nearbyH + 18;
+    const topPad = 24;
+    const bottomPad = nearbyH + pillH + 28;
     const sidePad = bw < 480 ? 22 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
@@ -357,8 +357,8 @@ export function mountMap(
   const declutterLabels = (): void => {
     const { w: bw, h: bh } = boxSize();
     const k = view.w / bw;
-    // Labels always render at 12 CSS px: their SVG font-size scales with --k.
-    const fontPx = 12;
+    // Labels render at --fs-label (13 CSS px): their SVG font-size scales with --k.
+    const fontPx = 13;
     const zoom = fit.w / Math.max(1, view.w);
     const showMinors = zoom >= MINOR_LABEL_ZOOM;
     const showTerminals = zoom >= TERMINAL_LABEL_ZOOM;
@@ -375,14 +375,16 @@ export function mountMap(
       return { x0: left, y0: top, x1: left + width, y1: top + height };
     };
     const blockers = [
-      relRect(mctlEl, { left: bw - 58, top: 10, width: 48, height: 150 }),
-      relRect(keyToggleEl, { left: bw - 146, top: 10, width: 80, height: 46 }),
-      relRect(pickPillEl, { left: 10, top: 10, width: Math.min(260, bw - 170), height: 44 }),
+      relRect(mctlEl, { left: bw - 58, top: bh - 220, width: 48, height: 150 }),
+      relRect(keyToggleEl, { left: bw - 96, top: 10, width: 86, height: 46 }),
+      relRect(pickPillEl, { left: Math.max(10, (bw - 340) / 2), top: bh - 112, width: Math.min(340, bw - 20), height: 44 }),
     ];
     if (keyOpen) {
-      blockers.push(relRect(keyCardEl, { left: bw - 306, top: 62, width: 240, height: 220 }));
+      blockers.push(relRect(keyCardEl, { left: bw - 320, top: 62, width: 310, height: 260 }));
     }
     const nearbyBox = relRect(nearbyEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
+    const pillBox = blockers[2];
+    const bottomBarrier = Math.min(nearbyBox.y0, pillBox.y0);
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
       .map((el) => ({
@@ -435,7 +437,7 @@ export function mountMap(
         else if (x1 > bw - LABEL_EDGE_PX) shiftX = bw - LABEL_EDGE_PX - x1;
         x0 += shiftX;
         x1 += shiftX;
-        const maxBottom = nearbyBox.y0 - LABEL_EDGE_PX;
+        const maxBottom = bottomBarrier - LABEL_EDGE_PX;
         let shiftY = 0;
         if (y0 < LABEL_EDGE_PX) shiftY = LABEL_EDGE_PX - y0;
         else if (y1 > maxBottom) shiftY = maxBottom - y1;
@@ -446,8 +448,8 @@ export function mountMap(
           (b) => x0 < b.x1 + 4 && x1 > b.x0 - 4 && y0 < b.y1 + 4 && y1 > b.y0 - 4,
         );
         if (hitsControl) continue;
-        const gapX = showMinors ? 8 : 20;
-        const gapY = showMinors ? 6 : 52;
+        const gapX = showMinors ? 8 : 10;
+        const gapY = showMinors ? 6 : 14;
         const clash = placed.some(
           (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
         );
@@ -566,11 +568,15 @@ export function mountMap(
           const fastPts = offsetPolyline(pts, -TRACK_OFFSET);
           const slowPts = offsetPolyline(pts, TRACK_OFFSET);
           return (
-            `<polyline data-line="${esc(l.id)}" class="track-slow${dimCls}" points="${pointsAttr(slowPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"${dash}/>` +
+            `<polyline class="line-casing${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="var(--geo-land)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>` +
+            `<polyline data-line="${esc(l.id)}" class="track-slow${dimCls}" points="${pointsAttr(slowPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash}/>` +
             `<polyline data-fast-line="${esc(l.id)}" class="track-fast${dimCls}" points="${pointsAttr(fastPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"${dash}/>`
           );
         }
-        return `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
+        return (
+          `<polyline class="line-casing${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="var(--geo-land)" stroke-width="7.8" stroke-linejoin="round" stroke-linecap="round"/>` +
+          `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"${dash}/>`
+        );
       })
       .join('');
 
@@ -615,15 +621,15 @@ export function mountMap(
       const slowOnly = !major && fastCorridorStations.has(st.id) && !fastStopStations.has(st.id);
       if (major) {
         stationHtml.push(
-          `<circle class="st st-major${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="true" cx="${st.mx}" cy="${st.my}" r="8" stroke-width="3"/>`,
+          `<circle class="st st-major${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="true" cx="${st.mx}" cy="${st.my}" r="7.4" stroke-width="2.6"/>`,
         );
       } else if (slowOnly) {
         stationHtml.push(
-          `<circle class="st st-slow${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.6" stroke-width="2"/>`,
+          `<circle class="st st-slow${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="3.9" stroke-width="2"/>`,
         );
       } else {
         stationHtml.push(
-          `<circle class="st st-all${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.8" stroke-width="1.8" style="fill:var(--ink);stroke:var(--bg)"/>`,
+          `<circle class="st st-all${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.5" stroke-width="1.8"/>`,
         );
       }
       const la = labelAttrs(st.lp);

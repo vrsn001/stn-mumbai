@@ -10,10 +10,14 @@
   --focus-inv: var(--hi);
   --b: 1px solid var(--rule);
   --b2: 1px solid var(--rule);
-  --geo-water: #e2e7e8;
-  --geo-land: #f1efe8;
-  --geo-park: #dfe6dc;
-  --map-card-bg: #f1efe8;
+  --geo-water: #d7e3ea;
+  --geo-land: #f6f4ed;
+  --geo-park: #d9e7d6;
+  --geo-shore: #b5c4cd;
+  --map-card-bg: #f6f4ed;
+  --map-node-fill: #ffffff;
+  --map-pill-bg: #16181c;
+  --map-pill-ink: #f6f4ed;
 }
 
 :root[data-theme="dark"] {
@@ -25,10 +29,14 @@
   --rule: #3f3c36;
   --focus: var(--hi);
   --focus-inv: var(--fixed-ink);
-  --geo-water: #0e1418;
-  --geo-land: #141412;
-  --geo-park: #131b15;
-  --map-card-bg: #161614;
+  --geo-water: #19222d;
+  --geo-land: #111316;
+  --geo-park: #172a21;
+  --geo-shore: #293646;
+  --map-card-bg: #181b20;
+  --map-node-fill: #ffffff;
+  --map-pill-bg: #0e1013;
+  --map-pill-ink: #f1efe8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -41,10 +49,14 @@
     --rule: #3f3c36;
     --focus: var(--hi);
     --focus-inv: var(--fixed-ink);
-    --geo-water: #0e1418;
-    --geo-land: #141412;
-    --geo-park: #131b15;
-    --map-card-bg: #161614;
+    --geo-water: #19222d;
+    --geo-land: #111316;
+    --geo-park: #172a21;
+    --geo-shore: #293646;
+    --map-card-bg: #181b20;
+    --map-node-fill: #ffffff;
+    --map-pill-bg: #0e1013;
+    --map-pill-ink: #f1efe8;
   }
 }
 

@@ -1266,6 +1266,9 @@ button.inv:focus-visible,
 
 #svg .geo-land {
   fill: var(--geo-land);
+  stroke: var(--geo-shore);
+  stroke-width: calc(1.5px * var(--k, 1));
+  stroke-linejoin: round;
 }
 
 #svg .geo-park {
@@ -1297,14 +1300,14 @@ button.inv:focus-visible,
   font-weight: 600;
   fill: var(--ink);
   paint-order: stroke;
-  stroke: var(--bg);
+  stroke: var(--geo-land);
   stroke-width: 3px;
   pointer-events: none;
 }
 
 #svg .lbl {
   font-size: calc(var(--fs-label) * var(--k, 1));
-  stroke-width: calc(3px * var(--k, 1));
+  stroke-width: calc(3.2px * var(--k, 1));
 }
 
 #svg .lbl.hid {
@@ -1313,29 +1316,30 @@ button.inv:focus-visible,
 
 #svg .lbl.dim,
 #svg .xfer.dim,
-#svg .st.dim {
+#svg .st.dim,
+#svg .line-casing.dim {
   opacity: 0.25;
 }
 
 #svg .st {
-  fill: var(--bg);
-  stroke: var(--ink);
+  fill: var(--map-node-fill);
+  stroke: var(--fixed-ink);
   cursor: pointer;
 }
 
 #svg .st-slow {
-  fill: var(--bg);
+  fill: var(--geo-land);
   stroke: var(--ink);
 }
 
 #svg .st-all {
-  fill: var(--ink);
-  stroke: var(--bg);
+  fill: var(--map-node-fill);
+  stroke: var(--fixed-ink);
 }
 
 #svg .st-major {
-  fill: var(--bg);
-  stroke: var(--ink);
+  fill: var(--map-node-fill);
+  stroke: var(--fixed-ink);
 }
 
 #svg .term-badge {
@@ -1378,20 +1382,22 @@ button.inv:focus-visible,
 
 .map-pick-pill {
   position: absolute;
-  left: max(10px, env(safe-area-inset-left));
-  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
   z-index: 5;
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
+  flex-wrap: nowrap;
+  gap: 6px;
   min-height: 46px;
-  max-width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 156px);
-  padding: 3px 4px 3px 10px;
-  background: var(--map-card-bg);
-  color: var(--ink);
+  width: max-content;
+  max-width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 12px);
+  padding: 4px 6px 4px 14px;
+  background: var(--map-pill-bg);
+  color: var(--map-pill-ink);
   border: var(--b);
-  border-radius: 8px;
+  border-radius: 999px;
 }
 
 .map-pick-pill[hidden] {
@@ -1402,7 +1408,7 @@ button.inv:focus-visible,
   font-size: var(--fs-label);
   font-weight: 600;
   line-height: 1.25;
-  color: var(--ink);
+  color: var(--map-pill-ink);
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -1412,17 +1418,19 @@ button.inv:focus-visible,
 
 .map-pick-pill [data-map-mode],
 .map-pick-pill [data-map-clear-route] {
-  min-height: 38px;
+  min-height: 36px;
   padding: 4px 10px;
-  font-size: var(--fs-label);
-  border-radius: 8px;
+  font-size: var(--fs-micro);
+  border-radius: 999px;
   flex: none;
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .map-pick-pill [data-map-mode][aria-pressed="true"],
 .map-pick-pill [data-map-mode].on {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--hi);
+  color: var(--fixed-ink);
 }
 
 .map-pick-pill [data-map-clear-route] {
@@ -1437,7 +1445,7 @@ button.inv:focus-visible,
 .mctl {
   position: absolute;
   right: max(10px, env(safe-area-inset-right));
-  top: 10px;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
   display: grid;
   gap: 6px;
   z-index: 5;
@@ -1454,13 +1462,13 @@ button.inv:focus-visible,
 .map-key-wrap {
   position: absolute;
   top: 10px;
-  right: calc(max(10px, env(safe-area-inset-right)) + 56px);
+  right: max(10px, env(safe-area-inset-right));
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
-  max-width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 66px);
+  max-width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
   pointer-events: none;
 }
 
@@ -1606,8 +1614,8 @@ button.inv:focus-visible,
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--ink);
-  border: 2px solid var(--bg);
+  background: var(--map-node-fill);
+  border: 2px solid var(--fixed-ink);
 }
 
 .map-key-swatch.sw-slow::before {
@@ -1681,7 +1689,6 @@ button.map-nearby-main {
 }
 
 .map-nearby-name {
-  font-family: Fraunces, Georgia, serif;
   font-weight: 600;
   font-size: var(--fs-body);
   line-height: 1.2;
@@ -2320,8 +2327,10 @@ button.map-nearby-main {
 /* Tablets & larger (640px+) */
 @media (min-width: 640px) {
   .map-pick-pill {
-    max-width: min(460px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 170px));
-    flex-wrap: nowrap;
+    max-width: min(500px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 140px));
+  }
+  .mctl {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
   }
   .ln.open .list {
     column-count: 2;
@@ -2529,10 +2538,6 @@ button.map-nearby-main {
   .mctl button {
     width: 52px;
     min-height: 52px;
-  }
-  .map-key-wrap {
-    right: calc(max(10px, env(safe-area-inset-right)) + 60px);
-    max-width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)) - 70px);
   }
   .map-key-toggle {
     min-height: 52px;
