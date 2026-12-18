@@ -84,7 +84,7 @@ export function mountTicket(
         <p class="note" style="padding:0">STN. does not sell tickets or book rides. Metro and local tickets are in Mumbai One. A bike, auto, or cab from the station is in Rapido.</p>
         <div class="ticket-acts">
           <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
-          <a class="ticket-link" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
+          <a class="ticket-link secondary" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
           ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
         </div>
       </div>

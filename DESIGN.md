@@ -32,22 +32,22 @@ colors:
   line-slate-uran: "#3d6e8f"
 typography:
   station:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Fraunces, Georgia, serif"
     fontSize: "clamp(32px, 8vw, 40px)"
     fontWeight: 600
-    lineHeight: 1.15
+    lineHeight: 1.12
   metric:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "22px"
     fontWeight: 600
     lineHeight: 1.15
   body:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.3
@@ -97,15 +97,15 @@ components:
 <!-- impeccable:design-map -->
 Name: STN. Mumbai
 Colors: primary: ink #0b0b0b; secondary: highlight #ffd400; tertiary: alert-red #f2262e; neutral: signal-paper #f1efe8; tertiary: estimate-orange #ff9100; tertiary: live-green #00c853
-Fonts: Noto Sans (station, metric, body, label)
+Fonts: Fraunces (station titles) + Figtree (metrics, body, UI, labels)
 Spacing: xs 6px, sm 10px, md 14px, lg 18px
 Radius: control 8px
 North Star: Read the next stop on a moving train
 Rules:
 - The Only Hue Rule. Colour means a line or a state.
 - The Honest Estimate Rule. Anything not from a live fix is orange and says ESTIMATED.
-- One sans. Noto Sans for station names, metrics, buttons, and lists. The station name is the loudest text: weight 600, 32–40px, line-height 1.15, normal case. Metrics are 22px, weight 600, tabular numbers. Body is 16px. Labels are 13px, weight 600.
-- Borders are 1px in the warm rule colour (#c8c4b8 in Daylight, #3f3c36 at night). Buttons, inputs, chips, toasts, and sheets use 8px corners. The tab bar stays full-bleed with a 1px top rule. The active tab changes weight and background.
+- Two calm voices. Fraunces 600 (32–40px, normal case) for station names only; Figtree for metrics (22px tabular numbers), body (16px), buttons, labels (13px), and lists.
+- Borders are 1px in the warm rule colour (#c8c4b8 in Daylight, #3f3c36 at night). Buttons, inputs, chips, toasts, and sheets use 8px corners. The tab bar stays full-bleed with a 1px top rule and active accent bar.
 - Uppercase is only for short line-code chips.
 - A pressed button darkens its face. It does not shift.
 Don't:

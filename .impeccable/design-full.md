@@ -32,22 +32,22 @@ colors:
   line-slate-uran: "#3d6e8f"
 typography:
   station:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Fraunces, Georgia, serif"
     fontSize: "clamp(32px, 8vw, 40px)"
     fontWeight: 600
-    lineHeight: 1.15
+    lineHeight: 1.12
   metric:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "22px"
     fontWeight: 600
     lineHeight: 1.15
   body:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Noto Sans, sans-serif"
+    fontFamily: "Figtree, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.3
@@ -105,7 +105,7 @@ The UI is flat. Separation is a 1px warm rule, not a heavy black frame. Colour i
 No shadows, gradients, glass, or decorative illustration. Daylight paper stays the default.
 
 **Key characteristics:**
-- Noto Sans for everything. Station name is the loudest: weight 600, 32–40px, normal case.
+- Fraunces 600 for station names (32–40px, normal case) paired with Figtree for metrics, controls, and dense lists.
 - 1px warm rules. 8px corners on buttons, inputs, chips, toasts, and sheets. Tab bar stays full-bleed.
 - Line colours are data; they never decorate.
 - Daylight is the default. Night is an explicit toggle, never an OS surprise.
@@ -142,14 +142,14 @@ Line 1 #1f5cff, 2A #ffd400, 2B #e0a100, 3 #00b2b8, 4 #2e7d32, 7 #f2262e, 9 #a112
 
 ## Typography
 
-**Font:** Noto Sans, self-hosted, weights 400, 500, 600, and 700. One sans for station names, metrics, buttons, and lists. Metrics use tabular numbers so changing digits do not jitter.
+**Fonts:** Fraunces (self-hosted, weight 600) for station titles; Figtree (self-hosted, weights 400, 500, 600, and 700) for metrics, buttons, inputs, and lists. Metrics use tabular numbers so changing digits do not jitter.
 
 ### Hierarchy
-- **Station** (Noto Sans 600, clamp(32px, 8vw, 40px), 1.15): the current station, the sheet name, and the alarm name. Normal case. Nothing else is larger.
-- **Metric** (Noto Sans 600, 22px, 1.15, tabular-nums): NEXT, DISTANCE, SPEED, and route summary values.
-- **Title / heading** (Noto Sans 600, 22–24px): view titles and section headings. Quieter than the station name.
-- **Body** (Noto Sans 400, 16px, 1.45): rows, notes, descriptions, and inputs.
-- **Label** (Noto Sans 600, 13px): captions above values, buttons, and tabs. Normal case.
+- **Station** (Fraunces 600, clamp(32px, 8vw, 40px), 1.12): the current station, the sheet name, and the alarm name. Normal case. Nothing else is larger.
+- **Metric** (Figtree 600, 22px, 1.15, tabular-nums): NEXT, DISTANCE, SPEED, and route summary values.
+- **Title / heading** (Figtree 600, 22–24px): view titles and section headings. Quieter than the station name.
+- **Body** (Figtree 400, 16px, 1.45): rows, notes, descriptions, and inputs.
+- **Label** (Figtree 600, 13px): captions above values, buttons, and tabs. Normal case.
 - **Token ramp:** `--fs-micro` 11, `--fs-label` 13, `--fs-meta` 13, `--fs-ui` 14, `--fs-body` 16, `--fs-input` 16, `--fs-code` 16, `--fs-control` 16, `--fs-subhead` 22, `--fs-heading` 24, `--fs-section` 22, `--fs-title` 24, `--fs-hero` and `--fs-sheet-title` clamp to 40px, `--fs-metric` 22, `--fs-alarm-title` 40, `--fs-alarm-compact` 32. All CSS font sizes use these tokens.
 
 ### Named rule
@@ -175,7 +175,7 @@ The page reset is square, so lists and the tab bar stay full-bleed. Buttons, inp
 ## Components
 
 ### Buttons
-- **Shape:** 8px corners, 1px rule border, min-height 46px, 10px 14px padding, Noto Sans 600, normal case.
+- **Shape:** 8px corners, 1px rule border, min-height 46px, 10px 14px padding, Figtree 600, normal case.
 - **Default:** paper face, ink text; hover shifts to Signal Paper Deep.
 - **Inverse (primary):** ink face, paper text, for the main action and the alarm dismiss.
 - **Press / Focus:** press darkens the face; 4px theme-aware focus outline (Ink on Daylight paper, Highlight Yellow in Night; swapped on inverse surfaces) with a 2px offset or a 6px inset offset on flush rows, always ≥3:1 against the adjacent surface.
@@ -194,7 +194,7 @@ The page reset is square, so lists and the tab bar stay full-bleed. Buttons, inp
 - **Header:** wordmark, GPS status, theme toggle, ticket button. The bar is paper with a 1px bottom rule.
 
 ### Station Sheet
-Full-height anchored modal dialog (bottom-anchored on phones, centred on larger screens): station name in Noto Sans over a line-colour bar, verification badge, two-column action grid. I'm here expands an inline direction choice with `aria-expanded` / `aria-controls`, no second modal, inserting the direction group before the action grid and moving focus to its first button. Switching lines keeps focus on the selected line.
+Full-height anchored modal dialog (bottom-anchored on phones, centred on larger screens): station name in Fraunces over a line-colour bar, verification badge, two-column action grid. I'm here expands an inline direction choice with `aria-expanded` / `aria-controls`, no second modal, inserting the direction group before the action grid and moving focus to its first button. Switching lines keeps focus on the selected line.
 
 ### Lines list
 Column of line rows with a 64px line-colour swatch, name, and station count (`aria-label` "N stations"). Each line header is a button with `aria-expanded` / `aria-controls`; focus is restored to the same control across re-renders, and expanded lists flow into 2-3 columns on wider screens.
@@ -206,7 +206,7 @@ A short kicker, a 22px title, and body copy explain how to pick from/to, why the
 Rows with an 18px line-colour bar, route name, service badge (FAST / SLOW / METRO), direction, stops and minutes; expandable stop list; dashed bar for walks.
 
 ### Schematic map
-Octilinear SVG: 7px line strokes in line colours, hub labels first, minor labels only when zoomed, greedy label declutter that flips and shifts labels to stay clear of edges, controls and the legend. Stations accept taps within 24px and prefer hub stations on near-ties. Active route dims everything else to 25% and redraws the route with an ink casing and origin / change / destination markers. The rider dot is yellow and blinks in 2 steps.
+Octilinear SVG over a smooth Mumbai Island/Salsette, Navi Mumbai, creek, and SGNP vector backdrop: paired fast/slow tracks with line casings, white all-train stop dots, hollow slow-only rings, outer terminus pills, and greedy label decluttering. Top-right collapsible Map Key filters line families; bottom-center pill enables 2-tap source-to-destination routing directly on the map; bottom card shows the nearest stop and distance. Active route dims everything else to 25% and redraws the route with an ink casing and origin / change / destination markers.
 
 ### Alarm overlay
 Full-screen Highlight Yellow ground, station name at 40px (32px when the screen is short), one inverse dismiss button. Flashes in 2 hard steps at 1 Hz with 880 Hz audio, vibration and notification. Moves focus to the dismiss button, makes the background inert and restores focus when stopped. Alarm behavior does not change with the type size.
@@ -215,7 +215,7 @@ Full-screen Highlight Yellow ground, station name at 40px (32px when the screen 
 
 ### Do:
 - **Do** keep borders at 1px in the warm rule colour. Use 8px corners on buttons, inputs, chips, toasts, and sheets. Keep the tab bar full-bleed.
-- **Do** set the station name in Noto Sans 600, 32–40px, normal case. Keep metrics at 22px, weight 600, tabular numbers.
+- **Do** set the station name in Fraunces 600, 32–40px, normal case. Keep metrics at 22px Figtree, weight 600, tabular numbers.
 - **Do** show ESTIMATED, NO GPS, or APPROXIMATE whenever data is not a live verified fix.
 - **Do** choose text colour over a line colour by measured contrast, and use ink on alert red.
 - **Do** keep every control at least 46px tall and keep Daylight the default theme.

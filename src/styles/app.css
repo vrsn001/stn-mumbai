@@ -133,7 +133,9 @@ button {
     color: var(--fixed-ink);
   }
   .tabs a:not(.on):hover,
-  .tabs button:not(.on):hover {
+  .tabs button:not(.on):hover,
+  .more-tools summary:hover,
+  .nearby-fold summary:hover {
     background: var(--surface-2);
   }
 }
@@ -470,6 +472,11 @@ button.inv:focus-visible,
   margin-left: auto;
 }
 
+.status.idle {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
 .status.est {
   background: var(--warn);
   color: var(--fixed-ink);
@@ -615,11 +622,12 @@ button.inv:focus-visible,
 
 .strip .s i {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   margin: 0 auto 6px;
   background: var(--bg);
-  border: 1px solid var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
   position: relative;
 }
 
@@ -780,11 +788,11 @@ button.inv:focus-visible,
   margin: 0;
   padding: 10px 14px;
   border-bottom: var(--b);
-  background: var(--hi);
-  color: var(--fixed-ink);
+  background: var(--surface-2);
+  color: var(--mut);
   font-size: var(--fs-meta);
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .passed-lab {
@@ -861,6 +869,10 @@ button.inv:focus-visible,
 
 .nearby-fold summary::before {
   content: '+ ';
+}
+
+.nearby-fold[open] summary {
+  border-bottom: var(--b);
 }
 
 .nearby-fold[open] summary::before {
@@ -1916,6 +1928,7 @@ button.map-nearby-main {
   background: var(--surface-2);
   color: var(--ink);
   font-weight: 700;
+  border-top: 4px solid var(--ink);
 }
 
 /* ==========================================================================
@@ -1965,7 +1978,6 @@ button.map-nearby-main {
   overflow: auto;
   overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom);
-  animation: sheet-in var(--t-fast);
 }
 
 @keyframes sheet-in {
@@ -2119,6 +2131,15 @@ button.map-nearby-main {
 
 .ticket-modal .ticket-link:visited {
   color: var(--bg);
+}
+
+.ticket-modal .ticket-link.secondary {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.ticket-modal .ticket-link.secondary:visited {
+  color: var(--ink);
 }
 
 .ticket-modal .ticket-link:active {
@@ -2439,7 +2460,14 @@ button.map-nearby-main {
     justify-content: flex-start;
     padding: 0 18px;
     border-right: 0;
+    border-top: 0;
     border-bottom: var(--b);
+  }
+
+  .tabs a.on,
+  .tabs button.on {
+    border-top: 0;
+    border-left: 4px solid var(--ink);
   }
 
   .main {
@@ -2485,6 +2513,8 @@ button.map-nearby-main {
   }
 
   #v-route .res {
+    border-left: var(--b);
+    margin-left: -1px;
     min-height: calc(100dvh - var(--header-h) - env(safe-area-inset-top));
   }
 

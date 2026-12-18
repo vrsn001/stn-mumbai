@@ -600,13 +600,14 @@ export function mountHere(
     const isEst = Boolean(r && r.state !== 'off' && (r.est || tracker.estimating));
 
     // Line color cascade on #v-here
-    const lc = line && r?.state !== 'off' ? line.color : 'var(--ink)';
-    const lcText = line && r?.state !== 'off' ? lumContrast(line.color) : 'var(--bg)';
+    const hasLine = Boolean(line && r?.state !== 'off');
+    const lc = hasLine ? line!.color : 'var(--rule)';
+    const lcText = hasLine ? lumContrast(line!.color) : 'var(--ink)';
     container.style.setProperty('--lc', lc);
     container.style.setProperty('--lcText', lcText);
 
     // 1. Status strip
-    statusEl.className = isEst ? 'status est' : 'status';
+    statusEl.className = isEst ? 'status est' : !r || r.state === 'off' ? 'status idle' : 'status';
     if (!r) {
       statusLabelEl.textContent = gpsError
         ? gpsError
