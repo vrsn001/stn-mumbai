@@ -39,6 +39,8 @@ interface View {
 const FALLBACK_BOX_W = 390;
 const FALLBACK_BOX_H = 640;
 const MINOR_LABEL_ZOOM = 2.2;
+const TAP_RADIUS_PX = 24;
+const LABEL_EDGE_PX = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
@@ -134,6 +136,7 @@ export function mountMap(
   const svgEl = container.querySelector<SVGSVGElement>('#svg')!;
   const staticEl = container.querySelector<SVGGElement>('.layer-static')!;
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
+  const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
   const legendEl = container.querySelector<HTMLElement>('.legend')!;
 
   const hiddenFamilies = new Set<string>();
@@ -163,22 +166,23 @@ export function mountMap(
 
   const fitView = (): View => {
     const { w: bw, h: bh } = boxSize();
-    // Reserve room for left-anchored labels, right-hand controls and the bottom legend.
-    const legendPx = (legendEl.offsetHeight || 110) + 24;
-    const effH = Math.max(120, bh - legendPx);
+    // Fit the network inside the usable map area above the bottom legend, centred both ways.
+    const legendH = Math.max(46, legendEl.offsetHeight || 46);
+    const topPad = 20;
+    const bottomPad = legendH + 10 + 16;
+    const sidePad = bw < 480 ? 22 : 32;
+    const availW = Math.max(120, bw - sidePad * 2);
+    const availH = Math.max(120, bh - topPad - bottomPad);
     const contentW = bounds.maxX - bounds.minX;
     const contentH = bounds.maxY - bounds.minY;
-    const padL = 230;
-    const padR = 210;
-    const padT = 50;
-    const cw = contentW + padL + padR;
-    const ch = contentH + padT * 2;
-    const scale = Math.max(cw / bw, ch / effH);
+    const scale = Math.max(contentW / availW, contentH / availH);
     const w = bw * scale;
     const h = bh * scale;
+    const leftPx = sidePad + (availW - contentW / scale) / 2;
+    const topPx = topPad + (availH - contentH / scale) / 2;
     return {
-      x: bounds.minX - padL - (w - cw) / 2,
-      y: bounds.minY - padT,
+      x: bounds.minX - leftPx * scale,
+      y: bounds.minY - topPx * scale,
       w,
       h,
     };
@@ -189,35 +193,107 @@ export function mountMap(
 
   /** Greedy label declutter: hubs/terminals first, then minor names when zoomed in. */
   const declutterLabels = (): void => {
-    const { w: bw } = boxSize();
+    const { w: bw, h: bh } = boxSize();
     const k = view.w / bw;
-    const fontPx = 12 * k;
+    // Labels always render at 12 CSS px: their SVG font-size scales with --k.
+    const fontPx = 12;
     const zoomed = svgEl.classList.contains('zoomed');
+    const br = boxEl.getBoundingClientRect();
+    const relRect = (
+      el: Element,
+      fallback: { left: number; top: number; width: number; height: number },
+    ): { x0: number; y0: number; x1: number; y1: number } => {
+      const r = el.getBoundingClientRect();
+      const width = r.width || fallback.width;
+      const height = r.height || fallback.height;
+      const left = r.width ? r.left - br.left : fallback.left;
+      const top = r.height ? r.top - br.top : fallback.top;
+      return { x0: left, y0: top, x1: left + width, y1: top + height };
+    };
+    const controlBox = relRect(mctlEl, { left: bw - 58, top: 10, width: 48, height: 150 });
+    const legendBox = relRect(legendEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
       .map((el) => ({
         el,
+        st: idx.stationMap.get(el.dataset.station ?? ''),
         prio: Number(el.dataset.prio ?? 0),
         major: el.classList.contains('major'),
-        x: Number(el.getAttribute('x')),
-        y: Number(el.getAttribute('y')),
-        anchor: el.getAttribute('text-anchor') ?? 'start',
         len: (el.textContent ?? '').length,
       }))
       .sort((a, b) => b.prio - a.prio);
+
     for (const it of items) {
-      if (!it.major && !zoomed) {
+      if ((!it.major && !zoomed) || !it.st) {
         it.el.classList.add('hid');
         continue;
       }
-      const wUnits = it.len * 0.62 * fontPx;
-      const x0 = it.anchor === 'end' ? it.x - wUnits : it.anchor === 'middle' ? it.x - wUnits / 2 : it.x;
-      const box = { x0, x1: x0 + wUnits, y0: it.y - fontPx, y1: it.y + fontPx * 0.25 };
-      const clash = placed.some(
-        (p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0,
-      );
-      it.el.classList.toggle('hid', clash);
-      if (!clash) placed.push(box);
+      const base = labelAttrs(it.st.lp);
+      const candidates: { dx: number; dy: number; anchor: string }[] = [base];
+      if (base.anchor === 'start') {
+        candidates.push({ dx: -10, dy: base.dy, anchor: 'end' });
+      } else if (base.anchor === 'end') {
+        candidates.push({ dx: 10, dy: base.dy, anchor: 'start' });
+      } else {
+        candidates.push({ dx: base.dx, dy: base.dy < 0 ? 20 : -11, anchor: 'middle' });
+      }
+      const widthPx = Math.max(12, it.len * 0.62 * fontPx);
+      let chosen: {
+        x: number;
+        y: number;
+        anchor: string;
+        box: { x0: number; x1: number; y0: number; y1: number };
+      } | null = null;
+
+      for (const cand of candidates) {
+        const rawX = it.st.mx + cand.dx;
+        const rawY = it.st.my + cand.dy;
+        const sx = (rawX - view.x) / k;
+        const sy = (rawY - view.y) / k;
+        let x0 = cand.anchor === 'end' ? sx - widthPx : cand.anchor === 'middle' ? sx - widthPx / 2 : sx;
+        let x1 = x0 + widthPx;
+        let y0 = sy - fontPx;
+        let y1 = sy + fontPx * 0.25;
+        let shiftX = 0;
+        if (x0 < LABEL_EDGE_PX) shiftX = LABEL_EDGE_PX - x0;
+        else if (x1 > bw - LABEL_EDGE_PX) shiftX = bw - LABEL_EDGE_PX - x1;
+        x0 += shiftX;
+        x1 += shiftX;
+        const maxBottom = legendBox.y0 - LABEL_EDGE_PX;
+        let shiftY = 0;
+        if (y0 < LABEL_EDGE_PX) shiftY = LABEL_EDGE_PX - y0;
+        else if (y1 > maxBottom) shiftY = maxBottom - y1;
+        y0 += shiftY;
+        y1 += shiftY;
+        if (x0 < 0 || x1 > bw || y0 < 0 || y1 > bh) continue;
+        const hitsControl =
+          x0 < controlBox.x1 + 4 &&
+          x1 > controlBox.x0 - 4 &&
+          y0 < controlBox.y1 + 4 &&
+          y1 > controlBox.y0 - 4;
+        if (hitsControl) continue;
+        const clash = placed.some(
+          (p) => x0 < p.x1 + 2 && x1 > p.x0 - 2 && y0 < p.y1 + 2 && y1 > p.y0 - 2,
+        );
+        if (clash) continue;
+        chosen = {
+          x: rawX + shiftX * k,
+          y: rawY + shiftY * k,
+          anchor: cand.anchor,
+          box: { x0, x1, y0, y1 },
+        };
+        break;
+      }
+
+      if (!chosen) {
+        it.el.classList.add('hid');
+        continue;
+      }
+      it.el.classList.remove('hid');
+      it.el.setAttribute('x', String(chosen.x));
+      it.el.setAttribute('y', String(chosen.y));
+      it.el.setAttribute('text-anchor', chosen.anchor);
+      placed.push(chosen.box);
     }
   };
 
@@ -331,11 +407,11 @@ export function mountMap(
         });
       const dim = activeRoute !== null && !routeStationIds.has(st.id);
       stationHtml.push(
-        `<circle class="st${dim ? ' dim' : ''}" data-station="${esc(st.id)}" cx="${st.mx}" cy="${st.my}" r="${major ? 9 : 6}" stroke-width="${major ? 4 : 3}"/>`,
+        `<circle class="st${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="${major}" cx="${st.mx}" cy="${st.my}" r="${major ? 11 : 7}" stroke-width="${major ? 4 : 3}"/>`,
       );
       const la = labelAttrs(st.lp);
       labelHtml.push(
-        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
+        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
       );
     }
 
@@ -484,11 +560,43 @@ export function mountMap(
     }
   };
 
+  const nearestStationAt = (clientX: number, clientY: number): string | null => {
+    if (!staticEl) return null;
+    const r = boxEl.getBoundingClientRect();
+    const bw = r.width || boxSize().w;
+    const bh = r.height || boxSize().h;
+    const kx = view.w / bw;
+    const ky = view.h / bh;
+    const px = view.x + ((clientX - r.left) / bw) * view.w;
+    const py = view.y + ((clientY - r.top) / bh) * view.h;
+    let bestId: string | null = null;
+    let bestDist = Infinity;
+    let bestMajor = false;
+
+    for (const circle of staticEl.querySelectorAll<SVGCircleElement>('.st')) {
+      const st = idx.stationMap.get(circle.dataset.station ?? '');
+      if (!st) continue;
+      const d = Math.hypot((st.mx - px) / kx, (st.my - py) / ky);
+      if (d > TAP_RADIUS_PX) continue;
+      const major = circle.dataset.major === 'true';
+      const tie = Math.abs(d - bestDist) <= 0.25;
+      const better =
+        (d < bestDist && !(tie && bestMajor && !major)) || (tie && major && !bestMajor);
+      if (better) {
+        bestId = st.id;
+        bestDist = d;
+        bestMajor = major;
+      }
+    }
+    return bestId;
+  };
+
   const onPointerUp = (ev: PointerEvent): void => {
     const wasTracked = pointers.delete(ev.pointerId);
     if (!wasTracked) return;
-    if (pointers.size === 0 && travel < 8) {
-      const stationId = downTarget?.closest<SVGElement>('[data-station]')?.dataset.station;
+    if (pointers.size === 0 && ev.type !== 'pointercancel' && travel < 8) {
+      const directId = downTarget?.closest<SVGElement>('[data-station]')?.dataset.station;
+      const stationId = directId ?? nearestStationAt(ev.clientX, ev.clientY);
       if (stationId) callbacks.onSelectStation(stationId);
     }
     if (pointers.size < 2) pinchDist = 0;

@@ -14,7 +14,14 @@ import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/netw
 import type { LocateOptions } from '../core/locate';
 import { planRoute, type RideLeg, type RouteLeg, type RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
-import { closeDialogSafe, esc, isDialogOpen, openDialogSafe } from './dom';
+import {
+  captureFocusKey,
+  closeDialogSafe,
+  esc,
+  isDialogOpen,
+  openDialogSafe,
+  restoreFocusKey,
+} from './dom';
 import { iconClose, iconSearch, iconSwap } from './icons';
 
 export interface StationEntry {
@@ -133,10 +140,12 @@ export function mountRoute(
       <input type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="STATION OR LINE (E.G. DADAR, L3)" aria-label="Search stations">
       <button type="button" data-picker="close" aria-label="Close">${iconClose(18)}</button>
     </div>
+    <div class="picker-context"><span class="lab">PICK FROM</span></div>
     <div class="picker-quick"></div>
-    <div class="picker-list" role="listbox"></div>
+    <div class="picker-list" role="listbox" aria-label="Stations"></div>
   `;
   const inputEl = pickerEl.querySelector<HTMLInputElement>('input')!;
+  const pickerContextEl = pickerEl.querySelector<HTMLElement>('.picker-context .lab')!;
   const quickEl = pickerEl.querySelector<HTMLElement>('.picker-quick')!;
   const listEl = pickerEl.querySelector<HTMLElement>('.picker-list')!;
 
@@ -166,20 +175,25 @@ export function mountRoute(
     const color = line?.color ?? 'var(--ink)';
     const branch = branchNote(leg.lineId);
     const isOpen = expanded.has(i);
+    const stopsId = `leg-stops-${i}`;
     const stops = isOpen
-      ? `<div class="leg-stops">${leg.path.map((id) => esc(stationName(id))).join(' → ')}</div>`
+      ? `<div class="leg-stops" id="${stopsId}">${leg.path.map((id) => esc(stationName(id))).join(' → ')}</div>`
       : '';
     return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
       <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · TOWARDS ${esc(leg.towards)} · ${leg.stops} STOPS · ${fmtMin(leg.minutes)} MIN${branch ? ` · ${esc(branch)}` : ''}</div>
-      <button type="button" data-toggle-stops="${i}" aria-expanded="${isOpen}" style="margin-top:8px;min-height:46px">${isOpen ? 'HIDE STOPS' : 'SHOW STOPS'}</button>
+      <button type="button" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}" style="margin-top:8px;min-height:46px">${isOpen ? 'HIDE STOPS' : 'SHOW STOPS'}</button>
       ${stops}
     </div></div>`;
   };
 
+  const emptyState = (kicker: string, title: string, copy: string): string =>
+    `<div class="res-empty"><div class="lab">${esc(kicker)}</div><div class="empty-title">${esc(title)}</div><p class="empty-copy">${esc(copy)}</p></div>`;
+
   const render = (input: RouteRenderInput): void => {
     last = input;
     const { store } = input;
+    const focusKey = captureFocusKey(container);
     plan =
       store.routeFrom && store.routeTo
         ? planRoute(idx, store.routeFrom, store.routeTo, {
@@ -190,12 +204,23 @@ export function mountRoute(
 
     let results: string;
     if (!store.routeFrom || !store.routeTo) {
-      results = '<div class="note">Pick a start and a destination. Works fully offline.</div>';
+      results = emptyState(
+        'ROUTE PLANNER',
+        'PICK A START AND DESTINATION',
+        'Works fully offline. Choose FROM and TO to see time, stops, changes and fare band.',
+      );
     } else if (store.routeFrom === store.routeTo) {
-      results = '<div class="note">Start and destination are the same station.</div>';
+      results = emptyState(
+        'SAME STATION',
+        'START AND DESTINATION MATCH',
+        'Change one of the stations to plan a route.',
+      );
     } else if (!plan) {
-      results =
-        '<div class="note">No route found between these stations with the enabled lines. Check the Lines tab toggles.</div>';
+      results = emptyState(
+        'NO ROUTE FOUND',
+        'NO ENABLED LINE CONNECTS THESE STATIONS',
+        'Check the Lines tab toggles, or try another pair of stations.',
+      );
     } else {
       if (!arriveTouched) {
         const t = new Date(Date.now() + (plan.totalMinutes + 15) * 60_000);
@@ -222,7 +247,7 @@ export function mountRoute(
         <div class="route-acts">
           <button type="button" class="inv" data-route-action="alarm">START TRIP ALARM</button>
           <button type="button" data-route-action="map">SHOW ON MAP</button>
-          <button type="button" data-route-action="ticket">BUY TICKET → MUMBAI ONE</button>
+          <button type="button" data-route-action="ticket">BUY IN MUMBAI ONE</button>
           <button type="button" data-route-action="share">SHARE ROUTE</button>
         </div>`;
     }
@@ -233,20 +258,21 @@ export function mountRoute(
       <div class="form">
         <div class="r-title">ROUTE</div>
         <div class="r">
-          <button type="button" class="picker-trigger" data-pick="from"><span><span class="lab">FROM</span><br>${fromName ? esc(fromName) : 'CHOOSE STATION'}</span></button>
-          <button type="button" data-route-action="swap" aria-label="Swap from and to">${iconSwap(20)}</button>
+          <button type="button" class="picker-trigger" data-pick="from" data-focus-key="pick-from"><span><span class="lab">FROM</span><br>${fromName ? esc(fromName) : 'CHOOSE STATION'}</span></button>
+          <button type="button" data-route-action="swap" data-focus-key="swap" aria-label="Swap from and to">${iconSwap(20)}</button>
         </div>
         <div class="r">
-          <button type="button" class="picker-trigger" data-pick="to"><span><span class="lab">TO</span><br>${toName ? esc(toName) : 'CHOOSE STATION'}</span></button>
+          <button type="button" class="picker-trigger" data-pick="to" data-focus-key="pick-to"><span><span class="lab">TO</span><br>${toName ? esc(toName) : 'CHOOSE STATION'}</span></button>
         </div>
         <div class="speed-toggle" role="group" aria-label="Suburban train speed">
-          <button type="button" data-speed="fast" class="${store.trainSpeed === 'fast' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'fast'}">ALL / FAST</button>
-          <button type="button" data-speed="slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">SLOW ONLY</button>
+          <button type="button" data-speed="fast" data-focus-key="speed-fast" class="${store.trainSpeed === 'fast' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'fast'}">ALL / FAST</button>
+          <button type="button" data-speed="slow" data-focus-key="speed-slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">SLOW ONLY</button>
         </div>
-        ${store.lastTrip ? '<button type="button" data-route-action="reverse" style="width:100%;border:var(--b);border-top:0;min-height:46px">REVERSE LAST TRIP</button>' : ''}
+        ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);border-top:0;min-height:46px">REVERSE LAST TRIP</button>' : ''}
       </div>
       <div class="res">${results}</div>
     `;
+    restoreFocusKey(container, focusKey);
   };
 
   const renderQuick = (): void => {
@@ -268,12 +294,14 @@ export function mountRoute(
       listEl.innerHTML = '<div class="note">No station matches.</div>';
       return;
     }
+    const selectedId = pickerFor === 'from' ? last?.store.routeFrom : last?.store.routeTo;
     listEl.innerHTML = entries
       .slice(0, MAX_PICKER_ROWS)
       .map(
         (e) => {
           const local = last?.store.showLocalNames ? localLabel(e.station.id) : null;
-          return `<div class="row" role="option" tabindex="0" data-station="${esc(e.station.id)}">
+          const selected = Boolean(selectedId && e.ids.includes(selectedId));
+          return `<div class="row" role="option" aria-selected="${selected}" tabindex="0" data-station="${esc(e.station.id)}">
           <div class="n">${esc(e.station.name)}${local ? `<div class="local-name">${esc(local)}</div>` : ''}</div>
           <div class="d">${chipsForLines(e.lines)}</div>
         </div>`;
@@ -286,6 +314,8 @@ export function mountRoute(
 
   const openPicker = (which: 'from' | 'to'): void => {
     pickerFor = which;
+    pickerContextEl.textContent = which === 'from' ? 'PICK FROM' : 'PICK TO';
+    pickerEl.setAttribute('aria-label', which === 'from' ? 'Pick start station' : 'Pick destination station');
     inputEl.value = '';
     renderQuick();
     renderList();
@@ -295,8 +325,13 @@ export function mountRoute(
   };
 
   const choose = (stationId: string): void => {
-    callbacks.onPatch(pickerFor === 'from' ? { routeFrom: stationId } : { routeTo: stationId });
+    const which = pickerFor;
     closePicker();
+    callbacks.onPatch(which === 'from' ? { routeFrom: stationId } : { routeTo: stationId });
+    const trigger = Array.from(container.querySelectorAll<HTMLElement>('[data-pick]')).find(
+      (el) => el.dataset.pick === which,
+    );
+    trigger?.focus({ preventScroll: true });
   };
 
   const onContainerClick = (ev: Event): void => {
@@ -319,6 +354,7 @@ export function mountRoute(
       if (expanded.has(i)) expanded.delete(i);
       else expanded.add(i);
       render(last);
+      container.querySelector<HTMLElement>(`[data-toggle-stops="${i}"]`)?.focus({ preventScroll: true });
       return;
     }
     const action = target.closest<HTMLElement>('[data-route-action]')?.dataset.routeAction;

@@ -31,18 +31,23 @@ colors:
 typography:
   display:
     fontFamily: "Anton, sans-serif"
-    fontSize: "clamp(44px, 13vw, 108px)"
+    fontSize: "clamp(38px, 11.5vw, 104px)"
     fontWeight: 400
     lineHeight: 0.95
     letterSpacing: "0.01em"
   metric:
     fontFamily: "Anton, sans-serif"
-    fontSize: "clamp(22px, 6vw, 40px)"
+    fontSize: "clamp(20px, 5.4vw, 40px)"
     fontWeight: 400
     lineHeight: 1.05
   title:
     fontFamily: "Anton, sans-serif"
     fontSize: "44px"
+    fontWeight: 400
+    lineHeight: 0.95
+  heading:
+    fontFamily: "Anton, sans-serif"
+    fontSize: "24px"
     fontWeight: 400
     lineHeight: 0.95
   body:
@@ -53,6 +58,11 @@ typography:
   label:
     fontFamily: "IBM Plex Mono, ui-monospace, Menlo, monospace"
     fontSize: "12px"
+    fontWeight: 700
+    letterSpacing: "0.03em"
+  micro:
+    fontFamily: "IBM Plex Mono, ui-monospace, Menlo, monospace"
+    fontSize: "11px"
     fontWeight: 700
     letterSpacing: "0.03em"
 rounded:
@@ -97,129 +107,30 @@ components:
 
 # Design System: STN. Mumbai
 
-## Overview
-
-**Creative North Star: "The Signal Box"**
-
-A Mumbai departure indicator board turned into a pocket instrument. The rider is standing in a packed coach, one hand on a rail, glancing at the phone in harsh sun or in a dim tunnel. Everything on screen is built to be read in under a second: hard black rules, one billboard station name, tabular numbers, and nothing that does not carry state.
-
-Density is high but never fussy. The system is flat, boxy and rectangular. Depth comes from 3px ink rules and ink/paper inversion, not shadows. Colour is rationed: neutrals are paper and ink, and hue appears only as an official transit line colour or as a semantic state (live, estimated, alert, attention).
-
-It explicitly rejects SaaS chrome: no rounded corners, drop shadows, gradients, onboarding splash screens or decorative illustration. The cream "Signal Paper" ground is a pinned brief (black ink on off-white for outdoor legibility), not a default.
-
-**Key Characteristics:**
-- Zero radius, zero shadow, 3px structural rules.
-- Two typefaces with strict jobs: Anton for the board, IBM Plex Mono for everything operable.
-- Line colours are data; they never decorate.
-- Light is the default theme; Night Coach is an explicit toggle, never an OS surprise.
-- Estimated or unverified information is always labelled as such.
-
-## Colors
-
-Two neutral worlds (paper and ink) plus a small semantic set. All other hue belongs to transit lines.
-
-### Primary
-- **Ink** (#0b0b0b): text, borders, inverted buttons, active tab. In Night Coach it becomes the ground.
-- **Signal Paper** (#f1efe8): the Daylight ground and button face. Warm, matte, readable in sun.
-
-### Secondary
-- **Highlight Yellow** (#ffd400): 4px focus outline, active-station marker, and the flashing alarm ground.
-
-### Tertiary
-- **Live Green** (#00c853): GPS-live dot.
-- **Estimate Orange** (#ff9100): underground / dead-reckoned position bar and wake-lock warning.
-- **Alert Red** (#f2262e): GPS error and suspended-line badge. Pair with ink text (never white; white is 4.1:1).
-
-### Neutral
-- **Signal Paper Deep** (#e5e2d8): raised surfaces, summary rows, chip face.
-- **Pencil** (#5b5a55): secondary labels on paper.
-- **Night Coach** (#0b0b0b), **Night Raised** (#161614), **Night Ink** (#f1efe8), **Night Pencil** (#a3a199): the dark theme mirror.
-
-### Transit lines (data colours)
-Line 1 #1f5cff, 2A #ffd400, 2B #e0a100, 3 #00b2b8, 4 #2e7d32, 7 #f2262e, 9 #a1122f, NM1 #ff2e93, Monorail #7d7d7d, Western #ff6a00, Central #08823a, Harbour #6b2bd9, Trans-Harbour #8a5a00, Uran #3d6e8f. Foreground over any line colour is whichever of ink or white has the higher WCAG contrast (`lumContrast`).
-
-### Named Rules
-**The Only Hue Rule.** Colour means a line or a state. If it is neither, it is paper or ink.
-**The Honest Estimate Rule.** Anything not from a live fix is orange and says ESTIMATED.
-
-## Typography
-
-**Display Font:** Anton (self-hosted, 400)
-**Body / Label / Data Font:** IBM Plex Mono (self-hosted, 400 / 600 / 700)
-
-**Character:** Anton is the departure board: tall, condensed, shouting one fact. Plex Mono carries every control and number with tabular alignment, so changing digits never jitter.
-
-### Hierarchy
-- **Display** (Anton 400, clamp(44px, 13vw, 108px), 0.95): the current station name only.
-- **Metric** (Anton 400, clamp(22px, 6vw, 40px), 1.05): NEXT / DISTANCE / SPEED and route summary values.
-- **Title** (Anton 400, 44px, 0.95): view titles (ROUTE) and section headings.
-- **Body** (Plex Mono 400, 15px, 1.45): rows, notes, descriptions.
-- **Label** (Plex Mono 700, 12px, +0.03em, uppercase): captions above values, buttons, chips, tabs.
-
-### Named Rules
-**The Board-Only Rule.** Anton is for reading, never for tapping. Buttons, inputs, tabs and dense lists are always Plex Mono.
-
-## Layout
-
-Single column, one hand, thumb at the bottom. A sticky header (48px) sits over four views (HERE, ROUTE, MAP, LINES) switched by a fixed 64px bottom tab bar with hash routing. Content is capped at 900px and centred; the map fills its box. Rows are full-bleed bands separated by 3px rules, with 14px side padding and 10-18px vertical rhythm. Metric cells sit in a three-column grid. Minimum touch target is 46px everywhere, 64px for tabs. The map box fits the viewport minus header and tabs and reserves space for controls and legend.
-
-## Elevation & Depth
-
-Flat by definition: no box-shadow anywhere. Hierarchy is made with 3px rules, ink/paper inversion (active tab, primary button, current station) and a 2px secondary rule inside components. Modal sheets are separated by a 60% black scrim and the same hard border. Pressed buttons move 2px down and right.
-
-### Named Rules
-**The Zero Shadow Rule.** If something needs to stand out, invert it or box it. Never blur it.
-
-## Shapes
-
-Right angles only: `border-radius: 0` is set globally. Structural dividers are 3px solid ink, internal dividers 2px. Line identity is a solid colour bar (18px on hero and route legs, 64px swatch on the Lines list); walking transfers are a dashed bar. Map stations are small ink-ringed circles, hubs larger; transfers are dotted connectors.
-
-## Components
-
-### Buttons
-- **Shape:** square, 3px ink border, min-height 46px, 10px 14px padding, uppercase Plex Mono 700.
-- **Default:** paper face, ink text; hover shifts to Signal Paper Deep.
-- **Inverse (primary):** ink face, paper text (START GPS, START TRIP ALARM, CLOSE).
-- **Press / Focus:** 2px translate on press; 4px Highlight Yellow focus outline, 2px offset.
-- **Disabled:** 45% opacity.
-
-### Chips
-- **Line chip:** line colour fill with contrast-chosen ink, 2px border, 12px uppercase; deduplicated by line family (Dadar shows W / C / 3).
-- **Status badge:** 2px border; UPCOMING in orange, SUSPENDED in alert red, PHASE 1 ONLY in yellow, all with ink text.
-
-### Inputs / Fields
-- **Style:** paper face, 3px ink border, 16px text (prevents iOS zoom), 46px min height, no radius.
-- **Station picker:** full-screen fixed overlay with autofocused search, ME / HOME / WORK quick chips, and filtered rows (name + line chips). No datalist.
-
-### Navigation
-- **Tab bar:** fixed bottom, four equal cells, 64px, 3px rules between; active tab is inverted.
-- **Header:** STN. wordmark on ink, GPS status pill, NIGHT/DAY toggle, TICKET button.
-
-### Station Sheet
-Modal dialog: station name in Anton over a line-colour bar, verification badge (OSM VERIFIED / DATAMEET / COORDS APPROXIMATE), two-column action grid. I'M HERE expands an inline 3-way choice (PIN STATIC / towards each terminus) with no second modal.
-
-### Route legs
-Rows with an 18px line-colour bar, route name, service badge (FAST / SLOW / METRO), direction, stops and minutes; expandable stop list; dashed bar for walks.
-
-### Schematic map
-Octilinear SVG: 7px line strokes in line colours, hub labels first, minor labels only when zoomed, greedy label declutter. Active route dims everything else to 25% and redraws the route with an ink casing and origin / change / destination markers. The rider dot is yellow and blinks in 2 steps.
-
-### Alarm overlay
-Full-screen Highlight Yellow ground, giant Anton station name, one inverse dismiss button. Flashes in 2 hard steps with 880 Hz audio, vibration and notification.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** keep every border 3px ink (2px inside components) and every corner square.
-- **Do** reserve Anton for the station name, metrics and titles.
-- **Do** show ESTIMATED, NO GPS, or APPROXIMATE whenever data is not a live verified fix.
-- **Do** choose text colour over a line colour by measured contrast, and use ink on alert red.
-- **Do** keep every control at least 46px tall and keep Daylight the default theme.
-- **Do** disable all motion under `prefers-reduced-motion`; state must read without animation.
-
-### Don't:
-- **Don't** add shadows, gradients, rounded corners, glass or decorative illustration.
-- **Don't** use hue for anything that is not a line or a state.
-- **Don't** set Anton on buttons, inputs or dense lists.
-- **Don't** add onboarding splash screens or marketing chrome to the live rider view.
-- **Don't** let OS dark mode silently override the Daylight default.
+<!-- impeccable:design-map -->
+Name: STN. Mumbai
+Colors: primary: ink #0b0b0b; secondary: highlight #ffd400; tertiary: alert-red #f2262e; neutral: signal-paper #f1efe8; tertiary: estimate-orange #ff9100; tertiary: live-green #00c853
+Fonts: Anton (display, metric, title); IBM Plex Mono (body, label)
+Spacing: xs 6px, sm 10px, md 14px, lg 18px
+Radius: none 0px
+North Star: "The Signal Box"
+Rules:
+- The Only Hue Rule. Colour means a line or a state.
+- The Honest Estimate Rule. Anything not from a live fix is orange and says ESTIMATED.
+- The Board-Only Rule. Anton is for reading, never for tapping.
+- The Zero Shadow Rule. If something needs to stand out, invert it or box it.
+Don't:
+- Don't add shadows, gradients, rounded corners, glass or decorative illustration.
+- Don't use hue for anything that is not a line or a state.
+- Don't set Anton on buttons, inputs or dense lists.
+- Don't add onboarding splash screens or marketing chrome to the live rider view.
+- Don't let OS dark mode silently override the Daylight default.
+Do:
+- Do keep every border 3px ink (2px inside components) and every corner square.
+- Do reserve Anton for the station name, metrics and titles.
+- Do show ESTIMATED, NO GPS, or APPROXIMATE whenever data is not a live verified fix.
+- Do choose text colour over a line colour by measured contrast, and use ink on alert red.
+- Do keep every control at least 46px tall and keep Daylight the default theme.
+- Do keep focus rings theme-aware: ink on Daylight paper, Highlight Yellow in Night Coach, swapped on inverse surfaces, always at least 3:1 against the adjacent surface.
+- Do disable all motion under `prefers-reduced-motion`; state must read without animation.
+Full: .impeccable/design-full.md (read a section when you need its detail)

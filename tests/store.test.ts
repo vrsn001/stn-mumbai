@@ -320,6 +320,31 @@ describe('brutalist signal-box CSS system', () => {
     expect(tokens).toContain('--t-fast');
   });
 
+  it('drives type, focus and fixed semantic colors from tokens', () => {
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(tokens).toContain('--fixed-ink: #0b0b0b');
+    expect(tokens).toContain('--fixed-paper: #f1efe8');
+    expect(tokens).toContain('--focus: var(--fixed-ink)');
+    expect(tokens).toContain('--focus-inv: var(--hi)');
+    expect(tokens).toContain('--fs-micro: 11px');
+    expect(tokens).toContain('--fs-heading: 24px');
+
+    const appCss = readFileSync('src/styles/app.css', 'utf8');
+    expect(appCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(appCss).not.toMatch(/font-size:\s*\d/);
+    expect(appCss).toContain('outline: 4px solid var(--focus)');
+    expect(appCss).toMatch(/\.dot\s*\{[^}]*border:\s*var\(--b2\)/);
+    expect(appCss).toMatch(/\.boom\.on\s*\{[^}]*animation:\s*fl 1s steps\(2\) infinite/);
+
+    const sheetBlock = appCss.match(/\.sheet\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(sheetBlock).toContain('margin: 0');
+    expect(sheetBlock).toContain('height: 100%');
+
+    expect(appCss).toContain('.picker-context');
+    expect(appCss).toContain('.res-empty');
+    expect(appCss).toContain('.empty-title');
+  });
+
   it('enforces brutalist geometry, zero box-shadow, craft-floor rules, and Anton restrictions in app.css', () => {
     const appCss = readFileSync('src/styles/app.css', 'utf8');
     expect(appCss).toContain('border-radius: 0');

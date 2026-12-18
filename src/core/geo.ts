@@ -5,6 +5,10 @@ const COS_MUMBAI_LAT = Math.cos((MUMBAI_CENTER.lat * Math.PI) / 180);
 
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
+/** Fixed contrast-picked chip foregrounds; mirror `--fixed-ink` / `--white` in tokens.css. */
+export const CHIP_INK = '#0b0b0b';
+export const CHIP_WHITE = '#ffffff';
+
 /**
  * Computes great-circle distance in meters between two WGS84 coordinates.
  */
@@ -59,12 +63,12 @@ export function lumContrast(hex: string): '#0b0b0b' | '#ffffff' {
           .map((c) => c + c)
           .join('')
       : clean;
-  if (full.length !== 6) return '#ffffff';
+  if (full.length !== 6) return CHIP_WHITE;
 
   const r = parseInt(full.slice(0, 2), 16);
   const g = parseInt(full.slice(2, 4), 16);
   const b = parseInt(full.slice(4, 6), 16);
-  if ([r, g, b].some(Number.isNaN)) return '#ffffff';
+  if ([r, g, b].some(Number.isNaN)) return CHIP_WHITE;
 
   const lin = (v: number): number => {
     const c = v / 255;
@@ -74,5 +78,5 @@ export function lumContrast(hex: string): '#0b0b0b' | '#ffffff' {
   // WCAG contrast against near-black ink (L ≈ 0.0033) vs white; pick whichever reads better.
   const contrastBlack = (lum + 0.05) / (0.0033 + 0.05);
   const contrastWhite = 1.05 / (lum + 0.05);
-  return contrastBlack >= contrastWhite ? '#0b0b0b' : '#ffffff';
+  return contrastBlack >= contrastWhite ? CHIP_INK : CHIP_WHITE;
 }

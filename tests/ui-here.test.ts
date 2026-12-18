@@ -455,6 +455,35 @@ describe('Here View (here.ts)', () => {
 
     here.destroy();
   });
+
+  it('opens NEARBY by default on desktop but not on mobile', () => {
+    const makeMatchMedia = (matchesDesktop: boolean): typeof window.matchMedia =>
+      vi.fn((query: string) => ({
+        matches: matchesDesktop && query.includes('min-width: 1024px'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+
+    try {
+      const container = document.querySelector<HTMLElement>('#v-here')!;
+      vi.stubGlobal('matchMedia', makeMatchMedia(true));
+      const desktop = mountHere(container, idx, makeNoopHereCallbacks());
+      expect(container.querySelector<HTMLDetailsElement>('.nearby-fold')!.open).toBe(true);
+      desktop.destroy();
+
+      vi.stubGlobal('matchMedia', makeMatchMedia(false));
+      const mobile = mountHere(container, idx, makeNoopHereCallbacks());
+      expect(container.querySelector<HTMLDetailsElement>('.nearby-fold')!.open).toBe(false);
+      mobile.destroy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('Station Sheet (sheet.ts)', () => {
@@ -482,8 +511,12 @@ describe('Station Sheet (sheet.ts)', () => {
     const dirGrid = dlg.querySelector<HTMLElement>('.dir-grid')!;
     expect(dirGrid.hidden).toBe(true);
 
-    dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
+    const hereBtn = dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
+    hereBtn.click();
     expect(dirGrid.hidden).toBe(false);
+    expect(hereBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(hereBtn.getAttribute('aria-controls')).toBe('sheetDirGrid');
+    expect(document.activeElement).toBe(dirGrid.querySelector('button'));
 
     const staticBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="0"]')!;
     const fwdBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
@@ -496,6 +529,7 @@ describe('Station Sheet (sheet.ts)', () => {
     fwdBtn.click();
     expect(onSetHere).toHaveBeenCalledWith('m3_bkc', 'L3', 1);
     expect(sheet.isOpen()).toBe(false);
+    expect(hereBtn.getAttribute('aria-expanded')).toBe('false');
 
     sheet.destroy();
   });
@@ -528,6 +562,7 @@ describe('Station Sheet (sheet.ts)', () => {
     const crBtn = dirGrid.querySelector<HTMLButtonElement>('[data-select-line="CR"]')!;
     expect(crBtn).not.toBeNull();
     crBtn.click();
+    expect(document.activeElement).toBe(dirGrid.querySelector('[data-select-line="CR"]'));
 
     const crFwd = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
     expect(crFwd.textContent).toContain('→ TOWARDS Kalyan');
@@ -711,6 +746,47 @@ describe('Alarm Overlay (alarmOverlay.ts)', () => {
     expect(overlay.isOpen()).toBe(false);
     expect(onDismiss).toHaveBeenCalledWith('final');
 
+    overlay.destroy();
+  });
+
+  it('moves focus to dismiss, traps Tab, inerts the background and restores focus', () => {
+    document.body.innerHTML =
+      '<div id="app"><button id="opener" type="button">OPEN</button><div class="boom"></div></div>';
+    const opener = document.getElementById('opener') as HTMLButtonElement;
+    const boomEl = document.querySelector<HTMLElement>('.boom')!;
+    const onDismiss = vi.fn();
+    const overlay = mountAlarmOverlay(boomEl, { onDismiss });
+
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
+
+    overlay.trigger({
+      active: true,
+      hit: true,
+      kind: 'final',
+      targetId: 'm3_bkc',
+      targetName: 'BKC',
+      stopsLeft: 1,
+      distM: 300,
+      message: 'Next stop! BKC',
+    });
+
+    const dismiss = boomEl.querySelector<HTMLButtonElement>('button')!;
+    expect(document.activeElement).toBe(dismiss);
+    expect(opener.hasAttribute('inert')).toBe(true);
+    expect(boomEl.getAttribute('role')).toBe('alertdialog');
+    expect(boomEl.getAttribute('aria-labelledby')).toBeTruthy();
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(dismiss);
+
+    dismiss.click();
+    expect(overlay.isOpen()).toBe(false);
+    expect(opener.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(opener);
+    expect(onDismiss).toHaveBeenCalledWith('final');
     overlay.destroy();
   });
 

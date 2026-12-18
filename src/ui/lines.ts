@@ -1,7 +1,7 @@
 import { lumContrast } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
-import { esc, shortLineName } from './dom';
+import { captureFocusKey, esc, restoreFocusKey, shortLineName } from './dom';
 
 export interface LinesRenderInput {
   store: StoreData;
@@ -44,38 +44,41 @@ export function mountLines(
   const render = (input: LinesRenderInput): void => {
     last = input;
     const { store } = input;
+    const focusKey = captureFocusKey(container);
     const lines = [...idx.lineMap.values()];
     container.innerHTML = `
       <div class="ln-toggles">
-        <button type="button" data-toggle="upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">SHOW UPCOMING (LINE 4)</button>
-        <button type="button" data-toggle="suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">INCLUDE SUSPENDED (MONORAIL)</button>
+        <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">SHOW UPCOMING (LINE 4)</button>
+        <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">INCLUDE SUSPENDED (MONORAIL)</button>
       </div>
       ${lines
         .map((line) => {
           const isOpen = open.has(line.id);
           const first = idx.stationMap.get(line.stations[0])?.name ?? '';
           const lastName = idx.stationMap.get(line.stations[line.stations.length - 1])?.name ?? '';
+          const listId = `line-list-${line.id}`;
           const stationRows = isOpen
             ? line.stations
                 .map((sid, i) => {
                   const st = idx.stationMap.get(sid);
                   if (!st) return '';
-                  return `<div class="row" role="button" tabindex="0" data-station="${esc(sid)}"><div class="n">${i + 1}. ${esc(st.name)}</div></div>`;
+                  return `<button type="button" class="row" data-station="${esc(sid)}" data-focus-key="station-${esc(sid)}"><span class="n">${i + 1}. ${esc(st.name)}</span></button>`;
                 })
                 .join('')
             : '';
           return `
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
-              <button type="button" aria-expanded="${isOpen}">
+              <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
                 <span class="sw" style="background:${esc(line.color)};color:${lumContrast(line.color)}">${esc(line.code)}</span>
                 <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}</b><span>${esc(first)} – ${esc(lastName)}${line.statusNote ? ` · ${esc(line.statusNote)}` : ''}</span></span>
-                <span class="ct">${line.stations.length}</span>
+                <span class="ct" aria-label="${line.stations.length} stations">${line.stations.length}</span>
               </button>
-              <div class="list">${stationRows}</div>
+              <div class="list" id="${esc(listId)}">${stationRows}</div>
             </div>`;
         })
         .join('')}
     `;
+    restoreFocusKey(container, focusKey);
   };
 
   const onClick = (ev: Event): void => {
@@ -107,22 +110,12 @@ export function mountLines(
       render(last);
     }
   };
-  const onKey = (ev: KeyboardEvent): void => {
-    if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    const row = (ev.target as HTMLElement | null)?.closest<HTMLElement>('.row[data-station]');
-    if (row?.dataset.station) {
-      ev.preventDefault();
-      callbacks.onSelectStation(row.dataset.station);
-    }
-  };
   container.addEventListener('click', onClick);
-  container.addEventListener('keydown', onKey);
 
   return {
     render,
     destroy: () => {
       container.removeEventListener('click', onClick);
-      container.removeEventListener('keydown', onKey);
       container.innerHTML = '';
     },
   };

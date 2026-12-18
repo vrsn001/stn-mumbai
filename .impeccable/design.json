@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T13:05:06.043220+00:00",
+  "generatedAt": "2026-12-17T21:52:49.792Z",
   "title": "Design System: STN. Mumbai",
   "extensions": {
     "colorMeta": {
@@ -115,6 +115,14 @@
       "label": {
         "displayName": "Label",
         "purpose": "Captions, buttons, chips, tabs."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Alarm bar titles, empty-state titles and compact board headings."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Line chips, status badges, strip labels and compact metadata."
       }
     },
     "shadows": [],
@@ -131,14 +139,42 @@
       },
       {
         "name": "alarm-flash",
-        "value": "0.5s steps(2) infinite",
-        "purpose": "Alarm overlay ground flash."
+        "value": "1s steps(2) infinite",
+        "purpose": "Alarm overlay ground flash at 1 Hz; focus moves to dismiss and the background is inert."
       }
     ],
     "breakpoints": [
       {
+        "name": "compact",
+        "value": "359px"
+      },
+      {
         "name": "content-max",
         "value": "900px"
+      },
+      {
+        "name": "tablet",
+        "value": "640px"
+      },
+      {
+        "name": "sheet-centered",
+        "value": "768px"
+      },
+      {
+        "name": "picker-column",
+        "value": "840px"
+      },
+      {
+        "name": "desktop-rail",
+        "value": "1024px"
+      },
+      {
+        "name": "wide-desktop",
+        "value": "1240px"
+      },
+      {
+        "name": "framed",
+        "value": "1384px"
       }
     ]
   },
@@ -149,7 +185,7 @@
       "refersTo": "button",
       "description": "Default square button.",
       "html": "<button class=\"ds-btn\">SCREEN ON</button>",
-      "css": ".ds-btn{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn:hover{background:var(--surface-2,#e5e2d8)}.ds-btn:active{transform:translate(2px,2px)}.ds-btn:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+      "css": ".ds-btn{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn:hover{background:var(--surface-2,#e5e2d8)}.ds-btn:active{transform:translate(2px,2px)}.ds-btn:focus-visible{outline:4px solid var(--focus,#0b0b0b);outline-offset:2px}"
     },
     {
       "name": "Inverse Button",
@@ -157,7 +193,7 @@
       "refersTo": "button-inverse",
       "description": "Primary action, ink face.",
       "html": "<button class=\"ds-btn-inv\">START TRIP ALARM</button>",
-      "css": ".ds-btn-inv{background:var(--ink,#0b0b0b);color:var(--bg,#f1efe8);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn-inv:hover{opacity:.9}.ds-btn-inv:active{transform:translate(2px,2px)}.ds-btn-inv:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+      "css": ".ds-btn-inv{background:var(--ink,#0b0b0b);color:var(--bg,#f1efe8);border:3px solid var(--ink,#0b0b0b);padding:10px 14px;min-height:46px;font:700 15px 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer;border-radius:0}.ds-btn-inv:hover{opacity:.9}.ds-btn-inv:active{transform:translate(2px,2px)}.ds-btn-inv:focus-visible{outline:4px solid var(--focus-inv,#ffd400);outline-offset:2px}"
     },
     {
       "name": "Station Search Input",
@@ -165,7 +201,7 @@
       "refersTo": "input",
       "description": "Full-screen picker search field.",
       "html": "<input class=\"ds-input\" placeholder=\"STATION OR LINE (E.G. DADAR, L3)\">",
-      "css": ".ds-input{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 12px;min-height:46px;width:100%;font:700 16px 'IBM Plex Mono',monospace;text-transform:uppercase;border-radius:0}.ds-input:focus-visible{outline:4px solid #ffd400;outline-offset:2px}"
+      "css": ".ds-input{background:var(--bg,#f1efe8);color:var(--ink,#0b0b0b);border:3px solid var(--ink,#0b0b0b);padding:10px 12px;min-height:46px;width:100%;font:700 16px 'IBM Plex Mono',monospace;text-transform:uppercase;border-radius:0}.ds-input:focus-visible{outline:4px solid var(--focus,#0b0b0b);outline-offset:2px}"
     },
     {
       "name": "Tab Bar",
@@ -173,7 +209,7 @@
       "refersTo": "tab",
       "description": "Fixed bottom navigation, active tab inverted.",
       "html": "<nav class=\"ds-tabs\"><a class=\"on\">HERE</a><a>ROUTE</a><a>MAP</a><a>LINES</a></nav>",
-      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid #0b0b0b;background:#f1efe8}.ds-tabs a{display:flex;align-items:center;justify-content:center;min-height:64px;border-right:3px solid #0b0b0b;font:700 14px 'IBM Plex Mono',monospace;color:#0b0b0b}.ds-tabs a:last-child{border-right:0}.ds-tabs a.on{background:#0b0b0b;color:#f1efe8}"
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid #0b0b0b;background:#f1efe8}.ds-tabs a{display:flex;align-items:center;justify-content:center;min-height:64px;border-right:3px solid #0b0b0b;font:700 14px 'IBM Plex Mono',monospace;color:#0b0b0b}.ds-tabs a:last-child{border-right:0}.ds-tabs a.on{background:#0b0b0b;color:#f1efe8}.ds-tabs a:focus-visible{outline:4px solid var(--focus,#0b0b0b);outline-offset:-6px}.ds-tabs a.on:focus-visible{outline-color:var(--focus-inv,#ffd400)}"
     },
     {
       "name": "Line Chip",
@@ -196,7 +232,7 @@
       "kind": "custom",
       "description": "Hero: current station in Anton with 18px line bar.",
       "html": "<div class=\"ds-hero\"><div class=\"ds-lab\">YOU ARE AT</div><div class=\"ds-big\">VERSOVA</div></div>",
-      "css": ".ds-hero{border-left:18px solid #1f5cff;border-bottom:3px solid #0b0b0b;padding:18px 14px 16px;background:#f1efe8;color:#0b0b0b}.ds-lab{font:700 12px 'IBM Plex Mono',monospace;color:#5b5a55;letter-spacing:.03em}.ds-big{font:400 64px/.95 Anton,sans-serif;text-transform:uppercase}"
+      "css": ".ds-hero{border-left:18px solid #1f5cff;border-bottom:3px solid #0b0b0b;padding:18px 14px 16px;background:#f1efe8;color:#0b0b0b}.ds-lab{font:700 12px 'IBM Plex Mono',monospace;color:#5b5a55;letter-spacing:.03em}.ds-big{font:400 clamp(38px,11.5vw,104px)/.95 Anton,sans-serif;text-transform:uppercase}"
     },
     {
       "name": "Route Leg",
@@ -234,23 +270,25 @@
       },
       {
         "name": "The Zero Shadow Rule",
-        "body": "If something needs to stand out, invert it or box it. Never blur it.",
+        "body": "If something needs to stand out, invert it or box it.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep every border 3px ink and every corner square.",
+      "Do keep every border 3px ink (2px inside components) and every corner square.",
       "Do reserve Anton for the station name, metrics and titles.",
-      "Do label non-live data ESTIMATED / APPROXIMATE.",
-      "Do choose text over a line colour by measured contrast.",
-      "Do keep controls at least 46px tall and Daylight the default."
+      "Do show ESTIMATED, NO GPS, or APPROXIMATE whenever data is not a live verified fix.",
+      "Do choose text colour over a line colour by measured contrast, and use ink on alert red.",
+      "Do keep every control at least 46px tall and keep Daylight the default theme.",
+      "Do keep focus rings theme-aware: ink on Daylight paper, Highlight Yellow in Night Coach, swapped on inverse surfaces, always at least 3:1 against the adjacent surface.",
+      "Do disable all motion under `prefers-reduced-motion`; state must read without animation."
     ],
     "donts": [
-      "Don't add shadows, gradients or rounded corners.",
+      "Don't add shadows, gradients, rounded corners, glass or decorative illustration.",
       "Don't use hue for anything that is not a line or a state.",
       "Don't set Anton on buttons, inputs or dense lists.",
-      "Don't add onboarding splash screens to the rider view.",
-      "Don't let OS dark mode override the Daylight default."
+      "Don't add onboarding splash screens or marketing chrome to the live rider view.",
+      "Don't let OS dark mode silently override the Daylight default."
     ]
   }
 }

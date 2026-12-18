@@ -114,6 +114,47 @@ describe('Route station picker', () => {
     );
   });
 
+  it('labels FROM/TO context, marks the selected option, and restores focus after choosing', () => {
+    const { container, picker, cb } = mountRouteHarness({ routeFrom: 'r_churchgate' });
+
+    container.querySelector<HTMLElement>('[data-pick="from"]')!.click();
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('PICK FROM');
+    const input = picker.querySelector<HTMLInputElement>('input')!;
+    input.value = 'Churchgate';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const rows = [...picker.querySelectorAll<HTMLElement>('[role="option"]')];
+    const selectedRow = rows.find((row) => row.textContent?.includes('Churchgate'));
+    expect(selectedRow?.getAttribute('aria-selected')).toBe('true');
+
+    input.value = 'Andheri';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const target = picker.querySelector<HTMLElement>('[data-station]')!;
+    target.click();
+    expect(cb.onPatch).toHaveBeenCalledWith(
+      expect.objectContaining({ routeFrom: target.dataset.station }),
+    );
+    expect(document.activeElement).toBe(container.querySelector('[data-pick="from"]'));
+
+    container.querySelector<HTMLElement>('[data-pick="to"]')!.click();
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('PICK TO');
+    expect(picker.getAttribute('aria-label')).toBe('Pick destination station');
+  });
+
+  it('restores focus to the SHOW STOPS control after toggling stops', () => {
+    const { container } = mountRouteHarness({
+      routeFrom: 'r_churchgate',
+      routeTo: 'r_borivali',
+    });
+    const toggle = container.querySelector<HTMLButtonElement>('[data-toggle-stops]')!;
+    expect(toggle.getAttribute('aria-controls')).toBeTruthy();
+    toggle.focus();
+    toggle.click();
+    const next = container.querySelector<HTMLButtonElement>('[data-toggle-stops]')!;
+    expect(next.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(next);
+    expect(container.querySelector('.leg-stops')).not.toBeNull();
+  });
+
   it('swap exchanges from and to', () => {
     const { container, cb } = mountRouteHarness({
       routeFrom: 'r_churchgate',
@@ -219,6 +260,36 @@ describe('Octilinear schematic Map', () => {
     expect(container.querySelector('.me')).toBeNull();
   });
 
+  it('snaps a tap near a station to the nearest rendered station and ignores drags', () => {
+    document.body.innerHTML = '<div id="m"></div>';
+    const container = document.getElementById('m')!;
+    const onSelectStation = vi.fn();
+    const ctrl = mountMap(container, idx, { onSelectStation });
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+
+    const svg = container.querySelector('svg')!;
+    const [vx, vy, vw, vh] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const st = idx.stationMap.get('r_churchgate')!;
+    const clientX = ((st.mx - vx) / vw) * 390;
+    const clientY = ((st.my - vy) / vh) * 640;
+
+    const pointer = (type: string, x: number, y: number): MouseEvent => {
+      const ev = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+      Object.defineProperty(ev, 'pointerId', { value: 1 });
+      return ev;
+    };
+
+    svg.dispatchEvent(pointer('pointerdown', clientX, clientY));
+    window.dispatchEvent(pointer('pointerup', clientX, clientY));
+    expect(onSelectStation).toHaveBeenCalledWith('r_churchgate');
+
+    onSelectStation.mockClear();
+    svg.dispatchEvent(pointer('pointerdown', clientX, clientY));
+    window.dispatchEvent(pointer('pointermove', clientX + 20, clientY));
+    window.dispatchEvent(pointer('pointerup', clientX + 20, clientY));
+    expect(onSelectStation).not.toHaveBeenCalled();
+  });
+
   it('legend chip toggles dimming of a line', () => {
     const { container, ctrl } = mountMapHarness();
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
@@ -262,16 +333,35 @@ describe('Lines view', () => {
     expect(store.includeSuspended).toBe(true);
   });
 
-  it('expands a line and selects a station', () => {
+  it('expands a line and selects a station, preserving focus and exposing aria state', () => {
     document.body.innerHTML = '<div id="l"></div>';
     const container = document.getElementById('l')!;
+    let store = defaultStore();
     const cb = { onPatch: vi.fn(), onSelectStation: vi.fn() };
     const ctrl = mountLines(container, idx, cb);
-    ctrl.render({ store: defaultStore() });
+    cb.onPatch.mockImplementation((patch: Partial<StoreData>) => {
+      store = { ...store, ...patch };
+      ctrl.render({ store });
+    });
+    ctrl.render({ store });
+
+    const toggle = container.querySelector<HTMLButtonElement>('[data-toggle="upcoming"]')!;
+    toggle.focus();
+    toggle.click();
+    expect(document.activeElement).toBe(container.querySelector('[data-toggle="upcoming"]'));
+
     const ln = container.querySelector<HTMLElement>('[data-line-id="WR"]')!;
     expect(ln.classList.contains('open')).toBe(false);
-    ln.querySelector<HTMLElement>('button')!.click();
+    const head = ln.querySelector<HTMLButtonElement>('button')!;
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(head.getAttribute('aria-controls')).toBe('line-list-WR');
+    expect(ln.querySelector('.ct')?.getAttribute('aria-label')).toMatch(/\d+ stations/);
+    head.focus();
+    head.click();
+    const reopened = container.querySelector<HTMLButtonElement>('[data-line-id="WR"] > button')!;
     expect(container.querySelector('[data-line-id="WR"]')?.classList.contains('open')).toBe(true);
+    expect(document.activeElement).toBe(reopened);
+    expect(reopened.getAttribute('aria-expanded')).toBe('true');
     container.querySelector<HTMLElement>('[data-line-id="WR"] [data-station]')!.click();
     expect(cb.onSelectStation).toHaveBeenCalledWith('r_churchgate');
   });
@@ -314,5 +404,17 @@ describe('Mumbai One ticket modal', () => {
     ctrl.open(null);
     expect(dlg.querySelector('a[data-mumbai-one]')).not.toBeNull();
     expect(dlg.querySelector('[data-ticket-action="copy"]')).toBeNull();
+  });
+
+  it('clears the open class when the native dialog close event fires', () => {
+    document.body.innerHTML = '<dialog id="t"></dialog>';
+    const dlg = document.getElementById('t')!;
+    const ctrl = mountTicket(dlg, {});
+    ctrl.open({ fromName: 'Churchgate', toName: 'Borivali' });
+    expect(dlg.classList.contains('on')).toBe(true);
+    dlg.removeAttribute('open');
+    dlg.dispatchEvent(new Event('close'));
+    expect(dlg.classList.contains('on')).toBe(false);
+    ctrl.destroy();
   });
 });

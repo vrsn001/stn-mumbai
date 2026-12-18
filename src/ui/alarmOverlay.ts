@@ -79,9 +79,10 @@ export function mountAlarmOverlay(
   container.classList.add('boom');
   container.setAttribute('role', 'alertdialog');
   container.setAttribute('aria-modal', 'true');
+  container.setAttribute('aria-labelledby', 'boomTitle');
   container.innerHTML = `
-    <div class="lab" style="color:inherit"></div>
-    <div class="big"></div>
+    <div class="lab" id="boomLabel" style="color:inherit"></div>
+    <div class="big" id="boomTitle"></div>
     <button type="button"></button>
   `;
 
@@ -93,6 +94,31 @@ export function mountAlarmOverlay(
   let pulseTimer: ReturnType<typeof setInterval> | null = null;
   let currentKind: AlarmKind | null = null;
   let activeKey: string | null = null;
+  let previousFocus: HTMLElement | null = null;
+  const inerted = new Map<HTMLElement, boolean>();
+
+  const isOpen = (): boolean => container.classList.contains('on');
+
+  const setBackgroundInert = (on: boolean): void => {
+    const parent = container.parentElement;
+    if (!parent) return;
+    if (on) {
+      for (const child of Array.from(parent.children)) {
+        if (child === container || !(child instanceof HTMLElement) || inerted.has(child)) continue;
+        const el = child as HTMLElement & { inert?: boolean };
+        inerted.set(child, Boolean(el.inert) || child.hasAttribute('inert'));
+        el.inert = true;
+        child.setAttribute('inert', '');
+      }
+      return;
+    }
+    for (const [el, wasInert] of inerted) {
+      const target = el as HTMLElement & { inert?: boolean };
+      target.inert = wasInert;
+      if (!wasInert) el.removeAttribute('inert');
+    }
+    inerted.clear();
+  };
 
   const ensureAudioCtx = (): AudioContext | null => {
     if (audioCtx) return audioCtx;
@@ -138,7 +164,8 @@ export function mountAlarmOverlay(
     }
   };
 
-  const stop = (): void => {
+  const stop = (restoreFocus = true): void => {
+    const wasOpen = isOpen();
     container.classList.remove('on');
     if (pulseTimer !== null) {
       clearInterval(pulseTimer);
@@ -147,6 +174,17 @@ export function mountAlarmOverlay(
     activeKey = null;
     currentKind = null;
     vibrateDevice(0);
+    if (!wasOpen) return;
+    setBackgroundInert(false);
+    const target = previousFocus;
+    previousFocus = null;
+    if (restoreFocus && target && target.isConnected) {
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+        target.focus();
+      }
+    }
   };
 
   const trigger = (status: AlarmStatus): void => {
@@ -154,8 +192,21 @@ export function mountAlarmOverlay(
 
     const kind: AlarmKind = status.kind ?? 'final';
     const nextKey = `${kind}:${status.targetId ?? status.targetName}`;
-    currentKind = kind;
 
+    if (activeKey === nextKey && isOpen()) {
+      return;
+    }
+
+    const wasOpen = isOpen();
+    const activeEl =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    const opener =
+      activeEl && activeEl !== document.body && activeEl !== dismissBtn ? activeEl : null;
+    const savedFocus = wasOpen ? previousFocus : opener;
+    stop(false);
+    previousFocus = savedFocus;
+
+    currentKind = kind;
     if (kind === 'interchange') {
       labelEl.textContent = 'CHANGE AT';
       dismissBtn.textContent = 'I GOT OFF · NEXT LEG';
@@ -165,14 +216,14 @@ export function mountAlarmOverlay(
     }
     titleEl.textContent = status.targetName;
 
-    if (activeKey === nextKey && container.classList.contains('on')) {
-      return;
-    }
-
-    stop();
     activeKey = nextKey;
-    currentKind = kind;
     container.classList.add('on');
+    setBackgroundInert(true);
+    try {
+      dismissBtn.focus({ preventScroll: true });
+    } catch {
+      dismissBtn.focus();
+    }
 
     vibrateDevice([400, 200, 400, 200, 800]);
     beep();
@@ -190,13 +241,25 @@ export function mountAlarmOverlay(
     callbacks.onDismiss(dismissedKind);
   };
 
-  dismissBtn.addEventListener('click', onDismissClick);
+  const onKeyDown = (ev: KeyboardEvent): void => {
+    if (!isOpen()) return;
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      dismissBtn.focus({ preventScroll: true });
+    }
+  };
 
-  const isOpen = (): boolean => container.classList.contains('on');
+  dismissBtn.addEventListener('click', onDismissClick);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', onKeyDown);
+  }
 
   const destroy = (): void => {
     stop();
     dismissBtn.removeEventListener('click', onDismissClick);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('keydown', onKeyDown);
+    }
     container.innerHTML = '';
   };
 

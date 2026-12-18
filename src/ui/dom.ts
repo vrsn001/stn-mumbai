@@ -146,6 +146,27 @@ export function isDialogOpen(dlg: HTMLElement | null | undefined): boolean {
 }
 
 /**
+ * Captures a stable focus key from the active element when it lives inside `container`.
+ */
+export function captureFocusKey(container: HTMLElement): string | null {
+  if (typeof document === 'undefined') return null;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active || !container.contains(active)) return null;
+  return active.dataset.focusKey ?? null;
+}
+
+/**
+ * Restores focus to the element matching a captured focus key after a re-render.
+ */
+export function restoreFocusKey(container: HTMLElement, key: string | null): void {
+  if (!key) return;
+  const next = Array.from(container.querySelectorAll<HTMLElement>('[data-focus-key]')).find(
+    (el) => el.dataset.focusKey === key,
+  );
+  next?.focus({ preventScroll: true });
+}
+
+/**
  * Displays a transient toast banner and automatically hides it after `durationMs`.
  */
 export function showToast(

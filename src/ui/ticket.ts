@@ -46,6 +46,10 @@ export function mountTicket(
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
   const close = (): void => closeDialogSafe(dialogEl);
+  // Native Esc closes the dialog without removing our `.on` display class.
+  const onClose = (): void => {
+    dialogEl.classList.remove('on');
+  };
 
   const open = (route: TicketRoute | null): void => {
     currentRoute = route;
@@ -95,6 +99,7 @@ export function mountTicket(
     }
   };
   dialogEl.addEventListener('click', onClick);
+  dialogEl.addEventListener('close', onClose);
 
   return {
     open,
@@ -102,6 +107,7 @@ export function mountTicket(
     isOpen: () => isDialogOpen(dialogEl),
     destroy: () => {
       dialogEl.removeEventListener('click', onClick);
+      dialogEl.removeEventListener('close', onClose);
       close();
       dialogEl.innerHTML = '';
     },

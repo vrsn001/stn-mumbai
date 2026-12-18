@@ -91,9 +91,9 @@ export function mountSheet(
         <div class="lines sheet-lines" style="margin-top:8px"></div>
       </div>
       <div class="sheet-guide" hidden></div>
-      <div class="dir-grid" hidden></div>
+      <div class="dir-grid" id="sheetDirGrid" role="group" aria-label="Choose line and travel direction" hidden></div>
       <div class="g">
-        <button type="button" data-sheet-action="here">I'M HERE</button>
+        <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'M HERE</button>
         <button type="button" data-sheet-action="alarm">ALARM HERE</button>
         <button type="button" data-sheet-action="from">ROUTE FROM</button>
         <button type="button" data-sheet-action="to">ROUTE TO</button>
@@ -113,6 +113,7 @@ export function mountSheet(
   const linesEl = dialogEl.querySelector<HTMLElement>('.sheet-lines')!;
   const guideEl = dialogEl.querySelector<HTMLElement>('.sheet-guide')!;
   const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
+  const hereBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
   const gridEl = dialogEl.querySelector<HTMLElement>('.g')!;
   const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
@@ -123,13 +124,25 @@ export function mountSheet(
   let candidateLines: IndexedLine[] = [];
   let selectedLineId: string | null = null;
 
-  const renderDirGrid = (): void => {
+  const focusDirGrid = (mode: 'first' | 'line' | null, lineId?: string | null): void => {
+    if (mode === 'first') {
+      dirGridEl.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    } else if (mode === 'line') {
+      const target = Array.from(
+        dirGridEl.querySelectorAll<HTMLButtonElement>('[data-select-line]'),
+      ).find((btn) => btn.dataset.selectLine === lineId);
+      target?.focus({ preventScroll: true });
+    }
+  };
+
+  const renderDirGrid = (focusMode: 'first' | 'line' | null = null, focusLineId?: string | null): void => {
     if (!currentStationId) return;
     const activeLine =
       candidateLines.find((line) => line.id === selectedLineId) ?? candidateLines[0] ?? null;
     if (!activeLine) {
       dirGridEl.hidden = true;
       dirGridEl.innerHTML = '';
+      hereBtn.setAttribute('aria-expanded', 'false');
       return;
     }
 
@@ -169,11 +182,14 @@ export function mountSheet(
 
     dirGridEl.innerHTML = lineSelectorHtml + dirButtons.join('');
     dirGridEl.hidden = false;
+    hereBtn.setAttribute('aria-expanded', 'true');
+    focusDirGrid(focusMode, focusLineId);
   };
 
   const close = (): void => {
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
+    hereBtn.setAttribute('aria-expanded', 'false');
     closeDialogSafe(dialogEl);
   };
 
@@ -229,6 +245,7 @@ export function mountSheet(
 
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
+    hereBtn.setAttribute('aria-expanded', 'false');
     openDialogSafe(dialogEl);
   };
 
@@ -239,7 +256,7 @@ export function mountSheet(
     const lineBtn = target.closest<HTMLButtonElement>('[data-select-line]');
     if (lineBtn) {
       selectedLineId = lineBtn.getAttribute('data-select-line');
-      renderDirGrid();
+      renderDirGrid('line', selectedLineId);
       return;
     }
 
@@ -265,7 +282,7 @@ export function mountSheet(
 
     switch (action) {
       case 'here':
-        renderDirGrid();
+        renderDirGrid('first');
         break;
       case 'alarm':
         void requestNotificationPermission();
@@ -333,6 +350,7 @@ export function mountSheet(
   const onNativeClose = (): void => {
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
+    hereBtn.setAttribute('aria-expanded', 'false');
     dialogEl.classList.remove('on');
   };
 

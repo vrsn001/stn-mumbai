@@ -225,6 +225,13 @@ export function mountHere(
   const moreEl = container.querySelector<HTMLDetailsElement>('.more-tools')!;
   const moreActsEl = container.querySelector<HTMLElement>('.more-acts')!;
   const nearbyFoldEl = container.querySelector<HTMLDetailsElement>('.nearby-fold')!;
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 1024px)').matches
+  ) {
+    nearbyFoldEl.open = true;
+  }
   const actsEl = container.querySelector<HTMLElement>('.acts')!;
   const cellNextEl = container.querySelector<HTMLElement>('.cell-next')!;
   const cellDistLabEl = container.querySelector<HTMLElement>('.cell-dist-lab')!;

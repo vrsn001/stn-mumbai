@@ -25,7 +25,7 @@
 
 ::selection {
   background: var(--hi);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
 }
 
 html {
@@ -38,7 +38,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 15px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  line-height: 1.45;
   overflow-x: clip;
 }
 
@@ -53,6 +56,7 @@ p {
 .top .brand,
 .hero .big,
 .val,
+.empty-title,
 .sec h2,
 .r-title,
 .sheet .hd .big,
@@ -117,7 +121,7 @@ button {
   }
   .commute-bar button:hover:not(:disabled) {
     background: var(--hi);
-    color: #0b0b0b;
+    color: var(--fixed-ink);
   }
   .tabs a:not(.on):hover,
   .tabs button:not(.on):hover {
@@ -147,7 +151,7 @@ input {
   background: var(--bg);
   border: var(--b);
   padding: 10px 12px;
-  font-size: 16px;
+  font-size: var(--fs-input);
   min-height: 46px;
   width: 100%;
   caret-color: var(--ink);
@@ -159,8 +163,46 @@ input::placeholder {
 }
 
 :focus-visible {
-  outline: 4px solid var(--hi);
+  outline: 4px solid var(--focus);
   outline-offset: 2px;
+}
+
+button.inv:focus-visible,
+.tabs a.on:focus-visible,
+.tabs button.on:focus-visible,
+.ticket-link:focus-visible,
+.speed-toggle button.on:focus-visible,
+.ln-toggles button.on:focus-visible,
+.day-acts button.on:focus-visible,
+.commute-bar button.on:focus-visible {
+  outline-color: var(--focus-inv);
+}
+
+.row:focus-visible,
+.ln > button:focus-visible,
+.ln-toggles button:focus-visible,
+.speed-toggle button:focus-visible,
+.strip .s:focus-visible,
+.tabs a:focus-visible,
+.tabs button:focus-visible,
+.acts button:focus-visible,
+.commute-bar button:focus-visible,
+.day-acts button:focus-visible,
+.more-acts button:focus-visible,
+.dir-grid button:focus-visible,
+.sheet .g button:focus-visible,
+.route-acts button:focus-visible,
+.ticket-link:focus-visible {
+  outline-offset: -6px;
+}
+
+.sw-toast button:focus-visible {
+  outline-color: var(--fixed-ink);
+}
+
+.boom button:focus-visible {
+  outline-color: var(--hi);
+  outline-offset: -8px;
 }
 
 .wrap {
@@ -174,7 +216,7 @@ input::placeholder {
   align-items: center;
   gap: 4px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--fs-label);
   padding: 2px 6px;
   border: var(--b2);
   margin-right: 4px;
@@ -186,7 +228,7 @@ input::placeholder {
 }
 
 .lab {
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--mut);
   font-weight: 700;
   text-transform: uppercase;
@@ -194,7 +236,7 @@ input::placeholder {
 }
 
 .note {
-  font-size: 13px;
+  font-size: var(--fs-meta);
   color: var(--mut);
   padding: 12px 14px;
 }
@@ -218,7 +260,7 @@ input::placeholder {
 }
 
 .top .brand {
-  font-size: 28px;
+  font-size: var(--fs-section);
   padding: 8px 14px;
   border-right: var(--b);
   background: var(--ink);
@@ -236,7 +278,7 @@ input::placeholder {
   gap: 8px;
   padding: 0 12px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -251,6 +293,7 @@ input::placeholder {
   width: 14px;
   height: 14px;
   background: var(--mut);
+  border: var(--b2);
   flex: none;
 }
 
@@ -284,7 +327,7 @@ input::placeholder {
   border-left: var(--b);
   min-height: 46px;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   white-space: nowrap;
   flex: none;
 }
@@ -301,10 +344,10 @@ input::placeholder {
   gap: 8px 10px;
   padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
   background: var(--hi);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
   border-bottom: var(--b);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   text-transform: uppercase;
 }
 
@@ -317,12 +360,12 @@ input::placeholder {
 }
 
 .sw-toast button {
-  background: #0b0b0b;
-  color: #f1efe8;
-  border-color: #0b0b0b;
+  background: var(--fixed-ink);
+  color: var(--fixed-paper);
+  border-color: var(--fixed-ink);
   min-height: 46px;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 /* ==========================================================================
@@ -347,7 +390,7 @@ input::placeholder {
   font-weight: 700;
   text-transform: uppercase;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   letter-spacing: 0.04em;
   display: flex;
   flex-wrap: wrap;
@@ -364,7 +407,7 @@ input::placeholder {
 
 .status.est {
   background: var(--warn);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
 }
 
 .corridor-bar {
@@ -388,7 +431,7 @@ input::placeholder {
 .corridor-bar button {
   min-height: 46px;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   border: var(--b2);
   background: var(--bg);
 }
@@ -401,7 +444,7 @@ input::placeholder {
 }
 
 .hero .big {
-  font-size: clamp(38px, 11.5vw, 104px);
+  font-size: var(--fs-hero);
   overflow-wrap: break-word;
   margin-top: 4px;
 }
@@ -420,8 +463,8 @@ input::placeholder {
   padding: 8px 14px;
   border: var(--b);
   background: var(--hi);
-  color: #0b0b0b;
-  font-size: 13px;
+  color: var(--fixed-ink);
+  font-size: var(--fs-meta);
 }
 
 .cells {
@@ -440,7 +483,7 @@ input::placeholder {
 }
 
 .val {
-  font-size: clamp(20px, 5.4vw, 40px);
+  font-size: var(--fs-metric);
   line-height: 1.05;
   overflow-wrap: break-word;
   margin-top: 2px;
@@ -451,8 +494,8 @@ input::placeholder {
   margin-left: 4px;
   padding: 1px 5px;
   background: var(--warn);
-  color: #0b0b0b;
-  font-size: 10px;
+  color: var(--fixed-ink);
+  font-size: var(--fs-micro);
   font-weight: 700;
   border: var(--b2);
   vertical-align: middle;
@@ -472,7 +515,7 @@ input::placeholder {
   flex: none;
   width: 84px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   text-transform: uppercase;
   position: relative;
@@ -523,7 +566,7 @@ input::placeholder {
 }
 
 .strip .s.me {
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 .here-lower {
@@ -547,7 +590,7 @@ input::placeholder {
   border: 0;
   min-height: 58px;
   padding: 10px 8px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
 }
 
 .wakelock-warn {
@@ -556,10 +599,10 @@ input::placeholder {
   gap: 8px;
   padding: 10px 14px;
   background: var(--warn);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
   border-bottom: var(--b);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--fs-label);
   text-transform: uppercase;
 }
 
@@ -586,7 +629,7 @@ input::placeholder {
 }
 
 .alarm .big {
-  font-size: 24px;
+  font-size: var(--fs-heading);
   font-weight: 700;
   line-height: 1.1;
   text-transform: uppercase;
@@ -617,7 +660,7 @@ input::placeholder {
   background: var(--surface-2);
   justify-content: flex-start;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   text-align: left;
 }
 
@@ -632,7 +675,7 @@ input::placeholder {
 .day-note {
   padding: 10px 14px;
   border-bottom: var(--b2);
-  font-size: 13px;
+  font-size: var(--fs-meta);
   line-height: 1.4;
 }
 
@@ -651,7 +694,7 @@ input::placeholder {
 .day-acts button {
   border: 0;
   min-height: 46px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   background: var(--bg);
   padding: 8px 10px;
 }
@@ -674,8 +717,8 @@ input::placeholder {
   padding: 10px 14px;
   border-bottom: var(--b);
   background: var(--hi);
-  color: #0b0b0b;
-  font-size: 13px;
+  color: var(--fixed-ink);
+  font-size: var(--fs-meta);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -762,14 +805,14 @@ input::placeholder {
 
 .local-name {
   text-transform: none;
-  font-size: 14px;
+  font-size: var(--fs-ui);
   line-height: 1.3;
 }
 
 .sheet-guide {
   padding: 10px 14px 12px;
   border-bottom: var(--b);
-  font-size: 13px;
+  font-size: var(--fs-meta);
   line-height: 1.4;
 }
 
@@ -811,7 +854,7 @@ input::placeholder {
 }
 
 .sec h2 {
-  font-size: 28px;
+  font-size: var(--fs-section);
 }
 
 .rows {
@@ -863,7 +906,7 @@ input::placeholder {
 }
 
 .r-title {
-  font-size: 44px;
+  font-size: var(--fs-title);
 }
 
 .form .r {
@@ -893,7 +936,7 @@ input::placeholder {
   border: 0;
   border-right: var(--b);
   min-height: 46px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   background: var(--bg);
 }
 
@@ -958,6 +1001,13 @@ input::placeholder {
   display: none;
 }
 
+.picker-modal .picker-context {
+  width: 100%;
+  padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  border-bottom: var(--b2);
+  background: var(--bg);
+}
+
 .picker-modal .picker-quick {
   display: flex;
   flex-wrap: wrap;
@@ -982,8 +1032,43 @@ input::placeholder {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.picker-modal .row[aria-selected="true"] {
+  background: var(--surface-2);
+}
+
+.picker-modal .row[aria-selected="true"] .n::after {
+  content: 'SELECTED';
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: var(--b2);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
 .res {
   padding: 0 0 16px;
+}
+
+.res-empty {
+  padding: 22px 14px;
+}
+
+.empty-title {
+  font-size: var(--fs-subhead);
+  margin-top: 6px;
+}
+
+.empty-copy {
+  margin-top: 8px;
+  font-size: var(--fs-meta);
+  color: var(--mut);
+  line-height: 1.45;
 }
 
 .sum {
@@ -1020,14 +1105,14 @@ input::placeholder {
 }
 
 .leg .b .big {
-  font-size: 22px;
+  font-size: var(--fs-subhead);
   font-weight: 700;
   text-transform: uppercase;
   line-height: 1.1;
 }
 
 .leg-meta {
-  font-size: 13px;
+  font-size: var(--fs-meta);
   color: var(--mut);
   font-weight: 700;
   text-transform: uppercase;
@@ -1046,7 +1131,7 @@ input::placeholder {
 
 .leg-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   text-transform: uppercase;
   padding: 2px 6px;
@@ -1061,7 +1146,7 @@ input::placeholder {
   margin-top: 8px;
   padding-top: 8px;
   border-top: var(--b2);
-  font-size: 13px;
+  font-size: var(--fs-meta);
 }
 
 .route-acts {
@@ -1075,7 +1160,7 @@ input::placeholder {
 .route-acts button {
   border: 0;
   min-height: 52px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   padding: 10px 12px;
 }
 
@@ -1120,7 +1205,7 @@ input::placeholder {
 }
 
 #svg .lbl {
-  font-size: calc(12px * var(--k, 1));
+  font-size: calc(var(--fs-label) * var(--k, 1));
   stroke-width: calc(3px * var(--k, 1));
 }
 
@@ -1168,7 +1253,7 @@ input::placeholder {
   width: 48px;
   min-height: 46px;
   padding: 0;
-  font-size: 20px;
+  font-size: var(--fs-control);
 }
 
 .legend {
@@ -1184,14 +1269,15 @@ input::placeholder {
 
 .legend button {
   min-height: 46px;
+  min-width: 46px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   border: var(--b2);
   flex: none;
 }
 
 .legend button.dim {
-  opacity: 0.35;
+  opacity: 0.55;
 }
 
 /* ==========================================================================
@@ -1209,7 +1295,7 @@ input::placeholder {
 
 .ln-toggles button {
   min-height: 46px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   padding: 8px 12px;
   flex: 1 1 220px;
 }
@@ -1243,7 +1329,7 @@ input::placeholder {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--fs-code);
   flex: none;
 }
 
@@ -1258,7 +1344,7 @@ input::placeholder {
 }
 
 .ln .nm > span {
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--mut);
 }
 
@@ -1283,7 +1369,7 @@ input::placeholder {
 
 .status-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   text-transform: uppercase;
   padding: 2px 6px;
@@ -1296,17 +1382,17 @@ input::placeholder {
 
 .status-badge.upcoming {
   background: var(--warn);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
 }
 
 .status-badge.suspended {
   background: var(--err);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
 }
 
 .status-badge.partial {
   background: var(--hi);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
 }
 
 /* ==========================================================================
@@ -1340,7 +1426,7 @@ input::placeholder {
   text-decoration: none;
   border: 0;
   border-right: var(--b);
-  font-size: 14px;
+  font-size: var(--fs-ui);
   background: var(--bg);
   padding: 0 8px;
 }
@@ -1363,6 +1449,8 @@ input::placeholder {
 .sheet {
   position: fixed;
   inset: 0;
+  margin: 0;
+  height: 100%;
   background: rgb(0 0 0 / 0.55);
   z-index: 40;
   display: none;
@@ -1416,7 +1504,7 @@ input::placeholder {
 }
 
 .sheet .hd .big {
-  font-size: clamp(34px, 9.5vw, 64px);
+  font-size: var(--fs-sheet-title);
   margin-top: 4px;
   overflow-wrap: break-word;
 }
@@ -1453,7 +1541,7 @@ input::placeholder {
   border: 0;
   min-height: 52px;
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   background: var(--surface-2);
 }
 
@@ -1517,7 +1605,7 @@ input::placeholder {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 20px;
+  font-size: var(--fs-control);
 }
 
 .ticket-modal .ticket-route {
@@ -1559,7 +1647,7 @@ input::placeholder {
   justify-content: center;
   align-items: stretch;
   background: var(--hi);
-  color: #0b0b0b;
+  color: var(--fixed-ink);
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   text-align: left;
   overflow-y: auto;
@@ -1567,28 +1655,28 @@ input::placeholder {
 
 .boom.on {
   display: flex;
-  animation: fl 0.5s steps(2) infinite;
+  animation: fl 1s steps(2) infinite;
 }
 
 @keyframes fl {
   50% {
-    background: #0b0b0b;
+    background: var(--fixed-ink);
     color: var(--hi);
   }
 }
 
 .boom .big {
-  font-size: clamp(44px, 16vw, 144px);
+  font-size: var(--fs-alarm-title);
   overflow-wrap: break-word;
 }
 
 .boom button {
   margin-top: 24px;
-  background: #0b0b0b;
-  color: #f1efe8;
-  border: 3px solid #f1efe8;
+  background: var(--fixed-ink);
+  color: var(--fixed-paper);
+  border: 3px solid var(--fixed-paper);
   min-height: 72px;
-  font-size: 20px;
+  font-size: var(--fs-control);
 }
 
 .toast {
@@ -1625,18 +1713,18 @@ input::placeholder {
 /* Very narrow phones (320px - 419px) */
 @media (max-width: 419px) {
   .top .brand {
-    font-size: 22px;
+    font-size: var(--fs-subhead);
     padding: 8px 10px;
   }
   .top .gps {
     padding: 0 8px;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .top .theme-btn,
   .top .ticket-btn {
     padding: 8px;
-    font-size: 11px;
+    font-size: var(--fs-micro);
     gap: 4px;
   }
   .hero {
@@ -1648,14 +1736,14 @@ input::placeholder {
   }
   .ln .sw {
     width: 52px;
-    font-size: 15px;
+    font-size: var(--fs-body);
   }
   .ln .ct {
     padding: 0 10px;
   }
   .tabs a,
   .tabs button {
-    font-size: 12px;
+    font-size: var(--fs-label);
     padding: 0 4px;
   }
 }
@@ -1684,6 +1772,22 @@ input::placeholder {
 }
 
 @media (max-width: 359px) {
+  .top .brand {
+    padding: 8px;
+  }
+  .top .gps {
+    padding: 0 6px;
+  }
+  .top .theme-btn {
+    padding: 8px 8px;
+  }
+  .top .ticket-btn {
+    min-width: 46px;
+    padding: 8px 10px;
+  }
+  .top .ticket-btn span {
+    display: none;
+  }
   .route-acts {
     grid-template-columns: 1fr;
   }
@@ -1718,7 +1822,7 @@ input::placeholder {
     padding: 10px 14px;
   }
   .boom .big {
-    font-size: clamp(36px, 10vh, 72px);
+    font-size: var(--fs-alarm-compact);
   }
   .boom button {
     margin-top: 14px;
@@ -1768,6 +1872,7 @@ input::placeholder {
 /* Centered search modal column on tablets & desktops */
 @media (min-width: 840px) {
   .picker-modal .picker-hd,
+  .picker-modal .picker-context,
   .picker-modal .picker-quick,
   .picker-modal .picker-list {
     max-width: 820px;
@@ -1828,7 +1933,7 @@ input::placeholder {
   .here-lower {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    align-items: start;
+    align-items: stretch;
   }
 
   .here-lower .here-main {
@@ -1836,8 +1941,7 @@ input::placeholder {
   }
 
   .here-lower .nearby-fold {
-    border-left: var(--b);
-    margin-left: -3px;
+    background: var(--surface-2);
   }
 
   /* ROUTE: master-detail form + live route results */
@@ -1855,9 +1959,15 @@ input::placeholder {
   }
 
   #v-route .res {
-    border-left: var(--b);
-    margin-left: -3px;
     min-height: calc(100dvh - 51px - env(safe-area-inset-top));
+  }
+
+  #v-route .res-empty {
+    min-height: calc(100dvh - 67px - env(safe-area-inset-top));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 32px 28px;
   }
 
   /* MAP: full-bleed viewport beside left rail */
@@ -1939,8 +2049,8 @@ input::placeholder {
     margin: 0 !important;
     padding: 0 !important;
     max-width: none !important;
-    background: #ffffff;
-    color: #000000;
+    background: var(--white);
+    color: var(--fixed-ink);
   }
   #v-route.on {
     display: block !important;
@@ -1948,7 +2058,7 @@ input::placeholder {
   #v-route .form {
     position: static !important;
     border-right: 0 !important;
-    border-bottom: 2px solid #000000 !important;
+    border-bottom: 2px solid var(--fixed-ink) !important;
   }
   .leg {
     break-inside: avoid;
