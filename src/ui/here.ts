@@ -253,6 +253,13 @@ export function mountHere(
   const nearbyEl = container.querySelector<HTMLElement>('#nearby')!;
 
   let lastInput: HereRenderInput | null = null;
+  let lastHeroKey = '';
+  let lastNearbyKey = '';
+  const replay = (el: HTMLElement, cls: string): void => {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  };
   let lastScrolledStationId: string | null = null;
   let userWantsWakeLock = false;
   let wakeSentinel: WakeLockSentinelLike | null = null;
@@ -443,6 +450,14 @@ export function mountHere(
       includeSuspended: input.store.includeSuspended,
     };
 
+    const nearbyKey = r.nearby
+      .slice(0, 6)
+      .map((n) => n.stationId)
+      .join(',');
+    const nearbyChanged = nearbyKey !== lastNearbyKey;
+    lastNearbyKey = nearbyKey;
+    nearbyEl.classList.remove('here-enter');
+
     nearbyEl.innerHTML = r.nearby
       .slice(0, 6)
       .map((item) => {
@@ -458,6 +473,7 @@ export function mountHere(
         </button>`;
       })
       .join('');
+    if (nearbyChanged) replay(nearbyEl, 'here-enter');
   };
 
   const renderStrip = (
@@ -678,6 +694,12 @@ export function mountHere(
 
       const chipStationId = r.stationId ?? nextId ?? r.toId ?? r.fromId;
       heroLinesEl.innerHTML = chipStationId ? lineChipsHtml(idx, chipStationId) : '';
+    }
+
+    const heroKey = `${heroPreEl.textContent}|${heroNameEl.textContent}`;
+    if (heroKey !== lastHeroKey) {
+      if (lastHeroKey) replay(heroNameEl, 'here-swap');
+      lastHeroKey = heroKey;
     }
 
     const localId =

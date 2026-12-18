@@ -485,21 +485,72 @@ export function mountMap(
     declutterLabels();
   };
 
-  const zoomAt = (factor: number, cx: number, cy: number): void => {
-    const nextW = Math.min(fit.w * 1.4, Math.max(fit.w / 10, view.w / factor));
-    const f = nextW / view.w;
-    view = {
-      x: cx - (cx - view.x) * f,
-      y: cy - (cy - view.y) * f,
-      w: nextW,
-      h: view.h * f,
+  let rafId = 0;
+  /** Coalesce high-frequency pan/pinch/wheel updates to one DOM write per frame. */
+  const applyViewSoon = (): void => {
+    if (rafId || typeof requestAnimationFrame === 'undefined') {
+      if (!rafId) applyView();
+      return;
+    }
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      applyView();
+    });
+  };
+
+  let animId = 0;
+  const cancelAnim = (): void => {
+    if (animId && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(animId);
+    animId = 0;
+  };
+  /** Ease the viewBox to a target (150-250ms ease-out); instant under reduced motion. */
+  const animateTo = (to: View, ms = 220): void => {
+    cancelAnim();
+    const reduce =
+      typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || typeof requestAnimationFrame === 'undefined') {
+      view = to;
+      applyView();
+      return;
+    }
+    const from = { ...view };
+    const t0 = performance.now();
+    const step = (now: number): void => {
+      const t = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - t, 3);
+      view = {
+        x: from.x + (to.x - from.x) * e,
+        y: from.y + (to.y - from.y) * e,
+        w: from.w + (to.w - from.w) * e,
+        h: from.h + (to.h - from.h) * e,
+      };
+      applyView();
+      animId = t < 1 ? requestAnimationFrame(step) : 0;
     };
+    animId = requestAnimationFrame(step);
+  };
+
+  const zoomTarget = (factor: number, cx: number, cy: number, base: View): View => {
+    const nextW = Math.min(fit.w * 1.4, Math.max(fit.w / 10, base.w / factor));
+    const f = nextW / base.w;
+    return {
+      x: cx - (cx - base.x) * f,
+      y: cy - (cy - base.y) * f,
+      w: nextW,
+      h: base.h * f,
+    };
+  };
+
+  const zoomAt = (factor: number, cx: number, cy: number): void => {
+    cancelAnim();
+    view = zoomTarget(factor, cx, cy, view);
     userMoved = true;
-    applyView();
+    applyViewSoon();
   };
 
   const zoomBy = (factor: number): void => {
-    zoomAt(factor, view.x + view.w / 2, view.y + view.h / 2);
+    userMoved = true;
+    animateTo(zoomTarget(factor, view.x + view.w / 2, view.y + view.h / 2, view));
   };
 
   const centerOnMe = (): void => {
@@ -507,9 +558,8 @@ export function mountMap(
     const targetW = Math.min(view.w, fit.w / 3);
     const f = targetW / view.w;
     const h = view.h * f;
-    view = { x: mePt.x - targetW / 2, y: mePt.y - h / 2, w: targetW, h };
     userMoved = true;
-    applyView();
+    animateTo({ x: mePt.x - targetW / 2, y: mePt.y - h / 2, w: targetW, h });
   };
 
   const enabledLines = (store: StoreData): IndexedLine[] =>
@@ -881,9 +931,10 @@ export function mountMap(
       const dy = cur.y - prev.y;
       travel += Math.abs(dx) + Math.abs(dy);
       const k = view.w / bw;
+      cancelAnim();
       view = { ...view, x: view.x - dx * k, y: view.y - dy * k };
       userMoved = true;
-      applyView();
+      applyViewSoon();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);

@@ -72,6 +72,15 @@
   --lc: var(--ink);
   --lcText: var(--bg);
   --t-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Motion system: shared durations and easings. Decelerate in, accelerate out, soft settle for sheets. */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-instant: 90ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
 
@@ -96,5 +105,5 @@
 
   /* Sticky header: brand row, Local/Metro switch, and the one-line note. */
   --header-h: 132px;
-  --tab-h: 67px;
+  --tab-h: 55px;
 }
