@@ -301,41 +301,11 @@ button.inv:focus-visible,
   font-weight: 700;
 }
 
-.ride-track {
-  height: 3px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-
-.ride-track span {
-  display: block;
-  height: 100%;
-  width: 22%;
-  background: var(--ink);
-  opacity: 0.45;
-  animation: ride-slide 2.4s linear infinite;
-}
-
-.ride-switch[data-mode="metro"] + .ride-track span {
-  width: 16%;
-  background: var(--ok);
-  animation-duration: 1.15s;
-}
-
 .ride-note {
   margin: 0;
   padding: 6px 14px 8px;
   font-size: var(--fs-meta);
   color: var(--mut);
-}
-
-@keyframes ride-slide {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(320%);
-  }
 }
 
 .top .brand {
@@ -1260,8 +1230,8 @@ button.inv:focus-visible,
 }
 
 #mapBox {
-  height: calc(100vh - 132px - 67px);
-  height: calc(100dvh - 132px - 67px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100vh - var(--header-h) - var(--tab-h));
+  height: calc(100dvh - var(--header-h) - var(--tab-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   border-bottom: var(--b);
   touch-action: none;
   overflow: hidden;
@@ -1913,8 +1883,8 @@ button.inv:focus-visible,
     padding-bottom: calc(53px + env(safe-area-inset-bottom));
   }
   #mapBox {
-    height: calc(100vh - 51px - 53px);
-    height: calc(100dvh - 51px - 53px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    height: calc(100vh - var(--header-h) - 53px);
+    height: calc(100dvh - var(--header-h) - 53px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
   .legend {
     flex-wrap: nowrap;
@@ -2005,7 +1975,7 @@ button.inv:focus-visible,
   }
 
   .tabs {
-    top: calc(51px + env(safe-area-inset-top));
+    top: calc(var(--header-h) + env(safe-area-inset-top));
     bottom: 0;
     left: 0;
     right: auto;
@@ -2064,13 +2034,13 @@ button.inv:focus-visible,
 
   #v-route .form {
     position: sticky;
-    top: calc(51px + env(safe-area-inset-top));
+    top: calc(var(--header-h) + env(safe-area-inset-top));
     border-bottom: 0;
     border-right: var(--b);
   }
 
   #v-route .res {
-    min-height: calc(100dvh - 51px - env(safe-area-inset-top));
+    min-height: calc(100dvh - var(--header-h) - env(safe-area-inset-top));
   }
 
   #v-route .res-empty {
@@ -2083,8 +2053,8 @@ button.inv:focus-visible,
 
   /* MAP: full-bleed viewport beside left rail */
   #mapBox {
-    height: calc(100vh - 51px);
-    height: calc(100dvh - 51px - env(safe-area-inset-top));
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h) - env(safe-area-inset-top));
     border-bottom: 0;
   }
 

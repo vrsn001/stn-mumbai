@@ -81,7 +81,6 @@ export function mountHeader(
       <button type="button" data-ride="local" aria-pressed="true">Local</button>
       <button type="button" data-ride="metro" aria-pressed="false">Metro</button>
     </div>
-    <div class="ride-track" aria-hidden="true"><span></span></div>
     <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
 

@@ -69,4 +69,8 @@
   --fs-sheet-title: clamp(32px, 8vw, 40px);
   --fs-alarm-title: 40px;
   --fs-alarm-compact: 32px;
+
+  /* Sticky header: brand row, Local/Metro switch, and the one-line note. */
+  --header-h: 132px;
+  --tab-h: 67px;
 }

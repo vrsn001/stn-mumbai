@@ -280,8 +280,8 @@ export function mountMap(
           y0 < controlBox.y1 + 4 &&
           y1 > controlBox.y0 - 4;
         if (hitsControl) continue;
-        const gapX = showMinors ? 8 : 16;
-        const gapY = showMinors ? 6 : 28;
+        const gapX = showMinors ? 8 : 20;
+        const gapY = showMinors ? 6 : 52;
         const clash = placed.some(
           (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
         );
