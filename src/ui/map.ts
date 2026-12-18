@@ -286,7 +286,7 @@ export function mountMap(
         <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
         <div id="map-key-card" class="map-key" data-open="${keyOpen}"></div>
       </div>
-      <button type="button" class="map-nearby empty" disabled aria-live="polite">Locating nearby stop…</button>
+      <button type="button" class="map-nearby empty" disabled aria-live="polite">Start GPS to see your nearest stop</button>
     </div>
   `;
   const boxEl = container.querySelector<HTMLElement>('#mapBox')!;
@@ -818,7 +818,8 @@ export function mountMap(
       nearbyEl.classList.add('empty');
       nearbyEl.disabled = true;
       nearbyEl.removeAttribute('data-nearby-station');
-      nearbyEl.innerHTML = `<span class="map-nearby-empty">Locating nearby stop…</span>`;
+      const hint = input.tracker.gpsActive ? 'Locating nearby stop…' : 'Start GPS to see your nearest stop';
+      nearbyEl.innerHTML = `<span class="map-nearby-empty">${hint}</span>`;
       return;
     }
 

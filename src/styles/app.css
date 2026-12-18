@@ -562,7 +562,9 @@ button.inv:focus-visible,
   font-size: var(--fs-metric);
   font-weight: 600;
   line-height: 1.15;
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
@@ -588,6 +590,8 @@ button.inv:focus-visible,
   scroll-snap-type: x proximity;
   padding: 10px 0 6px;
   background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
 }
 
 .strip .s {
@@ -860,6 +864,11 @@ button.inv:focus-visible,
   font-size: var(--fs-label);
   background: var(--bg);
   padding: 8px 10px;
+}
+
+.more-acts button.inv {
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .more-acts > button:last-child:nth-child(odd) {

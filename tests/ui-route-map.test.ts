@@ -564,7 +564,7 @@ describe('Octilinear schematic Map', () => {
     expect(nearbyBtn.classList.contains('empty')).toBe(true);
     expect(nearbyBtn.disabled).toBe(true);
     expect(nearbyBtn.hasAttribute('data-nearby-station')).toBe(false);
-    expect(nearbyBtn.textContent).toContain('Locating nearby stop…');
+    expect(nearbyBtn.textContent).toContain('Start GPS to see your nearest stop');
     nearbyBtn.click();
     expect(cb.onSelectStation).not.toHaveBeenCalled();
 
@@ -587,11 +587,15 @@ describe('Octilinear schematic Map', () => {
     nearbyBtn.click();
     expect(cb.onSelectStation).toHaveBeenCalledWith('r_dadar');
 
-    // Clearing tracker position returns the bar to locating state
+    // Clearing tracker position returns the bar to its empty state
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
     expect(nearbyBtn.classList.contains('empty')).toBe(true);
     expect(nearbyBtn.disabled).toBe(true);
     expect(nearbyBtn.hasAttribute('data-nearby-station')).toBe(false);
+    expect(nearbyBtn.textContent).toContain('Start GPS to see your nearest stop');
+
+    // GPS on but no fix yet reads as locating
+    ctrl.render({ tracker: { ...createTrackerState(), gpsActive: true }, store: defaultStore(), activeRoute: null });
     expect(nearbyBtn.textContent).toContain('Locating nearby stop…');
   });
 });

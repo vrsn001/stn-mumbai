@@ -393,7 +393,7 @@ export function fareBand(idx: NetworkIndex, plan: RoutePlan): FareRead {
   const parts: string[] = [];
   if (railStops > 0) {
     const rupee = inrBand(railStops, [5, 12, 22, 40]);
-    parts.push(`suburban 2nd class about ₹${rupee}`);
+    parts.push(`Suburban 2nd class about ₹${rupee}`);
   }
   if (metroStops > 0) {
     const rupee = inrBand(metroStops, [2, 7, 12, 18]);
@@ -404,7 +404,7 @@ export function fareBand(idx: NetworkIndex, plan: RoutePlan): FareRead {
   }
   return {
     title: 'FARE BAND · EST.',
-    detail: `${parts.join(' · ')}. First class is several times the 2nd-class fare. Buy the real ticket in Mumbai One.`,
+    detail: `${parts.join(' · ').replace(/^./, (c) => c.toUpperCase())}. First class is several times the 2nd-class fare. Buy the real ticket in Mumbai One.`,
   };
 }
 
