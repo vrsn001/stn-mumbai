@@ -1928,7 +1928,17 @@ button.map-nearby-main {
   background: var(--surface-2);
   color: var(--ink);
   font-weight: 700;
-  border-top: 4px solid var(--ink);
+}
+
+.tabs a.on::before,
+.tabs button.on::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  flex: none;
 }
 
 /* ==========================================================================
@@ -2460,14 +2470,7 @@ button.map-nearby-main {
     justify-content: flex-start;
     padding: 0 18px;
     border-right: 0;
-    border-top: 0;
     border-bottom: var(--b);
-  }
-
-  .tabs a.on,
-  .tabs button.on {
-    border-top: 0;
-    border-left: 4px solid var(--ink);
   }
 
   .main {

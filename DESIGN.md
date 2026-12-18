@@ -105,7 +105,7 @@ Rules:
 - The Only Hue Rule. Colour means a line or a state.
 - The Honest Estimate Rule. Anything not from a live fix is orange and says ESTIMATED.
 - Two calm voices. Fraunces 600 (32–40px, normal case) for station names only; Figtree for metrics (22px tabular numbers), body (16px), buttons, labels (13px), and lists.
-- Borders are 1px in the warm rule colour (#c8c4b8 in Daylight, #3f3c36 at night). Buttons, inputs, chips, toasts, and sheets use 8px corners. The tab bar stays full-bleed with a 1px top rule and active accent bar.
+- Borders are 1px in the warm rule colour (#c8c4b8 in Daylight, #3f3c36 at night). Buttons, inputs, chips, toasts, and sheets use 8px corners. The tab bar stays full-bleed with a 1px top rule; the active tab uses heavier type, raised paper ground, and a leading dot.
 - Uppercase is only for short line-code chips.
 - A pressed button darkens its face. It does not shift.
 Don't:
