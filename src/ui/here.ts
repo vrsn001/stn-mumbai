@@ -17,7 +17,7 @@ import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
-import { esc, lineChipsHtml, shortLineName, stationPrimaryLine } from './dom';
+import { esc, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { iconAlert, iconHome, iconSwap, iconWork } from './icons';
 
 export interface HereRenderInput {
@@ -99,22 +99,22 @@ function formatStatusRight(
   isEst: boolean,
   nowMs: number,
 ): string {
-  if (tracker.mode === 'demo') return 'DEMO';
+  if (tracker.mode === 'demo') return 'Demo';
   if (isEst) {
     if (tracker.lastFixTime > 0) {
       const secs = Math.max(0, Math.round((nowMs - tracker.lastFixTime) / 1000));
-      return `${secs}s NO GPS`;
+      return `${secs}s No GPS`;
     }
-    return 'NO GPS';
+    return 'No GPS';
   }
-  if (tracker.mode === 'manual') return 'MANUAL';
+  if (tracker.mode === 'manual') return 'Manual';
   if (tracker.fix?.acc != null) return `±${Math.round(tracker.fix.acc)} m`;
   return '';
 }
 
 function formatTripHeadline(trip: ActiveTrip | null, alarm: AlarmStatus): string {
-  if (!alarm.active || !alarm.targetName) return 'OFF';
-  if (!trip) return `FINAL STOP · ${alarm.targetName}`;
+  if (!alarm.active || !alarm.targetName) return 'Off';
+  if (!trip) return `Final stop · ${alarm.targetName}`;
 
   const rideIndices = trip.plan.legs
     .map((leg, i) => (leg.kind === 'ride' ? i : -1))
@@ -124,13 +124,13 @@ function formatTripHeadline(trip: ActiveTrip | null, alarm: AlarmStatus): string
 
   if (totalRides > 1 && curPos > 0) {
     return alarm.kind === 'interchange'
-      ? `LEG ${curPos} OF ${totalRides} · CHANGE AT ${alarm.targetName}`
-      : `LEG ${curPos} OF ${totalRides} · FINAL STOP · ${alarm.targetName}`;
+      ? `Leg ${curPos} of ${totalRides} · Change at ${alarm.targetName}`
+      : `Leg ${curPos} of ${totalRides} · Final stop · ${alarm.targetName}`;
   }
 
   return alarm.kind === 'interchange'
-    ? `CHANGE AT ${alarm.targetName}`
-    : `FINAL STOP · ${alarm.targetName}`;
+    ? `Change at ${alarm.targetName}`
+    : `Final stop · ${alarm.targetName}`;
 }
 
 function isTrackingOrAlarming(input: HereRenderInput | null): boolean {
@@ -154,54 +154,54 @@ export function mountHere(
 ): HereController {
   container.innerHTML = `
     <div class="status">
-      <span class="status-label">NO POSITION YET</span>
+      <span class="status-label">No position yet</span>
       <span class="status-acc"></span>
     </div>
     <div class="corridor-bar" hidden></div>
     <div class="hero">
-      <div class="lab hero-pre">STANDBY</div>
-      <div class="big hero-name">START TRACKING</div>
+      <div class="lab hero-pre">Standby</div>
+      <div class="big hero-name">Start tracking</div>
       <div class="hero-local local-name"></div>
       <div class="lines hero-lines"></div>
       <div class="hero-snap"></div>
     </div>
     <p class="ride-cue"></p>
     <div class="cells">
-      <div><div class="lab">NEXT</div><div class="val cell-next">—</div></div>
-      <div><div class="lab cell-dist-lab">DISTANCE</div><div class="val cell-dist">—</div></div>
-      <div><div class="lab">SPEED</div><div class="val cell-spd">—</div></div>
+      <div><div class="lab">Next</div><div class="val cell-next">—</div></div>
+      <div><div class="lab cell-dist-lab">Distance</div><div class="val cell-dist">—</div></div>
+      <div><div class="lab">Speed</div><div class="val cell-spd">—</div></div>
     </div>
-    <div class="strip-lab lab" hidden>TAP YOUR STOP BELOW. THAT IS THE ONLY TAP THAT MATTERS.</div>
+    <div class="strip-lab lab" hidden>Tap your stop below. That is the only tap that matters.</div>
     <div class="strip" style="display:none"></div>
     <div class="here-lower">
       <div class="here-main">
         <div class="acts">
-          <button type="button" class="inv" data-action="toggle-gps">START GPS</button>
+          <button type="button" class="inv" data-action="toggle-gps">Start GPS</button>
         </div>
         <div class="wakelock-warn" role="alert">
           ${iconAlert(16)}
-          <span>SCREEN UNLOCKED / BACKGROUNDED — KEEP TAB OPEN FOR ALARM</span>
+          <span>Screen unlocked or in the background. Keep this tab open for the alarm.</span>
         </div>
         <div class="alarm">
           <div class="t">
-            <div class="lab alarm-kind-lab">STOP ALARM</div>
-            <div class="big alarm-title">OFF</div>
+            <div class="lab alarm-kind-lab">Stop alarm</div>
+            <div class="big alarm-title">Off</div>
             <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
           </div>
           <div class="alarm-acts"></div>
         </div>
         <div class="commute-bar" hidden></div>
         <details class="more-tools">
-          <summary>MORE</summary>
+          <summary>More</summary>
           <div class="more-acts">
-            <button type="button" data-action="toggle-wake" aria-pressed="false">SCREEN ON</button>
-            <button type="button" data-action="act-third">DEMO RIDE</button>
+            <button type="button" data-action="toggle-wake" aria-pressed="false">Screen on</button>
+            <button type="button" data-action="act-third">Demo ride</button>
           </div>
           <div class="day-board"></div>
         </details>
       </div>
       <details class="nearby-fold">
-        <summary>NEARBY</summary>
+        <summary>Nearby</summary>
         <div class="sec"><span class="lab" id="nbFrom"></span></div>
         <div class="rows" id="nearby">
           <div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div>
@@ -260,7 +260,7 @@ export function mountHere(
 
   const syncWakeUi = (): void => {
     const active = Boolean(wakeSentinel && !wakeSentinel.released);
-    wakeBtn.textContent = active ? 'SCREEN KEPT ON' : 'SCREEN ON';
+    wakeBtn.textContent = active ? 'Screen kept on' : 'Screen on';
     wakeBtn.classList.toggle('inv', active);
     wakeBtn.setAttribute('aria-pressed', String(active));
     wakeWarnEl.classList.toggle('on', wakeWarnVisible);
@@ -352,24 +352,24 @@ export function mountHere(
       return;
     }
 
-    const parts: string[] = ['<span class="lab">CORRIDOR</span>'];
+    const parts: string[] = ['<span class="lab">Corridor</span>'];
 
     if (ambiguousId) {
       const altLine = idx.lineMap.get(ambiguousId);
       const code = altLine?.code ?? ambiguousId;
       parts.push(
-        `<button type="button" data-switch-line="${esc(ambiguousId)}" title="Switch to ${esc(altLine?.name ?? ambiguousId)}">ON ${esc(code)} INSTEAD?</button>`,
+        `<button type="button" data-switch-line="${esc(ambiguousId)}" title="Switch to ${esc(altLine?.name ?? ambiguousId)}">On ${esc(code)} instead?</button>`,
       );
     }
 
     if (line) {
-      let dirLabel = 'REVERSE DIR';
+      let dirLabel = 'Reverse direction';
       if (tracker.dir !== 0) {
         const termId =
           tracker.dir > 0 ? line.stations[line.stations.length - 1] : line.stations[0];
         const termName = idx.stationMap.get(termId)?.name ?? '';
         if (termName) {
-          dirLabel = `TOWARDS ${termName}`;
+          dirLabel = `Towards ${termName}`;
         }
       }
       parts.push(
@@ -378,7 +378,7 @@ export function mountHere(
     }
 
     if (isManual) {
-      parts.push('<button type="button" data-action="use-live-gps">USE LIVE GPS</button>');
+      parts.push('<button type="button" data-action="use-live-gps">Use live GPS</button>');
     }
 
     corridorEl.innerHTML = parts.join('');
@@ -398,12 +398,12 @@ export function mountHere(
     const buttons: string[] = [];
     if (homeSt) {
       buttons.push(
-        `<button type="button" data-commute="home">${iconHome(16)}<span>→ HOME: ${esc(homeSt.name)}</span></button>`,
+        `<button type="button" data-commute="home">${iconHome(16)}<span>→ Home: ${esc(homeSt.name)}</span></button>`,
       );
     }
     if (workSt) {
       buttons.push(
-        `<button type="button" data-commute="work">${iconWork(16)}<span>→ WORK: ${esc(workSt.name)}</span></button>`,
+        `<button type="button" data-commute="work">${iconWork(16)}<span>→ Work: ${esc(workSt.name)}</span></button>`,
       );
     }
     for (const pin of store.pins) {
@@ -432,10 +432,10 @@ export function mountHere(
     }
 
     nbFromEl.textContent = isEst
-      ? 'FROM EST. POSITION'
+      ? 'From estimated position'
       : input.tracker.mode === 'manual'
-        ? 'FROM MANUAL PIN'
-        : 'FROM GPS';
+        ? 'From manual pin'
+        : 'From GPS';
 
     const opts = {
       includeUpcoming: input.store.includeUpcoming,
@@ -506,22 +506,22 @@ export function mountHere(
     const notes: string[] = [];
     const sunday = sundayBlockNote(now);
     if (sunday) {
-      notes.push(`<div class="day-note"><span class="lab">SUNDAY BLOCK</span>${esc(sunday)}</div>`);
+      notes.push(`<div class="day-note"><span class="lab">Sunday block</span>${esc(sunday)}</div>`);
     }
     const night = nightNote(now, line?.id ?? null);
     if (night) {
-      notes.push(`<div class="day-note"><span class="lab">LAST TRAIN · EST.</span>${esc(night)}</div>`);
+      notes.push(`<div class="day-note"><span class="lab">Last train · estimated</span>${esc(night)}</div>`);
     }
 
     const dir = (tracker.dir === 0 ? 0 : tracker.dir > 0 ? 1 : -1) as TravelDir;
     if (line && r && r.state !== 'off') {
       const crowd = crowdBand(now, line.id, dir, line.kind);
-      notes.push(`<div class="day-note"><span class="lab">${esc(crowd.band)}</span>${esc(crowd.detail)}</div>`);
+      notes.push(`<div class="day-note"><span class="lab">${esc(plainLabel(crowd.band))}</span>${esc(crowd.detail)}</div>`);
       if (dir !== 0) {
         const cityEnd = idx.stationMap.get(line.stations[0])?.name ?? 'the city end';
         const coach = coachCard(line, dir, cityEnd);
         notes.push(
-          `<div class="day-note"><span class="lab">${esc(coach.title)}</span>${coach.lines.map((lineText) => esc(lineText)).join(' ')}</div>`,
+          `<div class="day-note"><span class="lab">${esc(plainLabel(coach.title))}</span>${coach.lines.map((lineText) => esc(lineText)).join(' ')}</div>`,
         );
       }
     }
@@ -543,7 +543,7 @@ export function mountHere(
       });
       if (decision) {
         notes.push(
-          `<div class="day-note"><span class="lab">${esc(decision.verdict)}</span>${esc(decision.detail)}</div>`,
+          `<div class="day-note"><span class="lab">${esc(plainLabel(decision.verdict))}</span>${esc(decision.detail)}</div>`,
         );
       }
       const shortcut = fasterWalk(idx, originId, destId, r?.nearby ?? [], {
@@ -554,35 +554,35 @@ export function mountHere(
       if (shortcut) {
         const name = idx.stationMap.get(shortcut.stationId)?.name ?? shortcut.stationId;
         notes.push(
-          `<div class="day-note"><span class="lab">WALK TO A FASTER LINE</span>Walk ${shortcut.walkMin} min to ${esc(name)} and save about ${shortcut.saveMin} min.</div>`,
+          `<div class="day-note"><span class="lab">Walk to a faster line</span>Walk ${shortcut.walkMin} min to ${esc(name)} and save about ${shortcut.saveMin} min.</div>`,
         );
       }
     }
 
     const atHome = Boolean(store.home && originId === store.home);
     if (weekdayArmReady(now, atHome, store.weekdayArm) && store.work) {
-      notes.push('<div class="day-note"><span class="lab">WEEKDAY</span>You are at home. Arm the work trip.</div>');
+      notes.push('<div class="day-note"><span class="lab">Weekday</span>You are at home. Arm the work trip.</div>');
     }
 
     const acts: string[] = [];
     if (r && r.state !== 'off' && dir !== 0) {
-      acts.push('<button type="button" data-action="missed">I PASSED THIS STOP</button>');
-      acts.push('<button type="button" data-action="share-live">SHARE WHERE I AM</button>');
+      acts.push('<button type="button" data-action="missed">I passed this stop</button>');
+      acts.push('<button type="button" data-action="share-live">Share where I am</button>');
     }
     if (line && corridorEl.hidden) {
-      acts.push('<button type="button" data-action="flip-dir">WRONG DIRECTION</button>');
+      acts.push('<button type="button" data-action="flip-dir">Wrong direction</button>');
     }
     if (store.lastTrip) {
-      acts.push('<button type="button" data-action="reverse-last">REVERSE LAST TRIP</button>');
+      acts.push('<button type="button" data-action="reverse-last">Reverse last trip</button>');
     }
     if (weekdayArmReady(now, atHome, store.weekdayArm)) {
-      acts.push('<button type="button" data-commute="work">ARM WORK TRIP</button>');
+      acts.push('<button type="button" data-commute="work">Arm work trip</button>');
     }
     acts.push(
-      `<button type="button" data-action="toggle-local" class="${store.showLocalNames ? 'on' : ''}" aria-pressed="${store.showLocalNames}">${store.showLocalNames ? 'LOCAL NAMES ON' : 'LOCAL NAMES'}</button>`,
+      `<button type="button" data-action="toggle-local" class="${store.showLocalNames ? 'on' : ''}" aria-pressed="${store.showLocalNames}">${store.showLocalNames ? 'Local names on' : 'Local names'}</button>`,
     );
     acts.push(
-      `<button type="button" data-action="toggle-weekday" class="${store.weekdayArm ? 'on' : ''}" aria-pressed="${store.weekdayArm}">${store.weekdayArm ? 'WEEKDAY ARM ON' : 'WEEKDAY ARM'}</button>`,
+      `<button type="button" data-action="toggle-weekday" class="${store.weekdayArm ? 'on' : ''}" aria-pressed="${store.weekdayArm}">${store.weekdayArm ? 'Weekday arm on' : 'Weekday arm'}</button>`,
     );
 
     const wasOpen = moreEl.open;
@@ -610,23 +610,23 @@ export function mountHere(
       statusLabelEl.textContent = gpsError
         ? gpsError
         : tracker.gpsActive
-          ? 'WAITING FOR GPS'
-          : 'NO POSITION YET';
+          ? 'Waiting for GPS'
+          : 'No position yet';
       statusAccEl.textContent = '';
     } else if (r.state === 'off') {
-      statusLabelEl.textContent = 'OFF NETWORK';
+      statusLabelEl.textContent = 'Off network';
       statusAccEl.textContent =
         tracker.mode === 'demo'
-          ? 'DEMO'
+          ? 'Demo'
           : tracker.fix?.acc != null
             ? `±${Math.round(tracker.fix.acc)} m`
             : '';
     } else {
       const prefix = isEst
-        ? 'ESTIMATED · NO GPS'
+        ? 'Estimated · No GPS'
         : r.state === 'at'
-          ? 'AT STATION'
-          : 'BETWEEN';
+          ? 'At station'
+          : 'Between';
       statusLabelEl.textContent = line ? `${prefix} · ${shortLineName(line.name)}` : prefix;
       statusAccEl.textContent = formatStatusRight(tracker, isEst, nowMs);
     }
@@ -639,24 +639,24 @@ export function mountHere(
     const nextStation = nextId ? idx.stationMap.get(nextId) ?? null : null;
 
     if (!r) {
-      heroPreEl.textContent = 'STANDBY';
-      heroNameEl.textContent = 'START TRACKING';
+      heroPreEl.textContent = 'Standby';
+      heroNameEl.textContent = 'Start tracking';
       heroLinesEl.innerHTML = '';
       heroSnapEl.innerHTML = '';
     } else if (r.state === 'off') {
       const nearest = r.nearby[0];
       const nearestSt = nearest ? idx.stationMap.get(nearest.stationId) : undefined;
-      heroPreEl.textContent = 'NEAREST STATION';
-      heroNameEl.textContent = nearestSt?.name ?? 'OFF NETWORK';
+      heroPreEl.textContent = 'Nearest station';
+      heroNameEl.textContent = nearestSt?.name ?? 'Off network';
       heroLinesEl.innerHTML = nearest ? lineChipsHtml(idx, nearest.stationId) : '';
       heroSnapEl.innerHTML = '';
     } else {
       if (r.state === 'at') {
-        heroPreEl.textContent = isEst ? 'ESTIMATED AT' : 'YOU ARE AT';
+        heroPreEl.textContent = isEst ? 'Estimated at' : 'You are at';
         heroNameEl.textContent = (r.stationId && idx.stationMap.get(r.stationId)?.name) || '—';
         heroSnapEl.innerHTML =
           r.est === true && nextId && nextStation
-            ? `<button type="button" class="snap-btn" data-snap-station="${esc(nextId)}">SNAP: AT ${esc(nextStation.name)}</button>`
+            ? `<button type="button" class="snap-btn" data-snap-station="${esc(nextId)}">Snap: at ${esc(nextStation.name)}</button>`
             : '';
       } else {
         const fromName = (r.fromId && idx.stationMap.get(r.fromId)?.name) || '';
@@ -664,12 +664,12 @@ export function mountHere(
         const aheadName = nextStation?.name || toName || fromName || '—';
         const behindName =
           nextStation && nextStation.name === fromName ? toName : nextStation && nextStation.name === toName ? fromName : '';
-        heroPreEl.textContent = isEst ? 'NEXT STOP · EST.' : 'NEXT STOP';
+        heroPreEl.textContent = isEst ? 'Next stop · estimated' : 'Next stop';
         heroNameEl.textContent = aheadName;
         const passed = behindName ? `<span class="passed-lab">Passed ${esc(behindName)}</span>` : '';
         const snap =
           r.est === true && nextId && nextStation
-            ? `<button type="button" class="snap-btn" data-snap-station="${esc(nextId)}">SNAP: AT ${esc(nextStation.name)}</button>`
+            ? `<button type="button" class="snap-btn" data-snap-station="${esc(nextId)}">Snap: at ${esc(nextStation.name)}</button>`
             : '';
         heroSnapEl.innerHTML = `${passed}${snap}`;
       }
@@ -687,7 +687,7 @@ export function mountHere(
     heroLocalEl.textContent = store.showLocalNames && localId ? (localLabel(localId) ?? '') : '';
 
     if (!r) {
-      rideCueEl.textContent = 'Press START GPS. Then you do not have to tap anything.';
+      rideCueEl.textContent = 'Press Start GPS. Then you do not have to tap anything.';
     } else if (alarm.active) {
       rideCueEl.textContent = 'Alarm is set. Leave this screen open.';
     } else if (r.state === 'off') {
@@ -700,26 +700,26 @@ export function mountHere(
     cellNextEl.textContent = nextStation ? nextStation.name : '—';
 
     if (!r) {
-      cellDistLabEl.textContent = 'DISTANCE';
+      cellDistLabEl.textContent = 'Distance';
       cellDistEl.textContent = '—';
     } else if (r.state === 'off') {
       const distVal = r.nearby[0]?.distM ?? r.distM;
-      cellDistLabEl.textContent = 'TO STATION';
+      cellDistLabEl.textContent = 'To station';
       cellDistEl.textContent = Number.isFinite(distVal) ? fmtDist(distVal) : '—';
     } else if (nextId && line && tracker.t != null) {
       const nextIdx = line.stations.indexOf(nextId);
       const distM = nextIdx >= 0 ? Math.abs(line.cumDist[nextIdx] - tracker.t) : r.distM;
-      cellDistLabEl.textContent = 'TO NEXT';
-      cellDistEl.innerHTML = `${esc(fmtDist(distM))}${isEst ? '<span class="est-badge">EST.</span>' : ''}`;
+      cellDistLabEl.textContent = 'To next';
+      cellDistEl.innerHTML = `${esc(fmtDist(distM))}${isEst ? '<span class="est-badge">Estimated</span>' : ''}`;
     } else {
-      cellDistLabEl.textContent = 'DISTANCE';
+      cellDistLabEl.textContent = 'Distance';
       cellDistEl.textContent =
         !isEst && Number.isFinite(r.distM) ? fmtDist(r.distM) : '—';
     }
 
     if (isEst && line) {
       const estKmh = Math.round(line.avgSpeedKmh * 0.8);
-      cellSpdEl.innerHTML = `${estKmh} km/h<span class="est-badge">EST.</span>`;
+      cellSpdEl.innerHTML = `${estKmh} km/h<span class="est-badge">Estimated</span>`;
     } else if (tracker.speedMps != null && tracker.mode !== 'manual' && !isEst) {
       cellSpdEl.textContent = `${Math.round(tracker.speedMps * 3.6)} km/h`;
     } else {
@@ -739,7 +739,7 @@ export function mountHere(
     renderStrip(line, showStrip, curStripId, destHighlightId);
 
     // 6. Action buttons + WakeLock warning
-    gpsBtn.textContent = tracker.gpsActive ? 'STOP GPS' : 'START GPS';
+    gpsBtn.textContent = tracker.gpsActive ? 'Stop GPS' : 'Start GPS';
     gpsBtn.classList.toggle('inv', !tracker.gpsActive);
 
     const canToggleEst =
@@ -747,13 +747,13 @@ export function mountHere(
       (tracker.mode === 'gps' && Boolean(tracker.estimating || tracker.estPaused));
 
     if (canToggleEst) {
-      thirdBtn.textContent = tracker.estimating ? 'PAUSE EST.' : 'RESUME EST.';
+      thirdBtn.textContent = tracker.estimating ? 'Pause estimate' : 'Resume estimate';
       thirdBtn.setAttribute('data-third-mode', 'est');
     } else if (tracker.mode === 'demo') {
-      thirdBtn.textContent = 'STOP DEMO';
+      thirdBtn.textContent = 'Stop demo';
       thirdBtn.setAttribute('data-third-mode', 'demo');
     } else {
-      thirdBtn.textContent = 'DEMO RIDE';
+      thirdBtn.textContent = 'Demo ride';
       thirdBtn.setAttribute('data-third-mode', 'demo');
     }
 
@@ -774,7 +774,7 @@ export function mountHere(
     const trip = store.activeTrip;
     alarmEl.hidden = !alarm.active;
     alarmEl.classList.toggle('active', alarm.active);
-    alarmKindLabEl.textContent = trip ? 'ACTIVE TRIP ALARM' : 'STOP ALARM';
+    alarmKindLabEl.textContent = trip ? 'Active trip alarm' : 'Stop alarm';
     alarmTitleEl.textContent = formatTripHeadline(trip, alarm);
     alarmMsgEl.textContent = alarm.active
       ? alarm.message
@@ -782,10 +782,10 @@ export function mountHere(
 
     const alarmBtns: string[] = [];
     if (trip && hasMoreRideLegs(trip)) {
-      alarmBtns.push('<button type="button" data-action="next-leg">NEXT LEG</button>');
+      alarmBtns.push('<button type="button" data-action="next-leg">Next leg</button>');
     }
     if (alarm.active) {
-      alarmBtns.push('<button type="button" data-action="clear-alarm">CLEAR</button>');
+      alarmBtns.push('<button type="button" data-action="clear-alarm">Clear</button>');
     }
     alarmActsEl.innerHTML = alarmBtns.join('');
 

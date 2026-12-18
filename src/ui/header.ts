@@ -37,21 +37,21 @@ function resolveEffectiveTheme(theme: ThemeMode): 'light' | 'dark' {
 
 function resolveGpsPill(tracker: TrackerState, gpsError?: string | null): PillStatus {
   if (tracker.mode === 'demo') {
-    return { dotClass: 'dot on', label: 'DEMO RIDE' };
+    return { dotClass: 'dot on', label: 'Demo ride' };
   }
   if (tracker.estimating) {
-    return { dotClass: 'dot est', label: 'ESTIMATED' };
+    return { dotClass: 'dot est', label: 'Estimated' };
   }
   if (tracker.mode === 'manual') {
-    return { dotClass: 'dot manual', label: 'MANUAL' };
+    return { dotClass: 'dot manual', label: 'Manual' };
   }
   if (gpsError) {
-    return { dotClass: 'dot err', label: 'GPS ERROR' };
+    return { dotClass: 'dot err', label: 'GPS error' };
   }
   if (tracker.gpsActive) {
-    return { dotClass: 'dot on', label: 'GPS LIVE' };
+    return { dotClass: 'dot on', label: 'GPS live' };
   }
-  return { dotClass: 'dot', label: 'GPS OFF' };
+  return { dotClass: 'dot', label: 'GPS off' };
 }
 
 /**
@@ -66,11 +66,11 @@ export function mountHeader(
     <div class="brand">STN.</div>
     <div class="gps" role="status" aria-live="polite">
       <span class="dot"></span>
-      <span class="gps-text">GPS OFF</span>
+      <span class="gps-text">GPS off</span>
     </div>
     <button type="button" class="theme-btn" aria-label="Switch theme"></button>
     <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
-      ${iconTicket(16)}<span>TICKET</span>
+      ${iconTicket(16)}<span>Ticket</span>
     </button>
   `;
 
@@ -92,10 +92,10 @@ export function mountHeader(
 
     const effective = resolveEffectiveTheme(input.theme);
     if (effective === 'dark') {
-      themeBtn.innerHTML = `${iconSun(16)}<span>DAY</span>`;
+      themeBtn.innerHTML = `${iconSun(16)}<span>Day</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Daylight theme');
     } else {
-      themeBtn.innerHTML = `${iconMoon(16)}<span>NIGHT</span>`;
+      themeBtn.innerHTML = `${iconMoon(16)}<span>Night</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Night Coach theme');
     }
   };

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   STN. Mumbai v1.5 — Brutalist Signal-Box Design System (All-Device Responsive)
+   STN. Mumbai — operate-mode commute UI (all-device responsive)
    ========================================================================== */
 
 * {
@@ -38,7 +38,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-family: "Noto Sans", sans-serif;
   font-size: var(--fs-body);
   font-weight: 400;
   line-height: 1.45;
@@ -52,20 +52,21 @@ p {
   margin: 0;
 }
 
-/* Display typography strictly restricted to primary signal-board titles & metrics */
-.top .brand,
+/* Station name is the loudest text on the screen. */
 .hero .big,
-.val,
-.empty-title,
-.sec h2,
-.r-title,
 .sheet .hd .big,
 .boom .big {
-  font-family: Anton, sans-serif;
-  font-weight: 400;
-  line-height: 0.95;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.sec h2,
+.r-title,
+.empty-title,
+.alarm .big,
+.leg .b .big {
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .val,
@@ -101,12 +102,12 @@ button {
   gap: 8px;
   background: var(--bg);
   border: var(--b);
+  border-radius: 8px;
   padding: 10px 14px;
   min-height: 46px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition: background var(--t-fast), color var(--t-fast), filter var(--t-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -130,7 +131,7 @@ button {
 }
 
 button:active:not(:disabled) {
-  transform: translate(2px, 2px);
+  filter: brightness(0.92);
 }
 
 button:disabled {
@@ -150,6 +151,7 @@ button svg {
 input {
   background: var(--bg);
   border: var(--b);
+  border-radius: 8px;
   padding: 10px 12px;
   font-size: var(--fs-input);
   min-height: 46px;
@@ -168,13 +170,7 @@ input::placeholder {
 }
 
 button.inv:focus-visible,
-.tabs a.on:focus-visible,
-.tabs button.on:focus-visible,
-.ticket-link:focus-visible,
-.speed-toggle button.on:focus-visible,
-.ln-toggles button.on:focus-visible,
-.day-acts button.on:focus-visible,
-.commute-bar button.on:focus-visible {
+.ticket-link:focus-visible {
   outline-color: var(--focus-inv);
 }
 
@@ -211,14 +207,16 @@ button.inv:focus-visible,
   padding: 0 14px;
 }
 
+/* Line-code chips are the only uppercase chrome. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-label);
   padding: 2px 6px;
   border: var(--b2);
+  border-radius: 8px;
   margin-right: 4px;
   line-height: 1.3;
   text-transform: uppercase;
@@ -230,9 +228,7 @@ button.inv:focus-visible,
 .lab {
   font-size: var(--fs-label);
   color: var(--mut);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 600;
 }
 
 .note {
@@ -260,12 +256,13 @@ button.inv:focus-visible,
 }
 
 .top .brand {
-  font-size: var(--fs-section);
+  font-size: var(--fs-body);
+  font-weight: 600;
   padding: 8px 14px;
   border-right: var(--b);
-  background: var(--ink);
-  color: var(--bg);
-  line-height: 1.1;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.15;
   display: flex;
   align-items: center;
   flex: none;
@@ -277,9 +274,8 @@ button.inv:focus-visible,
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-meta);
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -325,6 +321,7 @@ button.inv:focus-visible,
 .top .ticket-btn {
   border: 0;
   border-left: var(--b);
+  border-radius: 0;
   min-height: 46px;
   padding: 8px 12px;
   font-size: var(--fs-label);
@@ -346,9 +343,8 @@ button.inv:focus-visible,
   background: var(--hi);
   color: var(--fixed-ink);
   border-bottom: var(--b);
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-meta);
-  text-transform: uppercase;
 }
 
 .sw-toast.on {
@@ -387,11 +383,9 @@ button.inv:focus-visible,
 .status {
   background: var(--lc);
   color: var(--lcText, var(--bg));
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   padding: 8px 14px;
   font-size: var(--fs-meta);
-  letter-spacing: 0.04em;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -484,7 +478,8 @@ button.inv:focus-visible,
 
 .val {
   font-size: var(--fs-metric);
-  line-height: 1.05;
+  font-weight: 600;
+  line-height: 1.15;
   overflow-wrap: break-word;
   margin-top: 2px;
 }
@@ -496,8 +491,9 @@ button.inv:focus-visible,
   background: var(--warn);
   color: var(--fixed-ink);
   font-size: var(--fs-micro);
-  font-weight: 700;
+  font-weight: 600;
   border: var(--b2);
+  border-radius: 8px;
   vertical-align: middle;
 }
 
@@ -516,14 +512,14 @@ button.inv:focus-visible,
   width: 84px;
   text-align: center;
   font-size: var(--fs-micro);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   position: relative;
   scroll-snap-align: center;
   padding: 0 4px;
   cursor: pointer;
   background: transparent;
   border: 0;
+  border-radius: 0;
   min-height: 46px;
   display: block;
 }
@@ -552,7 +548,7 @@ button.inv:focus-visible,
   height: 22px;
   margin: 0 auto 6px;
   background: var(--bg);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--ink);
   position: relative;
 }
 
@@ -576,9 +572,10 @@ button.inv:focus-visible,
 .acts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 3px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
   border-bottom: var(--b);
+  padding: 8px 14px;
 }
 
 .acts[hidden],
@@ -587,7 +584,6 @@ button.inv:focus-visible,
 }
 
 .acts button {
-  border: 0;
   min-height: 58px;
   padding: 10px 8px;
   font-size: var(--fs-meta);
@@ -601,9 +597,8 @@ button.inv:focus-visible,
   background: var(--warn);
   color: var(--fixed-ink);
   border-bottom: var(--b);
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-label);
-  text-transform: uppercase;
 }
 
 .wakelock-warn.on {
@@ -630,9 +625,6 @@ button.inv:focus-visible,
 
 .alarm .big {
   font-size: var(--fs-heading);
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: uppercase;
   margin: 2px 0;
 }
 
@@ -645,9 +637,10 @@ button.inv:focus-visible,
 .commute-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
   border-bottom: var(--b);
+  padding: 8px 14px;
 }
 
 .commute-bar[hidden] {
@@ -655,7 +648,6 @@ button.inv:focus-visible,
 }
 
 .commute-bar button {
-  border: 0;
   min-height: 50px;
   background: var(--surface-2);
   justify-content: flex-start;
@@ -687,12 +679,12 @@ button.inv:focus-visible,
 .day-acts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
+  padding: 8px 14px;
 }
 
 .day-acts button {
-  border: 0;
   min-height: 46px;
   font-size: var(--fs-label);
   background: var(--bg);
@@ -704,8 +696,9 @@ button.inv:focus-visible,
 }
 
 .day-acts button.on {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .hero-local:empty {
@@ -764,13 +757,13 @@ button.inv:focus-visible,
 .more-acts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
   border-top: var(--b);
+  padding: 8px 14px;
 }
 
 .more-acts button {
-  border: 0;
   min-height: 46px;
   background: var(--bg);
 }
@@ -868,6 +861,7 @@ button.inv:focus-visible,
   padding: 12px 14px;
   border: 0;
   border-bottom: var(--b);
+  border-radius: 0;
   cursor: pointer;
   background: var(--bg);
   min-height: 46px;
@@ -878,8 +872,7 @@ button.inv:focus-visible,
 
 .row .n {
   flex: 1 1 140px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .row .d {
@@ -930,10 +923,13 @@ button.inv:focus-visible,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border: var(--b);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .speed-toggle button {
   border: 0;
+  border-radius: 0;
   border-right: var(--b);
   min-height: 46px;
   font-size: var(--fs-meta);
@@ -945,8 +941,9 @@ button.inv:focus-visible,
 }
 
 .speed-toggle button.on {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .picker-modal {
@@ -988,8 +985,7 @@ button.inv:focus-visible,
 .picker-modal .picker-hd input {
   flex: 1;
   font: inherit;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--ink);
   background: var(--bg);
   border: var(--b);
@@ -1045,8 +1041,8 @@ button.inv:focus-visible,
   background: var(--ink);
   color: var(--bg);
   font-size: var(--fs-micro);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  border-radius: 8px;
   line-height: 1.2;
   vertical-align: middle;
 }
@@ -1106,16 +1102,12 @@ button.inv:focus-visible,
 
 .leg .b .big {
   font-size: var(--fs-subhead);
-  font-weight: 700;
-  text-transform: uppercase;
-  line-height: 1.1;
 }
 
 .leg-meta {
   font-size: var(--fs-meta);
   color: var(--mut);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   margin-top: 4px;
 }
 
@@ -1132,10 +1124,10 @@ button.inv:focus-visible,
 .leg-badge {
   display: inline-block;
   font-size: var(--fs-micro);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   padding: 2px 6px;
   border: var(--b2);
+  border-radius: 8px;
   margin-right: 6px;
   background: var(--surface-2);
   color: var(--ink);
@@ -1152,13 +1144,13 @@ button.inv:focus-visible,
 .route-acts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
   border-bottom: var(--b);
+  padding: 8px 14px;
 }
 
 .route-acts button {
-  border: 0;
   min-height: 52px;
   font-size: var(--fs-meta);
   padding: 10px 12px;
@@ -1194,13 +1186,12 @@ button.inv:focus-visible,
 }
 
 #svg text {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-weight: 700;
+  font-family: "Noto Sans", sans-serif;
+  font-weight: 600;
   fill: var(--ink);
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 3px;
-  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -1301,8 +1292,9 @@ button.inv:focus-visible,
 }
 
 .ln-toggles button.on {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .ln {
@@ -1319,6 +1311,7 @@ button.inv:focus-visible,
   text-align: left;
   padding: 0;
   min-height: 64px;
+  border-radius: 0;
   text-transform: none;
 }
 
@@ -1330,6 +1323,7 @@ button.inv:focus-visible,
   justify-content: center;
   font-weight: 700;
   font-size: var(--fs-code);
+  text-transform: uppercase;
   flex: none;
 }
 
@@ -1340,7 +1334,7 @@ button.inv:focus-visible,
 
 .ln .nm b {
   display: block;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .ln .nm > span {
@@ -1370,10 +1364,10 @@ button.inv:focus-visible,
 .status-badge {
   display: inline-block;
   font-size: var(--fs-micro);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   padding: 2px 6px;
   border: var(--b2);
+  border-radius: 8px;
   margin-left: 6px;
   line-height: 1.2;
   background: var(--surface-2);
@@ -1420,11 +1414,11 @@ button.inv:focus-visible,
   align-items: center;
   justify-content: center;
   min-height: 64px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--ink);
   text-decoration: none;
   border: 0;
+  border-radius: 0;
   border-right: var(--b);
   font-size: var(--fs-ui);
   background: var(--bg);
@@ -1438,8 +1432,9 @@ button.inv:focus-visible,
 
 .tabs a.on,
 .tabs button.on {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -1477,6 +1472,7 @@ button.inv:focus-visible,
   background: var(--bg);
   border: var(--b);
   border-bottom: 0;
+  border-radius: 8px 8px 0 0;
   width: 100%;
   max-width: 900px;
   max-height: 85dvh;
@@ -1512,12 +1508,12 @@ button.inv:focus-visible,
 .sheet .g {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
+  padding: 8px 14px;
 }
 
 .sheet .g button {
-  border: 0;
   min-height: 58px;
 }
 
@@ -1528,9 +1524,10 @@ button.inv:focus-visible,
 .dir-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 2px;
-  background: var(--ink);
+  gap: 8px;
+  background: var(--bg);
   border-bottom: var(--b);
+  padding: 8px 14px;
 }
 
 .dir-grid[hidden] {
@@ -1538,7 +1535,6 @@ button.inv:focus-visible,
 }
 
 .dir-grid button {
-  border: 0;
   min-height: 52px;
   padding: 8px 10px;
   font-size: var(--fs-label);
@@ -1580,6 +1576,7 @@ button.inv:focus-visible,
   background: var(--bg);
   color: var(--ink);
   border: var(--b);
+  border-radius: 8px;
   width: 100%;
   max-width: 520px;
   max-height: 92dvh;
@@ -1604,7 +1601,7 @@ button.inv:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-control);
 }
 
@@ -1612,8 +1609,8 @@ button.inv:focus-visible,
   padding: 12px;
   background: var(--surface-2);
   border: var(--b2);
-  font-weight: 700;
-  text-transform: uppercase;
+  border-radius: 8px;
+  font-weight: 600;
 }
 
 .ticket-modal .ticket-acts {
@@ -1626,16 +1623,20 @@ button.inv:focus-visible,
   align-items: center;
   justify-content: center;
   min-height: 52px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 600;
   text-decoration: none;
   background: var(--ink);
   color: var(--bg);
   border: var(--b);
+  border-radius: 8px;
 }
 
 .ticket-modal .ticket-link:visited {
   color: var(--bg);
+}
+
+.ticket-modal .ticket-link:active {
+  filter: brightness(0.92);
 }
 
 .boom {
@@ -1674,7 +1675,7 @@ button.inv:focus-visible,
   margin-top: 24px;
   background: var(--fixed-ink);
   color: var(--fixed-paper);
-  border: 3px solid var(--fixed-paper);
+  border: 1px solid var(--fixed-paper);
   min-height: 72px;
   font-size: var(--fs-control);
 }
@@ -1688,12 +1689,12 @@ button.inv:focus-visible,
   background: var(--ink);
   color: var(--bg);
   border: var(--b);
+  border-radius: 8px;
   padding: 12px 14px;
-  font-weight: 700;
+  font-weight: 600;
   display: none;
   max-width: 870px;
   margin: 0 auto;
-  text-transform: uppercase;
 }
 
 .toast.on {
@@ -1857,6 +1858,7 @@ button.inv:focus-visible,
   .sheet .p {
     max-width: 680px;
     border-bottom: var(--b);
+    border-radius: 8px;
     padding-bottom: 0;
   }
 }
@@ -2058,7 +2060,7 @@ button.inv:focus-visible,
   #v-route .form {
     position: static !important;
     border-right: 0 !important;
-    border-bottom: 2px solid var(--fixed-ink) !important;
+    border-bottom: 1px solid var(--fixed-ink) !important;
   }
   .leg {
     break-inside: avoid;

@@ -208,11 +208,11 @@ export function mountAlarmOverlay(
 
     currentKind = kind;
     if (kind === 'interchange') {
-      labelEl.textContent = 'CHANGE AT';
-      dismissBtn.textContent = 'I GOT OFF · NEXT LEG';
+      labelEl.textContent = 'Change at';
+      dismissBtn.textContent = 'Got off';
     } else {
-      labelEl.textContent = 'GET READY · NEXT STOP';
-      dismissBtn.textContent = "I'M GETTING OFF · STOP ALARM";
+      labelEl.textContent = 'Next stop';
+      dismissBtn.textContent = 'Get off';
     }
     titleEl.textContent = status.targetName;
 

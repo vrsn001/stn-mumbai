@@ -55,18 +55,18 @@ export function mountTicket(
     currentRoute = route;
     const routeHtml = route
       ? `<div class="ticket-route">${esc(route.fromName)} → ${esc(route.toName)}</div>`
-      : '<div class="ticket-route">NO ROUTE PLANNED · PLAN ONE IN ROUTE TO COPY IT</div>';
+      : '<div class="ticket-route">No route planned. Plan one in Route to copy it.</div>';
     dialogEl.innerHTML = `
       <div class="ticket-card">
         <div class="ticket-hd">
-          <div class="big">${iconTicket(22)} TICKET</div>
+          <div class="big">${iconTicket(22)} Ticket</div>
           <button type="button" data-ticket-action="close" aria-label="Close">${iconClose(18)}</button>
         </div>
         ${routeHtml}
         <p class="note" style="padding:0">STN. does not sell tickets. Official QR tickets for Metro, local trains and buses are bought in Mumbai One.</p>
         <div class="ticket-acts">
-          <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">OPEN MUMBAI ONE</a>
-          ${route ? '<button type="button" data-ticket-action="copy">COPY ROUTE</button>' : ''}
+          <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
+          ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
         </div>
       </div>
     `;
@@ -87,7 +87,7 @@ export function mountTicket(
     } else if (btn.dataset.ticketAction === 'copy' && currentRoute) {
       const text = `${currentRoute.fromName} → ${currentRoute.toName}`;
       const done = (ok: boolean): void =>
-        callbacks.onToast?.(ok ? 'ROUTE COPIED' : 'COPY FAILED — SELECT TEXT MANUALLY');
+        callbacks.onToast?.(ok ? 'Route copied' : 'Copy failed. Select the text and copy it yourself.');
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(text).then(
           () => done(true),

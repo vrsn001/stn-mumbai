@@ -86,13 +86,13 @@ describe('Route station picker', () => {
     const slow = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'slow' })!;
     expect(fast.totalMinutes).toBeLessThan(slow.totalMinutes);
 
-    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(fast.totalMinutes)} MIN`);
+    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(fast.totalMinutes)} min`);
     expect(container.querySelectorAll('.leg').length).toBeGreaterThan(0);
 
     expect(container.querySelector('.sum')?.textContent).not.toMatch(/\d\.\d/);
     container.querySelector<HTMLElement>('[data-speed="slow"]')!.click();
     expect(cb.onPatch).toHaveBeenCalledWith({ trainSpeed: 'slow' });
-    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(slow.totalMinutes)} MIN`);
+    expect(container.querySelector('.sum')?.textContent).toContain(`${Math.round(slow.totalMinutes)} min`);
     expect(container.querySelector('[data-speed="slow"]')?.classList.contains('on')).toBe(true);
   });
 
@@ -110,7 +110,7 @@ describe('Route station picker', () => {
     expect(cb.onShowOnMap).toHaveBeenCalledWith(plan);
     expect(cb.onOpenTicket).toHaveBeenCalled();
     expect(container.querySelector('[data-route-action="ticket"]')?.textContent).toContain(
-      'MUMBAI ONE',
+      'Mumbai One',
     );
   });
 
@@ -118,7 +118,7 @@ describe('Route station picker', () => {
     const { container, picker, cb } = mountRouteHarness({ routeFrom: 'r_churchgate' });
 
     container.querySelector<HTMLElement>('[data-pick="from"]')!.click();
-    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('PICK FROM');
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick from');
     const input = picker.querySelector<HTMLInputElement>('input')!;
     input.value = 'Churchgate';
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -136,7 +136,7 @@ describe('Route station picker', () => {
     expect(document.activeElement).toBe(container.querySelector('[data-pick="from"]'));
 
     container.querySelector<HTMLElement>('[data-pick="to"]')!.click();
-    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('PICK TO');
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick to');
     expect(picker.getAttribute('aria-label')).toBe('Pick destination station');
   });
 
@@ -318,10 +318,10 @@ describe('Lines view', () => {
     ctrl.render({ store });
 
     expect(container.querySelector('[data-line-id="L4"] .status-badge.upcoming')?.textContent).toContain(
-      'UPCOMING',
+      'Upcoming',
     );
     expect(container.querySelector('[data-line-id="MONO"] .status-badge.suspended')?.textContent).toContain(
-      'SUSPENDED',
+      'Suspended',
     );
 
     container.querySelector<HTMLElement>('[data-toggle="upcoming"]')!.click();
@@ -379,7 +379,7 @@ describe('Mumbai One ticket modal', () => {
     expect(dlg.textContent).toContain('→');
     const link = dlg.querySelector<HTMLAnchorElement>('a[data-mumbai-one]')!;
     expect(link.href).toMatch(/mmrda|apps\.apple\.com|play\.google\.com/);
-    expect(link.textContent).toContain('OPEN MUMBAI ONE');
+    expect(link.textContent).toContain('Open Mumbai One');
     expect(dlg.querySelector('[data-ticket-action="copy"]')).not.toBeNull();
     expect(ctrl.isOpen()).toBe(true);
     ctrl.close();

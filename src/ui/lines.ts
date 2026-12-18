@@ -20,11 +20,11 @@ export interface LinesController {
 function statusBadge(line: IndexedLine): string {
   switch (line.status) {
     case 'upcoming':
-      return '<span class="status-badge upcoming">UPCOMING · TRIALS</span>';
+      return '<span class="status-badge upcoming">Upcoming · trials</span>';
     case 'suspended':
-      return '<span class="status-badge suspended">SUSPENDED</span>';
+      return '<span class="status-badge suspended">Suspended</span>';
     case 'partial':
-      return '<span class="status-badge partial">PHASE 1 ONLY</span>';
+      return '<span class="status-badge partial">Phase 1 only</span>';
     default:
       return '';
   }
@@ -48,8 +48,8 @@ export function mountLines(
     const lines = [...idx.lineMap.values()];
     container.innerHTML = `
       <div class="ln-toggles">
-        <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">SHOW UPCOMING (LINE 4)</button>
-        <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">INCLUDE SUSPENDED (MONORAIL)</button>
+        <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">Show upcoming (Line 4)</button>
+        <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Include suspended (Monorail)</button>
       </div>
       ${lines
         .map((line) => {

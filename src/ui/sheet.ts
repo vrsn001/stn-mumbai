@@ -11,6 +11,7 @@ import {
   isDialogOpen,
   lineChipsHtml,
   openDialogSafe,
+  plainLabel,
   shortLineName,
   stationPrimaryLine,
   verifyBadgeLabel,
@@ -74,7 +75,7 @@ function buildFixReport(station: Station, ctx: SheetOpenContext): string {
 }
 
 /**
- * Mounts the station action sheet `<dialog>` with inline 3-way `I'M HERE` direction and line selection.
+ * Mounts the station action sheet `<dialog>` with inline 3-way "I'm here" direction and line selection.
  */
 export function mountSheet(
   dialogEl: HTMLElement,
@@ -93,16 +94,16 @@ export function mountSheet(
       <div class="sheet-guide" hidden></div>
       <div class="dir-grid" id="sheetDirGrid" role="group" aria-label="Choose line and travel direction" hidden></div>
       <div class="g">
-        <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'M HERE</button>
-        <button type="button" data-sheet-action="alarm">ALARM HERE</button>
-        <button type="button" data-sheet-action="from">ROUTE FROM</button>
-        <button type="button" data-sheet-action="to">ROUTE TO</button>
-        <button type="button" data-sheet-action="home">SET HOME</button>
-        <button type="button" data-sheet-action="work">SET WORK</button>
-        <button type="button" data-sheet-action="pin" class="span-all">PIN</button>
-        <button type="button" data-sheet-action="maps">WALK IN MAPS</button>
-        <button type="button" data-sheet-action="report">COPY FIX REPORT</button>
-        <button type="button" data-sheet-action="close" class="inv span-all">CLOSE</button>
+        <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'm here</button>
+        <button type="button" data-sheet-action="alarm">Alarm here</button>
+        <button type="button" data-sheet-action="from">Route from</button>
+        <button type="button" data-sheet-action="to">Route to</button>
+        <button type="button" data-sheet-action="home">Set home</button>
+        <button type="button" data-sheet-action="work">Set work</button>
+        <button type="button" data-sheet-action="pin" class="span-all">Pin</button>
+        <button type="button" data-sheet-action="maps">Walk in maps</button>
+        <button type="button" data-sheet-action="report">Copy fix report</button>
+        <button type="button" data-sheet-action="close" class="inv span-all">Close</button>
       </div>
     </div>
   `;
@@ -155,7 +156,7 @@ export function mountSheet(
     const lineSelectorHtml =
       candidateLines.length > 1
         ? `<div class="dir-lines" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:var(--b2);align-items:center">
-            <span class="lab" style="margin-right:4px">LINE</span>
+            <span class="lab" style="margin-right:4px">Line</span>
             ${candidateLines
               .map((line) => {
                 const isSelected = line.id === activeLine.id;
@@ -168,15 +169,15 @@ export function mountSheet(
           </div>`
         : '';
 
-    const dirButtons: string[] = ['<button type="button" data-dir="0">PIN STATIC</button>'];
+    const dirButtons: string[] = ['<button type="button" data-dir="0">Pin static</button>'];
     if (stIdx >= 0 && stIdx < activeLine.stations.length - 1 && endName) {
       dirButtons.push(
-        `<button type="button" data-dir="1">→ TOWARDS ${esc(endName)}</button>`,
+        `<button type="button" data-dir="1">→ Towards ${esc(endName)}</button>`,
       );
     }
     if (stIdx > 0 && startName) {
       dirButtons.push(
-        `<button type="button" data-dir="-1">← TOWARDS ${esc(startName)}</button>`,
+        `<button type="button" data-dir="-1">← Towards ${esc(startName)}</button>`,
       );
     }
 
@@ -225,7 +226,7 @@ export function mountSheet(
 
     homeBtn.setAttribute('aria-pressed', String(ctx.homeId === stationId));
     workBtn.setAttribute('aria-pressed', String(ctx.workId === stationId));
-    pinBtn.textContent = ctx.pinned ? 'UNPIN' : 'PIN';
+    pinBtn.textContent = ctx.pinned ? 'Unpin' : 'Pin';
     pinBtn.setAttribute('aria-pressed', String(Boolean(ctx.pinned)));
 
     const guideBits: string[] = [];
@@ -237,7 +238,7 @@ export function mountSheet(
     if (railLine) {
       const cityEnd = idx.stationMap.get(railLine.stations[0])?.name ?? 'the city end';
       const coach = coachCard(railLine, 0, cityEnd);
-      guideBits.push(`<div><span class="lab">${esc(coach.title)}</span> ${coach.lines.map((line) => esc(line)).join(' ')}</div>`);
+      guideBits.push(`<div><span class="lab">${esc(plainLabel(coach.title))}</span> ${coach.lines.map((line) => esc(line)).join(' ')}</div>`);
       guideBits.push(`<div>${esc(stepFreeNote())}</div>`);
     }
     guideEl.innerHTML = guideBits.join('');

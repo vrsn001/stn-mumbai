@@ -129,10 +129,10 @@ describe('Sticky Header (header.ts)', () => {
     const base = createTrackerState();
     header.render({ tracker: base, theme: 'light' });
     expect(headerEl.querySelector('.brand')?.textContent).toBe('STN.');
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS OFF');
-    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('NIGHT');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS off');
+    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('Night');
     expect(headerEl.querySelector('.theme-btn svg')).not.toBeNull();
-    expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('TICKET');
+    expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('Ticket');
     expect(headerEl.querySelector('.ticket-btn svg')).not.toBeNull();
 
     // GPS LIVE
@@ -143,31 +143,31 @@ describe('Sticky Header (header.ts)', () => {
       { lat: versova.lat, lng: versova.lng, acc: 15, time: 1_000 },
     );
     header.render({ tracker: liveTracker, theme: 'dark' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS LIVE');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS live');
     expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
-    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('DAY');
+    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('Day');
 
     // ESTIMATED
     const manualEst = setManualPosition(base, idx, 'm3_bkc', 'L3', 1, 1_000);
     header.render({ tracker: manualEst, theme: 'light' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('ESTIMATED');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('Estimated');
     expect(headerEl.querySelector('.dot')?.classList.contains('est')).toBe(true);
 
     // MANUAL (static)
     const manualStatic = setManualPosition(base, idx, 'm3_bkc', 'L3', 0, 1_000);
     header.render({ tracker: manualStatic, theme: 'light' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('MANUAL');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('Manual');
     expect(headerEl.querySelector('.dot')?.classList.contains('manual')).toBe(true);
 
     // DEMO RIDE
     const demoTracker = onGpsFix(base, idx, { lat: versova.lat, lng: versova.lng, acc: 10, time: 1_000 }, undefined, 'demo');
     header.render({ tracker: demoTracker, theme: 'light' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('DEMO RIDE');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('Demo ride');
     expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
 
     // GPS ERROR
     header.render({ tracker: base, gpsError: 'GPS permission denied', theme: 'light' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS ERROR');
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS error');
     expect(headerEl.querySelector('.dot')?.classList.contains('err')).toBe(true);
 
     headerEl.querySelector<HTMLButtonElement>('.theme-btn')!.click();
@@ -199,17 +199,17 @@ describe('Here View (here.ts)', () => {
 
     const status = container.querySelector('.status')!;
     expect(status.classList.contains('est')).toBe(true);
-    expect(status.textContent).toContain('ESTIMATED · NO GPS');
-    expect(status.textContent).toContain('38s NO GPS');
+    expect(status.textContent).toContain('Estimated · No GPS');
+    expect(status.textContent).toContain('38s No GPS');
 
-    expect(container.querySelector('#nbFrom')?.textContent).toBe('FROM EST. POSITION');
+    expect(container.querySelector('#nbFrom')?.textContent).toBe('From estimated position');
 
     const snapBtn = container.querySelector<HTMLButtonElement>('.snap-btn');
     expect(snapBtn).not.toBeNull();
     expect(container.querySelector('.hero-name')?.textContent).toBe('Dharavi');
     expect(container.querySelector('.hero-name')?.textContent).not.toContain('/');
     expect(container.querySelector('.passed-lab')?.textContent).toContain('Passed');
-    expect(snapBtn!.textContent).toContain('SNAP: AT Dharavi');
+    expect(snapBtn!.textContent).toContain('Snap: at Dharavi');
     snapBtn!.click();
     expect(callbacks.onSnapStation).toHaveBeenCalledWith('m3_dharavi');
 
@@ -225,7 +225,7 @@ describe('Here View (here.ts)', () => {
 
     // Button 3 in manual moving mode shows PAUSE EST. and invokes onToggleEst
     const pauseBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.acts button')).find(
-      (b) => b.textContent?.includes('PAUSE EST.'),
+      (b) => b.textContent?.includes('Pause estimate'),
     );
     expect(pauseBtn).toBeDefined();
     pauseBtn!.click();
@@ -234,7 +234,7 @@ describe('Here View (here.ts)', () => {
     // Corridor bar includes [USE LIVE GPS] and direction flip
     const liveGpsBtn = Array.from(
       container.querySelectorAll<HTMLButtonElement>('.corridor-bar button'),
-    ).find((b) => b.textContent?.includes('USE LIVE GPS'));
+    ).find((b) => b.textContent?.includes('Use live GPS'));
     expect(liveGpsBtn).toBeDefined();
     liveGpsBtn!.click();
     expect(callbacks.onUseLiveGps).toHaveBeenCalledTimes(1);
@@ -276,7 +276,7 @@ describe('Here View (here.ts)', () => {
 
     const switchChip = Array.from(
       container.querySelectorAll<HTMLButtonElement>('.corridor-bar button'),
-    ).find((b) => b.textContent?.includes('ON 7 INSTEAD?'));
+    ).find((b) => b.textContent?.includes('On 7 instead?'));
     expect(switchChip).toBeDefined();
     switchChip!.click();
     expect(callbacks.onSwitchLine).toHaveBeenCalledWith('L7');
@@ -329,7 +329,7 @@ describe('Here View (here.ts)', () => {
     // Active multi-leg alarm bar
     const alarmEl = container.querySelector('.alarm')!;
     expect(alarmEl.classList.contains('active')).toBe(true);
-    expect(alarmEl.textContent).toContain('LEG 1 OF 2 · CHANGE AT Marol Naka');
+    expect(alarmEl.textContent).toContain('Leg 1 of 2 · Change at Marol Naka');
     expect(alarmEl.textContent).toContain('1 stop to Marol Naka (interchange)');
 
     const nextLegBtn = alarmEl.querySelector<HTMLButtonElement>('[data-action="next-leg"]')!;
@@ -344,8 +344,8 @@ describe('Here View (here.ts)', () => {
     expect(commuteBar.hidden).toBe(false);
     const homeBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="home"]')!;
     const workBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="work"]')!;
-    expect(homeBtn.textContent).toContain('→ HOME: Andheri');
-    expect(workBtn.textContent).toContain('→ WORK: BKC');
+    expect(homeBtn.textContent).toContain('→ Home: Andheri');
+    expect(workBtn.textContent).toContain('→ Work: BKC');
     homeBtn.click();
     workBtn.click();
     expect(callbacks.onQuickCommute).toHaveBeenNthCalledWith(1, 'home');
@@ -398,11 +398,11 @@ describe('Here View (here.ts)', () => {
       alarm: evaluateTripAlarm(idx, null, null, false, offTracker),
       nowMs: 1_000,
     });
-    expect(container.querySelector('.status')?.textContent).toContain('OFF NETWORK');
+    expect(container.querySelector('.status')?.textContent).toContain('Off network');
     expect(container.querySelector<HTMLElement>('.corridor-bar')?.hidden).toBe(true);
-    expect(container.querySelector('.cell-dist-lab')?.textContent).toBe('TO STATION');
-    expect(container.querySelector('[data-action="toggle-gps"]')?.textContent).toBe('STOP GPS');
-    expect(container.querySelector('[data-action="act-third"]')?.textContent).toBe('DEMO RIDE');
+    expect(container.querySelector('.cell-dist-lab')?.textContent).toBe('To station');
+    expect(container.querySelector('[data-action="toggle-gps"]')?.textContent).toBe('Stop GPS');
+    expect(container.querySelector('[data-action="act-third"]')?.textContent).toBe('Demo ride');
     expect((container.querySelector('.acts') as HTMLElement).hidden).toBe(true);
 
     container.querySelector<HTMLButtonElement>('[data-action="toggle-gps"]')!.click();
@@ -425,8 +425,8 @@ describe('Here View (here.ts)', () => {
       nowMs: 3_000,
     });
 
-    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('RESUME EST.');
-    expect(container.querySelector('.alarm')?.textContent).toContain('LEG 2 OF 2 · FINAL STOP · BKC');
+    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('Resume estimate');
+    expect(container.querySelector('.alarm')?.textContent).toContain('Leg 2 of 2 · Final stop · BKC');
     expect(container.querySelector('[data-action="next-leg"]')).toBeNull();
     expect(container.querySelector('[data-action="clear-alarm"]')).not.toBeNull();
 
@@ -451,7 +451,7 @@ describe('Here View (here.ts)', () => {
       alarm: evaluateTripAlarm(idx, null, null, false, demoTracker),
       nowMs: 1_000,
     });
-    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('STOP DEMO');
+    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('Stop demo');
 
     here.destroy();
   });
@@ -506,7 +506,7 @@ describe('Station Sheet (sheet.ts)', () => {
     sheet.open('m3_bkc', { preferredLineId: 'L3' });
     expect(sheet.isOpen()).toBe(true);
     expect(dlg.querySelector('.hd .big')?.textContent).toBe('BKC');
-    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('OSM VERIFIED');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('OSM verified');
 
     const dirGrid = dlg.querySelector<HTMLElement>('.dir-grid')!;
     expect(dirGrid.hidden).toBe(true);
@@ -522,9 +522,9 @@ describe('Station Sheet (sheet.ts)', () => {
     const fwdBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
     const revBtn = dirGrid.querySelector<HTMLButtonElement>('[data-dir="-1"]')!;
 
-    expect(staticBtn.textContent).toContain('PIN STATIC');
-    expect(fwdBtn.textContent).toContain('→ TOWARDS Cuffe Parade');
-    expect(revBtn.textContent).toContain('← TOWARDS Aarey JVLR');
+    expect(staticBtn.textContent).toContain('Pin static');
+    expect(fwdBtn.textContent).toContain('→ Towards Cuffe Parade');
+    expect(revBtn.textContent).toContain('← Towards Aarey JVLR');
 
     fwdBtn.click();
     expect(onSetHere).toHaveBeenCalledWith('m3_bkc', 'L3', 1);
@@ -556,7 +556,7 @@ describe('Station Sheet (sheet.ts)', () => {
 
     // Multi-line interchange (Dadar serves WR and CR) lets user switch boarded line
     sheet.open('r_dadar', { preferredLineId: 'WR' });
-    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('DATAMEET');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('Datameet');
     dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
 
     const crBtn = dirGrid.querySelector<HTMLButtonElement>('[data-select-line="CR"]')!;
@@ -565,13 +565,13 @@ describe('Station Sheet (sheet.ts)', () => {
     expect(document.activeElement).toBe(dirGrid.querySelector('[data-select-line="CR"]'));
 
     const crFwd = dirGrid.querySelector<HTMLButtonElement>('[data-dir="1"]')!;
-    expect(crFwd.textContent).toContain('→ TOWARDS Kalyan');
+    expect(crFwd.textContent).toContain('→ Towards Kalyan');
     crFwd.click();
     expect(onSetHere).toHaveBeenCalledWith('r_dadar', 'CR', 1);
 
     // Approx verification badge check
     sheet.open('r_gavhan');
-    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('COORDS APPROXIMATE');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('Approximate');
 
     sheet.destroy();
   });
@@ -713,9 +713,9 @@ describe('Alarm Overlay (alarmOverlay.ts)', () => {
 
     expect(overlay.isOpen()).toBe(true);
     expect(boomEl.classList.contains('on')).toBe(true);
-    expect(boomEl.querySelector('.lab')?.textContent).toBe('CHANGE AT');
+    expect(boomEl.querySelector('.lab')?.textContent).toBe('Change at');
     expect(boomEl.querySelector('.big')?.textContent).toBe('Marol Naka');
-    expect(boomEl.querySelector('button')?.textContent).toBe('I GOT OFF · NEXT LEG');
+    expect(boomEl.querySelector('button')?.textContent).toBe('Got off');
     expect(mockOsc.type).toBe('square');
     expect(mockOsc.frequency.value).toBe(880);
     expect(oscStart).toHaveBeenCalled();
@@ -738,9 +738,9 @@ describe('Alarm Overlay (alarmOverlay.ts)', () => {
     });
 
     expect(overlay.isOpen()).toBe(true);
-    expect(boomEl.querySelector('.lab')?.textContent).toBe('GET READY · NEXT STOP');
+    expect(boomEl.querySelector('.lab')?.textContent).toBe('Next stop');
     expect(boomEl.querySelector('.big')?.textContent).toBe('BKC');
-    expect(boomEl.querySelector('button')?.textContent).toBe("I'M GETTING OFF · STOP ALARM");
+    expect(boomEl.querySelector('button')?.textContent).toBe('Get off');
 
     boomEl.querySelector('button')!.click();
     expect(overlay.isOpen()).toBe(false);

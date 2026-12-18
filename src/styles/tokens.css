@@ -5,10 +5,11 @@
   --surface-2: #e5e2d8;
   --ink: #0b0b0b;
   --mut: #5b5a55;
+  --rule: #c8c4b8;
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
-  --b: 3px solid var(--ink);
-  --b2: 2px solid var(--ink);
+  --b: 1px solid var(--rule);
+  --b2: 1px solid var(--rule);
 }
 
 :root[data-theme="dark"] {
@@ -17,6 +18,7 @@
   --surface-2: #161614;
   --ink: #f1efe8;
   --mut: #a3a199;
+  --rule: #3f3c36;
   --focus: var(--hi);
   --focus-inv: var(--fixed-ink);
 }
@@ -28,6 +30,7 @@
     --surface-2: #161614;
     --ink: #f1efe8;
     --mut: #a3a199;
+    --rule: #3f3c36;
     --focus: var(--hi);
     --focus-inv: var(--fixed-ink);
   }
@@ -48,22 +51,22 @@
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
 
-  /* Type ramp: keep in sync with DESIGN.md typography. */
+  /* Type ramp: keep in sync with DESIGN.md typography. Station name stays the loudest, and never above 40px. */
   --fs-micro: 11px;
-  --fs-label: 12px;
+  --fs-label: 13px;
   --fs-meta: 13px;
   --fs-ui: 14px;
-  --fs-body: 15px;
+  --fs-body: 16px;
   --fs-input: 16px;
-  --fs-code: 18px;
-  --fs-control: 20px;
+  --fs-code: 16px;
+  --fs-control: 16px;
   --fs-subhead: 22px;
   --fs-heading: 24px;
-  --fs-section: 28px;
-  --fs-title: 44px;
-  --fs-hero: clamp(38px, 11.5vw, 104px);
-  --fs-metric: clamp(20px, 5.4vw, 40px);
-  --fs-sheet-title: clamp(34px, 9.5vw, 64px);
-  --fs-alarm-title: clamp(44px, 16vw, 144px);
-  --fs-alarm-compact: clamp(36px, 10vh, 72px);
+  --fs-section: 22px;
+  --fs-title: 24px;
+  --fs-hero: clamp(32px, 8vw, 40px);
+  --fs-metric: 22px;
+  --fs-sheet-title: clamp(32px, 8vw, 40px);
+  --fs-alarm-title: 40px;
+  --fs-alarm-compact: 32px;
 }

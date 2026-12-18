@@ -29,10 +29,19 @@ export function shortLineName(name: string): string {
  */
 export function verifyBadgeLabel(
   verified: VerifySource,
-): 'OSM VERIFIED' | 'DATAMEET' | 'COORDS APPROXIMATE' {
-  if (verified === 'osm') return 'OSM VERIFIED';
-  if (verified === 'datameet') return 'DATAMEET';
-  return 'COORDS APPROXIMATE';
+): 'OSM verified' | 'Datameet' | 'Approximate' {
+  if (verified === 'osm') return 'OSM verified';
+  if (verified === 'datameet') return 'Datameet';
+  return 'Approximate';
+}
+
+/**
+ * Sentence-cases a stamped status label such as `FARE BAND · EST.` without touching mixed-case names.
+ */
+export function plainLabel(text: string): string {
+  if (!text || !/[A-Z]/.test(text) || /[a-z]/.test(text)) return text;
+  const sentence = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  return sentence.replace(/\best\./g, 'estimated');
 }
 
 /**

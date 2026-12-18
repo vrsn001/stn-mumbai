@@ -345,16 +345,22 @@ describe('brutalist signal-box CSS system', () => {
     expect(appCss).toContain('.empty-title');
   });
 
-  it('enforces brutalist geometry, zero box-shadow, craft-floor rules, and Anton restrictions in app.css', () => {
+  it('enforces operate-mode geometry, zero box-shadow, and Noto Sans in app.css', () => {
     const appCss = readFileSync('src/styles/app.css', 'utf8');
     expect(appCss).toContain('border-radius: 0');
+    expect(appCss).toContain('border-radius: 8px');
     expect(appCss).not.toMatch(/box-shadow\s*:/i);
     expect(appCss).toContain('::selection');
     expect(appCss).toContain('caret-color: var(--ink)');
     expect(appCss).toContain(':focus-visible');
     expect(appCss).toContain('prefers-reduced-motion: reduce');
     expect(appCss).toContain('font-variant-numeric: tabular-nums');
-    expect(appCss).toContain('translate(2px, 2px)');
+    expect(appCss).not.toContain('translate(2px, 2px)');
+    expect(appCss).toContain('filter: brightness(0.92)');
+    expect(appCss).toContain('"Noto Sans"');
+    expect(appCss).not.toMatch(/Anton/);
+    expect(appCss).not.toMatch(/IBM Plex Mono/);
+    expect(appCss).not.toMatch(/3px solid/);
     expect(appCss).toContain('scrollbar-width');
     expect(appCss).toContain('::-webkit-scrollbar');
     expect(appCss).toContain('min-height: 46px');
@@ -380,26 +386,18 @@ describe('brutalist signal-box CSS system', () => {
       expect(appCss).toContain(sel);
     }
 
-    // Verify Anton is restricted to the display selectors only
-    const antonMatch = appCss.match(/([^{}]+)\{[^}]*font-family:\s*Anton[^}]*\}/g) ?? [];
-    expect(antonMatch).toHaveLength(1);
-    const firstRule = antonMatch[0] ?? '';
-    const selectorBlock = firstRule.split('{')[0] ?? '';
-    for (const expectedDisplay of [
-      '.top .brand',
-      '.hero .big',
-      '.val',
-      '.sec h2',
-      '.r-title',
-      '.sheet .hd .big',
-      '.boom .big',
-    ]) {
-      expect(selectorBlock).toContain(expectedDisplay);
+    const upperSelectors = [...appCss.matchAll(/([^{}]+)\{[^}]*text-transform:\s*uppercase[^}]*\}/g)].map(
+      (match) => match[1] ?? '',
+    );
+    expect(upperSelectors).toHaveLength(2);
+    expect(upperSelectors.some((selector) => selector.includes('.chip'))).toBe(true);
+    expect(upperSelectors.some((selector) => selector.includes('.ln .sw'))).toBe(true);
+    for (const selector of upperSelectors) {
+      expect(selector).not.toContain('button');
+      expect(selector).not.toContain('.tabs');
+      expect(selector).not.toContain('.lab');
+      expect(selector).not.toContain('.toast');
     }
-    expect(selectorBlock).not.toContain('button');
-    expect(selectorBlock).not.toContain('.chip');
-    expect(selectorBlock).not.toContain('.tabs');
-    expect(selectorBlock).not.toContain('.lab');
   });
 
   it('includes full UA <dialog> resets on .picker-modal and .ticket-modal in app.css', () => {
