@@ -170,36 +170,36 @@ function terminusBadgeCode(line: IndexedLine): string {
  * Internal branch junctions (`r_kalyan`, `r_wadalaroad`, `r_turbhe`) are omitted.
  */
 const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
-  'WR:r_churchgate': [22, 0],
-  'WR:r_dahanuroad': [22, 0],
+  'WR:r_churchgate': [24, 0],
+  'WR:r_dahanuroad': [24, 0],
   'CR:r_csmt': [-24, 0],
   'CRK:r_karjat': [0, 24],
   'CRX:r_kasara': [24, 0],
   'HR:r_csmt': [-52, 0],
   'HR:r_panvel': [0, 24],
   'HRW:r_goregaon': [24, 0],
-  'THR:r_thane': [0, 26],
-  'THR:r_vashi': [0, 24],
-  'THR2:r_juinagar': [-24, 0],
+  'THR:r_thane': [0, 38],
+  'THR:r_vashi': [14, 24],
+  'THR2:r_juinagar': [-26, 16],
   'UR:r_seawoods': [-22, 22],
   'UR:r_uran': [0, 24],
   'L1:m1_versova': [-24, 0],
   'L1:m1_ghatkopar': [-24, 0],
   'L2A:m2a_dahisareast': [-24, -22],
-  'L2A:m2a_andheriwest': [24, 0],
-  'L2B:m2b_chembur': [-18, -20],
-  'L2B:m2b_mandale': [24, 0],
+  'L2A:m2a_andheriwest': [28, -10],
+  'L2B:m2b_chembur': [0, 24],
+  'L2B:m2b_mandale': [0, 24],
   'L3:m3_aareyjvlr': [0, -24],
   'L3:m3_cuffeparade': [0, 24],
   'L4:m4_cadburyjunction': [24, 0],
-  'L4:m4_gaimukh': [24, 0],
+  'L4:m4_gaimukh': [0, -24],
   'L7:m7_gundavali': [-22, -22],
   'L7:m2a_dahisareast': [24, 22],
   'L9:m2a_dahisareast': [24, -22],
   'L9:m9_kashigaon': [0, -24],
-  'NM1:n1_belapurterminal': [-24, -4],
+  'NM1:n1_belapurterminal': [0, -24],
   'NM1:n1_pendhar': [0, -24],
-  'MONO:mo_chembur': [-22, -16],
+  'MONO:mo_chembur': [-24, -14],
   'MONO:mo_santgadgemaharajchowk': [0, 24],
 };
 
@@ -281,6 +281,7 @@ export function mountMap(
         <button type="button" data-map="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" data-map="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" data-map="me" aria-label="Centre on my position">${iconLocate(20)}</button>
+        <button type="button" data-map="frame" aria-label="Show full MMR network" aria-pressed="false">All</button>
       </div>
       <div class="map-key-wrap">
         <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
@@ -295,6 +296,7 @@ export function mountMap(
   const pickLayerEl = container.querySelector<SVGGElement>('.layer-pick')!;
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
   const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
+  const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
   const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
   const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
   const keyCardEl = container.querySelector<HTMLElement>('.map-key')!;
@@ -325,7 +327,10 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   })();
 
-  const fitView = (): View => {
+  const CORE_BOUNDS = { minX: -140, minY: -765, maxX: 580, maxY: 450 };
+  type FrameMode = 'core' | 'all';
+
+  const fitViewFor = (b: { minX: number; minY: number; maxX: number; maxY: number }): View => {
     const { w: bw, h: bh } = boxSize();
     // Fit the network inside the usable map area above the bottom pill and nearby bar.
     const nearbyH = Math.max(46, nearbyEl.offsetHeight || 46);
@@ -335,23 +340,45 @@ export function mountMap(
     const sidePad = bw < 480 ? 22 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
-    const contentW = bounds.maxX - bounds.minX;
-    const contentH = bounds.maxY - bounds.minY;
+    const contentW = b.maxX - b.minX;
+    const contentH = b.maxY - b.minY;
     const scale = Math.max(contentW / availW, contentH / availH);
     const w = bw * scale;
     const h = bh * scale;
     const leftPx = sidePad + (availW - contentW / scale) / 2;
     const topPx = topPad + (availH - contentH / scale) / 2;
     return {
-      x: bounds.minX - leftPx * scale,
-      y: bounds.minY - topPx * scale,
+      x: b.minX - leftPx * scale,
+      y: b.minY - topPx * scale,
       w,
       h,
     };
   };
 
-  let fit = fitView();
-  let view: View = { ...fit };
+  const defaultFrameMode = (): FrameMode => {
+    const { w, h } = boxSize();
+    return w < 768 || h > w * 1.1 ? 'core' : 'all';
+  };
+  let frameMode: FrameMode = defaultFrameMode();
+  let userToggledFrame = false;
+
+  let fit = fitViewFor(bounds);
+  const activeFit = (): View =>
+    frameMode === 'core' ? fitViewFor(CORE_BOUNDS) : fitViewFor(bounds);
+  let view: View = { ...activeFit() };
+
+  const syncFrameButton = (): void => {
+    if (frameMode === 'core') {
+      frameBtnEl.textContent = 'All';
+      frameBtnEl.setAttribute('aria-pressed', 'false');
+      frameBtnEl.setAttribute('aria-label', 'Show full MMR network');
+    } else {
+      frameBtnEl.textContent = 'Mumbai';
+      frameBtnEl.setAttribute('aria-pressed', 'true');
+      frameBtnEl.setAttribute('aria-label', 'Frame Greater Mumbai core');
+    }
+  };
+  syncFrameButton();
 
   /** Greedy label declutter: hubs/terminals first, then minor names when zoomed in. */
   const declutterLabels = (): void => {
@@ -531,7 +558,8 @@ export function mountMap(
   };
 
   const zoomTarget = (factor: number, cx: number, cy: number, base: View): View => {
-    const nextW = Math.min(fit.w * 1.4, Math.max(fit.w / 10, base.w / factor));
+    const minW = Math.min(fit.w, fitViewFor(CORE_BOUNDS).w) / 10;
+    const nextW = Math.min(fit.w * 1.4, Math.max(minW, base.w / factor));
     const f = nextW / base.w;
     return {
       x: cx - (cx - base.x) * f,
@@ -567,7 +595,6 @@ export function mountMap(
       isLineEnabled(l, {
         includeUpcoming: store.includeUpcoming,
         includeSuspended: store.includeSuspended,
-        rideMode: store.rideMode,
       }),
     );
 
@@ -643,16 +670,29 @@ export function mountMap(
       })
       .join('');
 
-    const xfers = idx.data.transfers
-      .filter((t) => visibleStations.has(t.from) && visibleStations.has(t.to))
+    const visibleXfers = idx.data.transfers
       .map((t) => {
+        if (!visibleStations.has(t.from) || !visibleStations.has(t.to)) return null;
         const a = idx.stationMap.get(t.from)!;
         const b = idx.stationMap.get(t.to)!;
-        if (a.mx === b.mx && a.my === b.my) return '';
+        if (a.mx === b.mx && a.my === b.my) return null;
         const dim = activeRoute !== null && !(routeStationIds.has(t.from) && routeStationIds.has(t.to));
-        return `<line class="xfer${dim ? ' dim' : ''}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="4 4"/>`;
+        return { a, b, dim };
       })
-      .join('');
+      .filter((x): x is { a: Station; b: Station; dim: boolean } => x !== null);
+    const xfers =
+      visibleXfers
+        .map(
+          ({ a, b, dim }) =>
+            `<line class="xfer xfer-pill-casing${dim ? ' dim' : ''}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--fixed-ink)" stroke-width="17.4" stroke-linecap="round"/>`,
+        )
+        .join('') +
+      visibleXfers
+        .map(
+          ({ a, b, dim }) =>
+            `<line class="xfer xfer-pill-core${dim ? ' dim' : ''}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--map-node-fill)" stroke-width="12.2" stroke-linecap="round"/>`,
+        )
+        .join('');
 
     const stationHtml: string[] = [];
     const labelHtml: string[] = [];
@@ -863,7 +903,6 @@ export function mountMap(
       pickTo = null;
     }
     const key = JSON.stringify([
-      store.rideMode,
       store.includeUpcoming,
       store.includeSuspended,
       activeRoute ? [activeRoute.fromId, activeRoute.toId, activeRoute.trainSpeed, activeRoute.totalMinutes] : null,
@@ -879,8 +918,8 @@ export function mountMap(
     renderNearby(input);
     renderMe(input.tracker);
     if (!userMoved) {
-      fit = fitView();
-      view = { ...fit };
+      fit = fitViewFor(bounds);
+      view = { ...activeFit() };
     }
     applyView();
   };
@@ -1022,6 +1061,14 @@ export function mountMap(
     if (ctl === 'zoom-in') zoomBy(1.5);
     else if (ctl === 'zoom-out') zoomBy(1 / 1.5);
     else if (ctl === 'me') centerOnMe();
+    else if (ctl === 'frame') {
+      frameMode = frameMode === 'core' ? 'all' : 'core';
+      userToggledFrame = true;
+      userMoved = false;
+      syncFrameButton();
+      animateTo(activeFit());
+    }
+    if (ctl) return;
 
     if (target.closest('[data-map-key-toggle]')) {
       keyOpen = !keyOpen;
@@ -1071,9 +1118,13 @@ export function mountMap(
 
   const onResize = (): void => {
     if (!last || boxEl.clientWidth <= 0 || boxEl.clientHeight <= 0) return;
-    fit = fitView();
+    fit = fitViewFor(bounds);
+    if (!userToggledFrame && !userMoved) {
+      frameMode = defaultFrameMode();
+      syncFrameButton();
+    }
     if (!userMoved) {
-      view = { ...fit };
+      view = { ...activeFit() };
     } else {
       const { w: bw, h: bh } = boxSize();
       view = { ...view, h: view.w * (bh / bw) };

@@ -1362,6 +1362,11 @@ button.inv:focus-visible,
   transition: opacity var(--t-fast);
 }
 
+#svg .xfer {
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+
 #svg .track-fast.dim,
 #svg .track-slow.dim {
   opacity: 0.25;
@@ -1531,6 +1536,7 @@ button.inv:focus-visible,
   right: max(10px, env(safe-area-inset-right));
   bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
   display: grid;
+  justify-items: end;
   gap: 6px;
   z-index: 5;
 }
@@ -1541,6 +1547,13 @@ button.inv:focus-visible,
   padding: 0;
   font-size: var(--fs-control);
   background: var(--map-card-bg);
+}
+
+.mctl [data-map="frame"] {
+  width: auto;
+  min-width: 48px;
+  padding: 0 8px;
+  font-size: var(--fs-label);
 }
 
 .map-key-wrap {
@@ -2644,6 +2657,9 @@ button.map-nearby-main {
   .mctl button {
     width: 52px;
     min-height: 52px;
+  }
+  .mctl [data-map="frame"] {
+    min-width: 52px;
   }
   .map-key-toggle {
     min-height: 52px;

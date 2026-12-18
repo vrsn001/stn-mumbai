@@ -4,7 +4,7 @@ import path from 'node:path';
 const NETWORK_PATH = path.join(process.cwd(), 'src', 'data', 'network.json');
 
 // Hand-crafted octilinear (0° / 45° / 90°) Mumbai transit schematic grid.
-// X: West (-125) -> East (+1060), Y: North (-1198) -> South (+430).
+// X: West (-125) -> East (+1016), Y: North (-1102) -> South (+430).
 // Every corridor has >= 20 units separation and every station pair >= 18 units.
 const LAYOUT = {
   // === Western Railway (WR) & shared HRW stations (X = 0 spine) ===
@@ -37,14 +37,14 @@ const LAYOUT = {
   r_vasairoad: [0, -846, 'l'],
   r_nallasopara: [0, -886, 'l'],
   r_virar: [0, -926, 'l'],
-  r_vaitarna: [0, -960, 'l'],
-  r_saphale: [0, -994, 'l'],
-  r_kelveroad: [0, -1028, 'l'],
-  r_palghar: [0, -1062, 'l'],
-  r_umroli: [0, -1096, 'l'],
-  r_boisar: [0, -1130, 'l'],
-  r_vangaon: [0, -1164, 'l'],
-  r_dahanuroad: [0, -1198, 'l'],
+  r_vaitarna: [0, -948, 'l'],
+  r_saphale: [0, -970, 'l'],
+  r_kelveroad: [0, -992, 'l'],
+  r_palghar: [0, -1014, 'l'],
+  r_umroli: [0, -1036, 'l'],
+  r_boisar: [0, -1058, 'l'],
+  r_vangaon: [0, -1080, 'l'],
+  r_dahanuroad: [0, -1102, 'l'],
 
   // === Metro Line 2A (Yellow West, X = -90) ===
   m2a_andheriwest: [-90, -305, 'l'],
@@ -81,9 +81,9 @@ const LAYOUT = {
   m7_ovaripada: [60, -653, 'r'],
 
   // === Metro Line 9 (Red North, X = +60) ===
-  m9_pandurangwadi: [60, -726, 'r'],
-  m9_miragaon: [60, -766, 'r'],
-  m9_kashigaon: [60, -806, 'r'],
+  m9_pandurangwadi: [60, -710, 'r'],
+  m9_miragaon: [60, -734, 'r'],
+  m9_kashigaon: [60, -758, 'r'],
 
   // === Metro Line 1 (Blue E-W, Y = -285) ===
   m1_versova: [-125, -285, 'b'],
@@ -160,24 +160,24 @@ const LAYOUT = {
   r_ulhasnagar: [790, -390, 'r'],
   r_ambernath: [820, -360, 'r'],
   r_badlapur: [850, -330, 'r'],
-  r_vangani: [880, -300, 'r'],
-  r_shelu: [910, -270, 'r'],
-  r_neral: [940, -240, 'r'],
-  r_bhivpuriroad: [970, -210, 'r'],
-  r_karjat: [1000, -180, 'r'],
+  r_vangani: [850, -285, 'r'],
+  r_shelu: [850, -240, 'r'],
+  r_neral: [850, -195, 'r'],
+  r_bhivpuriroad: [850, -150, 'r'],
+  r_karjat: [850, -105, 'r'],
 
   // === CRX (Kalyan -> Kasara) ===
-  r_shahad: [760, -480, 'l'],
-  r_ambivli: [790, -510, 'l'],
-  r_titwala: [820, -540, 'l'],
-  r_khadavli: [850, -570, 'l'],
-  r_vasind: [880, -600, 'l'],
-  r_asangaon: [910, -630, 'l'],
-  r_atgaon: [940, -660, 'l'],
-  r_thansit: [970, -690, 'l'],
-  r_khardi: [1000, -720, 'l'],
-  r_umbermali: [1030, -750, 'l'],
-  r_kasara: [1060, -780, 'l'],
+  r_shahad: [756, -476, 'l'],
+  r_ambivli: [782, -502, 'l'],
+  r_titwala: [808, -528, 'l'],
+  r_khadavli: [834, -554, 'l'],
+  r_vasind: [860, -580, 'l'],
+  r_asangaon: [886, -606, 'l'],
+  r_atgaon: [912, -632, 'l'],
+  r_thansit: [938, -658, 'l'],
+  r_khardi: [964, -684, 'l'],
+  r_umbermali: [990, -710, 'l'],
+  r_kasara: [1016, -736, 'l'],
 
   // === Metro Line 4 Phase 1 (Thane Green Line, upcoming) ===
   m4_cadburyjunction: [420, -480, 'l'],
@@ -242,13 +242,13 @@ const LAYOUT = {
   mo_acharyaatrenagar: [185, -12, 'r'],
   mo_antophill: [185, -36, 'r'],
   mo_gtbnagar: [185, -60, 'r'],
-  mo_wadaladepot: [185, -84, 'l'],
-  mo_bhaktipark: [210, -59, 'b'],
-  mo_mysorecolony: [235, -59, 'b'],
-  mo_bharatpetroleum: [260, -59, 'b'],
-  mo_fertilisertownship: [260, -82, 'r'],
-  mo_vnpuravmarg: [260, -104, 'l'],
-  mo_chembur: [260, -126, 'l'],
+  mo_wadaladepot: [185, -85, 'l'],
+  mo_bhaktipark: [210, -60, 'b'],
+  mo_mysorecolony: [235, -60, 'b'],
+  mo_bharatpetroleum: [260, -60, 'b'],
+  mo_fertilisertownship: [260, -80, 'r'],
+  mo_vnpuravmarg: [260, -100, 'l'],
+  mo_chembur: [260, -120, 'l'],
 
   // === Navi Mumbai Metro 1 (NM1) ===
   n1_belapurterminal: [570, -75, 't'],
@@ -259,18 +259,18 @@ const LAYOUT = {
   n1_sector14kharghar: [630, -125, 'r'],
   n1_centralpark: [630, -150, 'l'],
   n1_pethapada: [630, -175, 'l'],
-  n1_sector34kharghar: [655, -200, 'r'],
-  n1_panchanand: [680, -225, 'r'],
-  n1_pendhar: [705, -250, 'r'],
+  n1_sector34kharghar: [650, -195, 't'],
+  n1_panchanand: [690, -195, 'b'],
+  n1_pendhar: [730, -195, 'r'],
 
   // === Uran Line (UR) ===
-  r_bamandongri: [525, -10, 'r'],
-  r_kharkopar: [525, 25, 'r'],
-  r_gavhan: [525, 60, 'r'],
-  r_ranjanpada: [525, 95, 'r'],
-  r_nhavasheva: [495, 125, 'r'],
-  r_dronagiri: [465, 155, 'r'],
-  r_uran: [435, 185, 'r'],
+  r_bamandongri: [550, -20, 'r'],
+  r_kharkopar: [550, 15, 'r'],
+  r_gavhan: [550, 50, 'r'],
+  r_ranjanpada: [550, 85, 'r'],
+  r_nhavasheva: [550, 120, 'r'],
+  r_dronagiri: [550, 155, 'r'],
+  r_uran: [550, 190, 'r'],
 };
 
 function pointSegDist(px, py, ax, ay, bx, by) {

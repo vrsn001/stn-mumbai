@@ -445,7 +445,11 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
 const map = mountMap($('v-map'), idx, {
   onSelectStation: openSheet,
   onPlanRoute: (fromId, toId) => {
-    const plan = planRoute(idx, fromId, toId, { trainSpeed: store.trainSpeed, ...locOpts() });
+    const plan = planRoute(idx, fromId, toId, {
+      trainSpeed: store.trainSpeed,
+      includeUpcoming: store.includeUpcoming,
+      includeSuspended: store.includeSuspended,
+    });
     mapRoute = plan;
     setStore({ routeFrom: fromId, routeTo: toId, singleDest: null });
     if (!plan) toast('No route found');

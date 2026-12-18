@@ -10,11 +10,14 @@ import {
   createGeoBackdropGroup,
   GEO_CANVAS_BOUNDS,
   GEO_FEATURES,
+  GEO_LANDMASSES,
   GEO_NETWORK_BOUNDS,
   GEO_PARK_LABEL,
   GEO_SVG_NS,
+  GEO_WATER_CHANNELS,
   geoPolygonPath,
   renderGeoBackdropMarkup,
+  type GeoFeature,
 } from '../src/data/mapBackdrop';
 import { filterStations, mountRoute } from '../src/ui/route';
 import { meSchematicPoint, mountMap, schematicPoint } from '../src/ui/map';
@@ -227,26 +230,32 @@ describe('Octilinear schematic Map', () => {
     window.dispatchEvent(pointer('pointerup', clientX, clientY));
   }
 
-  it('renders all enabled lines and hides upcoming/suspended by default', () => {
+  it('renders all enabled lines in both rideModes and hides upcoming/suspended by default', () => {
     const { container, ctrl } = mountMapHarness();
+    const liveLines = ['WR', 'CR', 'HR', 'L1', 'L2A', 'L2B', 'L3', 'L7', 'L9', 'NM1'];
+
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
     expect(container.querySelector('svg')).not.toBeNull();
-    expect(container.querySelector('[data-line="WR"]')).not.toBeNull();
-    expect(container.querySelector('[data-line="L1"]')).toBeNull();
+    for (const id of liveLines) {
+      expect(container.querySelector(`[data-line="${id}"]`)).not.toBeNull();
+    }
+    expect(container.querySelector('[data-line="L4"]')).toBeNull();
+    expect(container.querySelector('[data-line="MONO"]')).toBeNull();
 
     ctrl.render({
       tracker: createTrackerState(),
       store: { ...defaultStore(), rideMode: 'metro' },
       activeRoute: null,
     });
-    expect(container.querySelector('[data-line="L1"]')).not.toBeNull();
-    expect(container.querySelector('[data-line="WR"]')).toBeNull();
+    for (const id of liveLines) {
+      expect(container.querySelector(`[data-line="${id}"]`)).not.toBeNull();
+    }
     expect(container.querySelector('[data-line="L4"]')).toBeNull();
     expect(container.querySelector('[data-line="MONO"]')).toBeNull();
 
     ctrl.render({
       tracker: createTrackerState(),
-      store: { ...defaultStore(), rideMode: 'metro', includeUpcoming: true, includeSuspended: true },
+      store: { ...defaultStore(), rideMode: 'local', includeUpcoming: true, includeSuspended: true },
       activeRoute: null,
     });
     expect(container.querySelector('[data-line="L4"]')).not.toBeNull();
@@ -401,43 +410,63 @@ describe('Octilinear schematic Map', () => {
     expect(wrSlow.getAttribute('points')).not.toBe(wrFast.getAttribute('points'));
     expect(container.querySelector('polyline.track-fast[data-fast-line="CR"]')).not.toBeNull();
 
-    // CRK (all fastStops) and HR (no fastStops) render single tracks
+    // CRK, HR, and Metro/NM1 lines render single tracks alongside WR/CR parallel tracks
     expect(container.querySelector('polyline[data-line="CRK"]:not(.track-slow)')).not.toBeNull();
     expect(container.querySelector('polyline.track-fast[data-fast-line="CRK"]')).toBeNull();
     expect(container.querySelector('polyline[data-line="HR"]:not(.track-slow)')).not.toBeNull();
+    for (const singleId of ['L1', 'L2A', 'L2B', 'L3', 'L7', 'L9', 'NM1']) {
+      expect(container.querySelector(`polyline[data-line="${singleId}"]:not(.track-slow)`)).not.toBeNull();
+      expect(container.querySelector(`polyline.track-fast[data-fast-line="${singleId}"]`)).toBeNull();
+    }
 
     // Stop marker classification
     expect(container.querySelector('circle.st.st-slow[data-station="r_marinelines"]')).not.toBeNull();
     expect(container.querySelector('circle.st.st-all[data-station="r_mumbaicentral"]')).not.toBeNull();
+    expect(container.querySelector('circle.st.st-all[data-station="m1_azadnagar"]')).not.toBeNull();
     expect(container.querySelector('circle.st.st-major[data-station="r_churchgate"]')).not.toBeNull();
 
-    // Outer terminus badges render; internal branch junctions do not
-    const wrBadge = container.querySelector('.term-badge[data-line-badge="WR"][data-terminus="r_churchgate"]');
-    expect(wrBadge?.textContent).toBe('W');
+    // Outer terminus badges render for all live lines; internal branch junctions do not
+    const expectedBadges: Array<[string, string, string]> = [
+      ['WR', 'r_churchgate', 'W'],
+      ['CR', 'r_csmt', 'C'],
+      ['HR', 'r_csmt', 'H'],
+      ['THR', 'r_thane', 'TH'],
+      ['UR', 'r_uran', 'U'],
+      ['L1', 'm1_versova', '1'],
+      ['L2A', 'm2a_andheriwest', '2A'],
+      ['L2B', 'm2b_chembur', '2B'],
+      ['L3', 'm3_cuffeparade', '3'],
+      ['L7', 'm7_gundavali', '7'],
+      ['L9', 'm9_kashigaon', '9'],
+      ['NM1', 'n1_pendhar', 'N1'],
+    ];
+    for (const [lineId, terminusId, code] of expectedBadges) {
+      const badge = container.querySelector(`.term-badge[data-line-badge="${lineId}"][data-terminus="${terminusId}"]`);
+      expect(badge?.textContent).toBe(code);
+    }
     expect(container.querySelector('.term-badge[data-line-badge="WR"][data-terminus="r_dahanuroad"]')).not.toBeNull();
-    expect(container.querySelector('.term-badge[data-line-badge="CR"][data-terminus="r_csmt"]')).not.toBeNull();
     expect(container.querySelector('.term-badge[data-terminus="r_kalyan"]')).toBeNull();
 
-    // Active route dims non-route parallel tracks and terminus badges
+    // Active route dims non-route parallel tracks, metro tracks, and terminus badges
     const plan = planRoute(idx, 'r_churchgate', 'r_borivali', { trainSpeed: 'fast' })!;
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: plan });
     expect(container.querySelector('.track-fast[data-fast-line="CR"]')?.classList.contains('dim')).toBe(true);
     expect(container.querySelector('.track-slow[data-line="CR"]')?.classList.contains('dim')).toBe(true);
+    expect(container.querySelector('[data-line="L1"]')?.classList.contains('dim')).toBe(true);
     expect(container.querySelector('.term-badge[data-line-badge="CR"]')?.classList.contains('dim')).toBe(true);
     expect(container.querySelector('.track-fast[data-fast-line="WR"]')?.classList.contains('dim')).toBe(false);
 
-    // Metro mode has no fast/slow split and renders metro/NM1/MONO terminus badges
+    // Metro rideMode with upcoming/suspended enabled keeps suburban fast/slow alongside L4 and MONO
     ctrl.render({
       tracker: createTrackerState(),
       store: { ...defaultStore(), rideMode: 'metro', includeUpcoming: true, includeSuspended: true },
       activeRoute: null,
     });
-    expect(container.querySelector('.track-fast')).toBeNull();
-    expect(container.querySelector('.track-slow')).toBeNull();
-    expect(container.querySelector('.st-slow')).toBeNull();
-    expect(container.querySelector('circle.st.st-all[data-station="m1_azadnagar"]')).not.toBeNull();
-    expect(container.querySelector('.term-badge[data-line-badge="L1"][data-terminus="m1_versova"]')?.textContent).toBe('1');
-    expect(container.querySelector('.term-badge[data-line-badge="NM1"][data-terminus="n1_pendhar"]')?.textContent).toBe('N1');
+    expect(container.querySelector('polyline.track-fast[data-fast-line="WR"]')).not.toBeNull();
+    expect(container.querySelector('polyline.track-slow[data-line="WR"]')).not.toBeNull();
+    expect(container.querySelector('polyline[data-line="L4"]:not(.track-slow)')).not.toBeNull();
+    expect(container.querySelector('polyline[data-line="MONO"]:not(.track-slow)')).not.toBeNull();
+    expect(container.querySelector('.term-badge[data-line-badge="L4"][data-terminus="m4_gaimukh"]')?.textContent).toBe('4');
     expect(container.querySelector('.term-badge[data-line-badge="MONO"][data-terminus="mo_chembur"]')?.textContent).toBe('M');
   });
 
@@ -452,7 +481,9 @@ describe('Octilinear schematic Map', () => {
     expect(toggle.textContent).toBe('Hide key');
     expect(card.dataset.open).toBe('true');
     expect(card.querySelector('[data-key-group="suburban"]')).not.toBeNull();
-    expect(card.querySelector('[data-key-group="metro"]')).toBeNull();
+    expect(card.querySelector('[data-key-group="metro"]')).not.toBeNull();
+    expect(card.querySelector('[data-key-group="navi-mumbai"]')).not.toBeNull();
+    expect(card.querySelector('[data-key-group="monorail"]')).toBeNull();
     expect(card.querySelectorAll('.map-key-sym')).toHaveLength(5);
 
     toggle.click();
@@ -481,7 +512,7 @@ describe('Octilinear schematic Map', () => {
     expect(container.querySelector('[data-legend-line="WR"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.track-fast[data-fast-line="WR"]')?.classList.contains('dim')).toBe(false);
 
-    // Narrow viewport defaults map key collapsed
+    // Narrow viewport defaults map key collapsed and shows monorail group when includeSuspended is true
     const prevWidth = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
     try {
@@ -493,11 +524,234 @@ describe('Octilinear schematic Map', () => {
       });
       expect(narrow.container.querySelector('.map-key-toggle')?.getAttribute('aria-expanded')).toBe('false');
       expect(narrow.container.querySelector<HTMLElement>('.map-key')?.dataset.open).toBe('false');
+      expect(narrow.container.querySelector('[data-key-group="suburban"]')).not.toBeNull();
       expect(narrow.container.querySelector('[data-key-group="metro"]')).not.toBeNull();
       expect(narrow.container.querySelector('[data-key-group="navi-mumbai"]')).not.toBeNull();
       expect(narrow.container.querySelector('[data-key-group="monorail"]')).not.toBeNull();
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: prevWidth, configurable: true });
+    }
+  });
+
+  it('renders interchange connector capsules in g-xfers before g-stations and dims non-route transfers', () => {
+    const { container, ctrl } = mountMapHarness();
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+
+    const staticLayer = container.querySelector('.layer-static')!;
+    const children = [...staticLayer.children];
+    const gXfers = staticLayer.querySelector('.g-xfers')!;
+    const gStations = staticLayer.querySelector('.g-stations')!;
+    expect(gXfers).not.toBeNull();
+    expect(gStations).not.toBeNull();
+    expect(children.indexOf(gXfers)).toBeLessThan(children.indexOf(gStations));
+
+    const findCapsuleLines = (idA: string, idB: string, cls: string): SVGLineElement[] => {
+      const a = idx.stationMap.get(idA)!;
+      const b = idx.stationMap.get(idB)!;
+      const currentXfers = staticLayer.querySelector('.g-xfers')!;
+      return [...currentXfers.querySelectorAll<SVGLineElement>(`line.${cls}`)].filter((el) => {
+        const x1 = Number(el.getAttribute('x1'));
+        const y1 = Number(el.getAttribute('y1'));
+        const x2 = Number(el.getAttribute('x2'));
+        const y2 = Number(el.getAttribute('y2'));
+        return (
+          (x1 === a.mx && y1 === a.my && x2 === b.mx && y2 === b.my) ||
+          (x1 === b.mx && y1 === b.my && x2 === a.mx && y2 === a.my)
+        );
+      });
+    };
+
+    const interchanges: Array<[string, string]> = [
+      ['r_dadar', 'm3_dadar'],
+      ['r_andheri', 'm1_andheri'],
+      ['r_csmt', 'm3_csmt'],
+      ['r_ghatkopar', 'm1_ghatkopar'],
+      ['r_chembur', 'm2b_chembur'],
+      ['r_belapur', 'n1_belapurterminal'],
+      ['r_parel', 'r_prabhadevi'],
+    ];
+    for (const [a, b] of interchanges) {
+      const casings = findCapsuleLines(a, b, 'xfer-pill-casing');
+      const cores = findCapsuleLines(a, b, 'xfer-pill-core');
+      expect(casings).toHaveLength(1);
+      expect(cores).toHaveLength(1);
+      expect(casings[0].getAttribute('stroke-linecap')).toBe('round');
+      expect(cores[0].getAttribute('stroke-linecap')).toBe('round');
+      expect(casings[0].classList.contains('dim')).toBe(false);
+      expect(cores[0].classList.contains('dim')).toBe(false);
+    }
+
+    // Active route dims non-route transfer capsules while keeping the route's transfer undimmed
+    const plan = planRoute(idx, 'r_churchgate', 'm1_ghatkopar', { trainSpeed: 'fast' })!;
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: plan });
+
+    expect(findCapsuleLines('r_ghatkopar', 'm1_ghatkopar', 'xfer-pill-casing')[0].classList.contains('dim')).toBe(false);
+    expect(findCapsuleLines('r_ghatkopar', 'm1_ghatkopar', 'xfer-pill-core')[0].classList.contains('dim')).toBe(false);
+    for (const [a, b] of [
+      ['r_dadar', 'm3_dadar'],
+      ['r_csmt', 'm3_csmt'],
+      ['r_belapur', 'n1_belapurterminal'],
+    ] as const) {
+      expect(findCapsuleLines(a, b, 'xfer-pill-casing')[0].classList.contains('dim')).toBe(true);
+      expect(findCapsuleLines(a, b, 'xfer-pill-core')[0].classList.contains('dim')).toBe(true);
+    }
+  });
+
+  it('frames Greater Mumbai Core on portrait, toggles All/Mumbai MMR framing, allows zoom-out, and defaults to All on desktop', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    try {
+      const parseBox = (svg: SVGSVGElement): { x: number; y: number; w: number; h: number } => {
+        const [x, y, w, h] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+        return { x, y, w, h };
+      };
+      const containsStation = (box: { x: number; y: number; w: number; h: number }, id: string): boolean => {
+        const st = idx.stationMap.get(id)!;
+        return st.mx >= box.x && st.mx <= box.x + box.w && st.my >= box.y && st.my <= box.y + box.h;
+      };
+
+      // Portrait fallback (390x640) starts in 'core'
+      const { container, ctrl } = mountMapHarness();
+      ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+
+      const svg = container.querySelector<SVGSVGElement>('svg')!;
+      const frameBtn = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
+      expect(frameBtn.textContent).toBe('All');
+      expect(frameBtn.getAttribute('aria-pressed')).toBe('false');
+      const coreBox = parseBox(svg);
+
+      // Click [All] -> full MMR framing
+      frameBtn.click();
+      expect(frameBtn.textContent).toBe('Mumbai');
+      expect(frameBtn.getAttribute('aria-pressed')).toBe('true');
+      const allBox = parseBox(svg);
+      expect(coreBox.w).toBeLessThan(allBox.w);
+      expect(containsStation(allBox, 'r_dahanuroad')).toBe(true);
+      expect(containsStation(allBox, 'r_kasara')).toBe(true);
+
+      // Click [Mumbai] -> returns to 'core'
+      frameBtn.click();
+      expect(frameBtn.textContent).toBe('All');
+      expect(frameBtn.getAttribute('aria-pressed')).toBe('false');
+      expect(parseBox(svg).w).toBeCloseTo(coreBox.w, 3);
+
+      // Zooming out from 'core' is not clamped to core width and can reach full MMR
+      ctrl.zoomBy(0.2);
+      const zoomedOutBox = parseBox(svg);
+      expect(zoomedOutBox.w).toBeGreaterThan(coreBox.w);
+      expect(zoomedOutBox.w).toBeGreaterThanOrEqual(allBox.w);
+      expect(containsStation(zoomedOutBox, 'r_dahanuroad')).toBe(true);
+      expect(containsStation(zoomedOutBox, 'r_kasara')).toBe(true);
+
+      // Wide desktop dimensions (1280x800) default to 'all'
+      const widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280);
+      const heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+      try {
+        const desktop = mountMapHarness();
+        desktop.ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+        const desktopFrameBtn = desktop.container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
+        expect(desktopFrameBtn.textContent).toBe('Mumbai');
+        expect(desktopFrameBtn.getAttribute('aria-pressed')).toBe('true');
+      } finally {
+        widthSpy.mockRestore();
+        heightSpy.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('places outer and island stations inside GEO_LANDMASSES and outside GEO_WATER_CHANNELS', () => {
+    type Pt = readonly [number, number];
+
+    const sampleFeatureRings = (feature: GeoFeature): Pt[][] => {
+      if (!feature.path) return [feature.points.map(([x, y]) => [x, y] as const)];
+      const tokens = feature.path.match(/[MLCZmlcz]|-?\d+(?:\.\d+)?/g) ?? [];
+      const rings: Pt[][] = [];
+      let ring: Pt[] = [];
+      let i = 0;
+      let cx = 0;
+      let cy = 0;
+      const num = (): number => Number(tokens[i++]);
+      while (i < tokens.length) {
+        const cmd = tokens[i++];
+        if (cmd === 'M') {
+          if (ring.length > 0) rings.push(ring);
+          cx = num();
+          cy = num();
+          ring = [[cx, cy]];
+        } else if (cmd === 'L') {
+          cx = num();
+          cy = num();
+          ring.push([cx, cy]);
+        } else if (cmd === 'C') {
+          const x1 = num();
+          const y1 = num();
+          const x2 = num();
+          const y2 = num();
+          const x = num();
+          const y = num();
+          const steps = 20;
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const u = 1 - t;
+            const bx = u * u * u * cx + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x;
+            const by = u * u * u * cy + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y;
+            ring.push([bx, by]);
+          }
+          cx = x;
+          cy = y;
+        } else if (cmd === 'Z' || cmd === 'z') {
+          if (ring.length > 0) {
+            rings.push(ring);
+            ring = [];
+          }
+        }
+      }
+      if (ring.length > 0) rings.push(ring);
+      return rings;
+    };
+
+    const pointInRing = (px: number, py: number, ring: readonly Pt[]): boolean => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        const intersects = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
+        if (intersects) inside = !inside;
+      }
+      return inside;
+    };
+
+    const pointInFeature = (px: number, py: number, feature: GeoFeature): boolean => {
+      let inside = false;
+      for (const ring of sampleFeatureRings(feature)) {
+        if (pointInRing(px, py, ring)) inside = !inside;
+      }
+      return inside;
+    };
+
+    const lands = GEO_LANDMASSES.filter((f) => ['salsette', 'mainland', 'navi-mumbai'].includes(f.id));
+    const waters = GEO_WATER_CHANNELS.filter((f) =>
+      ['vasai-creek', 'thane-creek', 'mahim-bay', 'back-bay'].includes(f.id),
+    );
+    expect(lands).toHaveLength(3);
+    expect(waters).toHaveLength(4);
+
+    for (const stationId of ['r_kalyan', 'r_karjat', 'r_dahanuroad', 'r_uran', 'm3_cuffeparade']) {
+      const st = idx.stationMap.get(stationId)!;
+      expect(st).toBeDefined();
+      expect(lands.some((land) => pointInFeature(st.mx, st.my, land))).toBe(true);
+      expect(waters.some((water) => pointInFeature(st.mx, st.my, water))).toBe(false);
     }
   });
 
