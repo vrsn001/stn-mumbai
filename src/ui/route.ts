@@ -274,7 +274,7 @@ export function mountRoute(
           <button type="button" data-speed="slow" data-focus-key="speed-slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">Slow only</button>
         </div>`
         }
-        ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);border-top:0;min-height:46px">Reverse last trip</button>' : ''}
+        ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);min-height:46px">Reverse last trip</button>' : ''}
       </div>
       <div class="res">${results}</div>
     `;

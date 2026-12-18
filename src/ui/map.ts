@@ -1,10 +1,11 @@
 import type { Station } from '../data/types';
-import { hav, lumContrast } from '../core/geo';
+import { renderGeoBackdropMarkup } from '../data/mapBackdrop';
+import { fmtDist, hav, lumContrast } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
-import { esc } from './dom';
+import { esc, shortLineName, stationPrimaryLine } from './dom';
 import { iconLocate } from './icons';
 
 export interface MapRenderInput {
@@ -15,6 +16,8 @@ export interface MapRenderInput {
 
 export interface MapCallbacks {
   onSelectStation: (stationId: string) => void;
+  onPlanRoute?: (fromId: string, toId: string) => void;
+  onClearRoute?: () => void;
 }
 
 export interface MapController {
@@ -111,34 +114,191 @@ function pointsAttr(pts: Pt[]): string {
   return pts.map((p) => `${p.x},${p.y}`).join(' ');
 }
 
+const TRACK_OFFSET = 3.4;
+
+/** Offsets an octilinear polyline perpendicular to each segment (mitered at vertices). */
+function offsetPolyline(pts: Pt[], offset: number): Pt[] {
+  if (pts.length < 2 || offset === 0) return pts;
+  const segNorms: Pt[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i + 1].x - pts[i].x;
+    const dy = pts[i + 1].y - pts[i].y;
+    const len = Math.hypot(dx, dy);
+    segNorms.push(len > 0 ? { x: -dy / len, y: dx / len } : { x: 0, y: 0 });
+  }
+  return pts.map((p, i) => {
+    if (i === 0) {
+      const n = segNorms[0];
+      return { x: p.x + n.x * offset, y: p.y + n.y * offset };
+    }
+    if (i === pts.length - 1) {
+      const n = segNorms[segNorms.length - 1];
+      return { x: p.x + n.x * offset, y: p.y + n.y * offset };
+    }
+    const n1 = segNorms[i - 1];
+    const n2 = segNorms[i];
+    const mx = n1.x + n2.x;
+    const my = n1.y + n2.y;
+    const mLen = Math.hypot(mx, my);
+    if (mLen < 1e-6) {
+      return { x: p.x + n1.x * offset, y: p.y + n1.y * offset };
+    }
+    const ux = mx / mLen;
+    const uy = my / mLen;
+    const dot = ux * n1.x + uy * n1.y;
+    const miter = dot > 0.25 ? Math.min(2, 1 / dot) : 1;
+    return { x: p.x + ux * offset * miter, y: p.y + uy * offset * miter };
+  });
+}
+
+function hasFastSlowSplit(line: IndexedLine): boolean {
+  return (
+    Array.isArray(line.fastStops) &&
+    line.fastStops.length > 0 &&
+    line.fastStops.length < line.stations.length
+  );
+}
+
+function terminusBadgeCode(line: IndexedLine): string {
+  if (line.id === 'MONO') return 'M';
+  if (line.id === 'NM1') return 'N1';
+  return line.code;
+}
+
 /**
- * Mounts the octilinear schematic SVG map with zoom/pan/pinch, line legend, route overlay and live rider dot.
+ * Non-colliding schematic offsets `[dx, dy]` for outer line terminus badges.
+ * Internal branch junctions (`r_kalyan`, `r_wadalaroad`, `r_turbhe`) are omitted.
+ */
+const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
+  'WR:r_churchgate': [22, 0],
+  'WR:r_dahanuroad': [22, 0],
+  'CR:r_csmt': [-22, 0],
+  'CRK:r_karjat': [0, 22],
+  'CRX:r_kasara': [22, 0],
+  'HR:r_csmt': [-44, 0],
+  'HR:r_panvel': [0, 22],
+  'HRW:r_goregaon': [22, 0],
+  'THR:r_thane': [0, 24],
+  'THR:r_vashi': [0, 22],
+  'THR2:r_juinagar': [-22, 0],
+  'UR:r_seawoods': [-20, 20],
+  'UR:r_uran': [0, 22],
+  'L1:m1_versova': [-22, 0],
+  'L1:m1_ghatkopar': [-22, 0],
+  'L2A:m2a_dahisareast': [-22, -22],
+  'L2A:m2a_andheriwest': [22, 0],
+  'L2B:m2b_chembur': [-16, -18],
+  'L2B:m2b_mandale': [22, 0],
+  'L3:m3_aareyjvlr': [0, -22],
+  'L3:m3_cuffeparade': [0, 22],
+  'L4:m4_cadburyjunction': [22, 0],
+  'L4:m4_gaimukh': [22, 0],
+  'L7:m7_gundavali': [-20, -20],
+  'L7:m2a_dahisareast': [-22, 22],
+  'L9:m2a_dahisareast': [20, -22],
+  'L9:m9_kashigaon': [0, -22],
+  'NM1:n1_belapurterminal': [-22, -4],
+  'NM1:n1_pendhar': [0, -22],
+  'MONO:mo_chembur': [-20, -14],
+  'MONO:mo_santgadgemaharajchowk': [0, 22],
+};
+
+function renderTerminusBadge(line: IndexedLine, st: Station, dim: boolean): string {
+  const offset = TERMINUS_BADGE_OFFSETS[`${line.id}:${st.id}`];
+  if (!offset) return '';
+  const code = terminusBadgeCode(line);
+  const bx = st.mx + offset[0];
+  const by = st.my + offset[1];
+  const bw = code.length > 1 ? 24 : 18;
+  const bh = 18;
+  const fg = lumContrast(line.color);
+  return `<g class="term-badge${dim ? ' dim' : ''}" data-line-badge="${esc(line.id)}" data-terminus="${esc(st.id)}"><rect x="${bx - bw / 2}" y="${by - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="${esc(line.color)}" stroke="var(--ink)" stroke-width="1.8"/><text x="${bx}" y="${by}" dy="0.35em" text-anchor="middle" font-size="11" style="fill:${fg};stroke:none;font-weight:700">${esc(code)}</text></g>`;
+}
+
+interface KeyGroupDef {
+  id: 'suburban' | 'metro' | 'navi-mumbai' | 'monorail';
+  label: string;
+  match: (line: IndexedLine) => boolean;
+}
+
+const KEY_GROUPS: readonly KeyGroupDef[] = [
+  { id: 'suburban', label: 'Suburban', match: (l) => l.kind === 'rail' },
+  { id: 'metro', label: 'Metro', match: (l) => l.kind === 'metro' && l.id !== 'NM1' },
+  { id: 'navi-mumbai', label: 'Navi Mumbai Metro', match: (l) => l.id === 'NM1' },
+  { id: 'monorail', label: 'Monorail', match: (l) => l.kind === 'mono' },
+];
+
+function renderKeySymbols(): string {
+  return `
+    <div class="map-key-symbols" aria-label="Map symbols">
+      <div class="map-key-sym">
+        <span class="map-key-swatch sw-tracks" aria-hidden="true"></span>
+        <span>Fast &amp; slow tracks</span>
+      </div>
+      <div class="map-key-sym">
+        <span class="map-key-swatch sw-all" aria-hidden="true"></span>
+        <span>All trains</span>
+      </div>
+      <div class="map-key-sym">
+        <span class="map-key-swatch sw-slow" aria-hidden="true"></span>
+        <span>Slow only</span>
+      </div>
+      <div class="map-key-sym">
+        <span class="map-key-swatch sw-major" aria-hidden="true"></span>
+        <span>Interchange</span>
+      </div>
+      <div class="map-key-sym">
+        <span class="map-key-swatch sw-upcoming" aria-hidden="true"></span>
+        <span>Upcoming / suspended</span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Mounts the octilinear schematic SVG map with zoom/pan/pinch, collapsible map key, tap-to-route pill, nearby stop bar, route overlay and live rider dot.
  */
 export function mountMap(
   container: HTMLElement,
   idx: NetworkIndex,
   callbacks: MapCallbacks,
 ): MapController {
+  const supportsRoutePick = typeof callbacks.onPlanRoute === 'function';
+  let keyOpen = typeof window === 'undefined' ? true : window.innerWidth >= 640;
+  let mapMode: 'route' | 'inspect' = supportsRoutePick ? 'route' : 'inspect';
+  let pickFrom: string | null = null;
+  let pickTo: string | null = null;
+
   container.innerHTML = `
     <div id="mapBox">
       <svg id="svg" xmlns="${SVG_NS}" role="img" aria-label="Mumbai network schematic map">
         <g class="layer-static"></g>
+        <g class="layer-pick"></g>
         <g class="layer-me"></g>
       </svg>
+      <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
         <button type="button" data-map="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" data-map="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" data-map="me" aria-label="Centre on my position">${iconLocate(20)}</button>
       </div>
-      <div class="legend"></div>
+      <div class="map-key-wrap">
+        <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
+        <div id="map-key-card" class="map-key" data-open="${keyOpen}"></div>
+      </div>
+      <button type="button" class="map-nearby empty" disabled aria-live="polite">Locating nearby stop…</button>
     </div>
   `;
   const boxEl = container.querySelector<HTMLElement>('#mapBox')!;
   const svgEl = container.querySelector<SVGSVGElement>('#svg')!;
   const staticEl = container.querySelector<SVGGElement>('.layer-static')!;
+  const pickLayerEl = container.querySelector<SVGGElement>('.layer-pick')!;
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
   const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
-  const legendEl = container.querySelector<HTMLElement>('.legend')!;
+  const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
+  const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
+  const keyCardEl = container.querySelector<HTMLElement>('.map-key')!;
+  const nearbyEl = container.querySelector<HTMLButtonElement>('.map-nearby')!;
 
   const hiddenFamilies = new Set<string>();
   let last: MapRenderInput | null = null;
@@ -167,10 +327,11 @@ export function mountMap(
 
   const fitView = (): View => {
     const { w: bw, h: bh } = boxSize();
-    // Fit the network inside the usable map area above the bottom legend, centred both ways.
-    const legendH = Math.max(46, legendEl.offsetHeight || 46);
-    const topPad = 20;
-    const bottomPad = legendH + 10 + 16;
+    // Fit the network inside the usable map area between top pill and bottom nearby bar.
+    const nearbyH = Math.max(46, nearbyEl.offsetHeight || 46);
+    const pillH = Math.max(40, pickPillEl.offsetHeight || 40);
+    const topPad = Math.min(72, pillH + 16);
+    const bottomPad = nearbyH + 18;
     const sidePad = bw < 480 ? 22 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
@@ -213,8 +374,15 @@ export function mountMap(
       const top = r.height ? r.top - br.top : fallback.top;
       return { x0: left, y0: top, x1: left + width, y1: top + height };
     };
-    const controlBox = relRect(mctlEl, { left: bw - 58, top: 10, width: 48, height: 150 });
-    const legendBox = relRect(legendEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
+    const blockers = [
+      relRect(mctlEl, { left: bw - 58, top: 10, width: 48, height: 150 }),
+      relRect(keyToggleEl, { left: bw - 146, top: 10, width: 80, height: 46 }),
+      relRect(pickPillEl, { left: 10, top: 10, width: Math.min(260, bw - 170), height: 44 }),
+    ];
+    if (keyOpen) {
+      blockers.push(relRect(keyCardEl, { left: bw - 306, top: 62, width: 240, height: 220 }));
+    }
+    const nearbyBox = relRect(nearbyEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
       .map((el) => ({
@@ -267,18 +435,16 @@ export function mountMap(
         else if (x1 > bw - LABEL_EDGE_PX) shiftX = bw - LABEL_EDGE_PX - x1;
         x0 += shiftX;
         x1 += shiftX;
-        const maxBottom = legendBox.y0 - LABEL_EDGE_PX;
+        const maxBottom = nearbyBox.y0 - LABEL_EDGE_PX;
         let shiftY = 0;
         if (y0 < LABEL_EDGE_PX) shiftY = LABEL_EDGE_PX - y0;
         else if (y1 > maxBottom) shiftY = maxBottom - y1;
         y0 += shiftY;
         y1 += shiftY;
         if (x0 < 0 || x1 > bw || y0 < 0 || y1 > bh) continue;
-        const hitsControl =
-          x0 < controlBox.x1 + 4 &&
-          x1 > controlBox.x0 - 4 &&
-          y0 < controlBox.y1 + 4 &&
-          y1 > controlBox.y0 - 4;
+        const hitsControl = blockers.some(
+          (b) => x0 < b.x1 + 4 && x1 > b.x0 - 4 && y0 < b.y1 + 4 && y1 > b.y0 - 4,
+        );
         if (hitsControl) continue;
         const gapX = showMinors ? 8 : 20;
         const gapY = showMinors ? 6 : 52;
@@ -374,10 +540,17 @@ export function mountMap(
       hiddenFamilies.has(l.family) || (activeRoute !== null && !routeLineIds.has(l.id));
 
     const visibleStations = new Map<string, Station>();
+    const fastCorridorStations = new Set<string>();
+    const fastStopStations = new Set<string>();
     for (const l of lines) {
+      const split = hasFastSlowSplit(l);
+      if (split && l.fastStops) {
+        for (const sid of l.fastStops) fastStopStations.add(sid);
+      }
       for (const sid of l.stations) {
         const st = idx.stationMap.get(sid);
         if (st) visibleStations.set(sid, st);
+        if (split) fastCorridorStations.add(sid);
       }
     }
 
@@ -388,7 +561,29 @@ export function mountMap(
           .filter((s): s is Station => s !== undefined)
           .map((s) => ({ x: s.mx, y: s.my }));
         const dash = l.status === 'upcoming' || l.status === 'suspended' ? ' stroke-dasharray="14 10"' : '';
+        const dimCls = lineDim(l) ? ' dim' : '';
+        if (hasFastSlowSplit(l)) {
+          const fastPts = offsetPolyline(pts, -TRACK_OFFSET);
+          const slowPts = offsetPolyline(pts, TRACK_OFFSET);
+          return (
+            `<polyline data-line="${esc(l.id)}" class="track-slow${dimCls}" points="${pointsAttr(slowPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"${dash}/>` +
+            `<polyline data-fast-line="${esc(l.id)}" class="track-fast${dimCls}" points="${pointsAttr(fastPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"${dash}/>`
+          );
+        }
         return `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
+      })
+      .join('');
+
+    const termBadgesHtml = lines
+      .map((l) => {
+        if (l.stations.length === 0) return '';
+        const dim = lineDim(l);
+        const start = idx.stationMap.get(l.stations[0]);
+        const end = idx.stationMap.get(l.stations[l.stations.length - 1]);
+        return (
+          (start ? renderTerminusBadge(l, start, dim) : '') +
+          (end && end.id !== start?.id ? renderTerminusBadge(l, end, dim) : '')
+        );
       })
       .join('');
 
@@ -417,9 +612,20 @@ export function mountMap(
           return l && (l.stations[0] === st.id || l.stations[l.stations.length - 1] === st.id);
         });
       const dim = activeRoute !== null && !routeStationIds.has(st.id);
-      stationHtml.push(
-        `<circle class="st${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="${major}" cx="${st.mx}" cy="${st.my}" r="${major ? 8 : 4.5}" stroke-width="${major ? 3 : 2}"/>`,
-      );
+      const slowOnly = !major && fastCorridorStations.has(st.id) && !fastStopStations.has(st.id);
+      if (major) {
+        stationHtml.push(
+          `<circle class="st st-major${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="true" cx="${st.mx}" cy="${st.my}" r="8" stroke-width="3"/>`,
+        );
+      } else if (slowOnly) {
+        stationHtml.push(
+          `<circle class="st st-slow${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.6" stroke-width="2"/>`,
+        );
+      } else {
+        stationHtml.push(
+          `<circle class="st st-all${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.8" stroke-width="1.8" style="fill:var(--ink);stroke:var(--bg)"/>`,
+        );
+      }
       const la = labelAttrs(st.lp);
       labelHtml.push(
         `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
@@ -466,18 +672,120 @@ export function mountMap(
       overlay = `<g class="route-overlay">${parts.join('')}${markers.join('')}</g>`;
     }
 
-    return `<g class="g-lines">${linePaths}</g><g class="g-xfers">${xfers}</g><g class="g-stations">${stationHtml.join('')}</g>${overlay}<g class="g-labels">${labelHtml.join('')}</g>`;
+    return `${renderGeoBackdropMarkup()}<g class="g-lines">${linePaths}</g><g class="g-xfers">${xfers}</g><g class="g-stations">${stationHtml.join('')}</g><g class="g-badges">${termBadgesHtml}</g>${overlay}<g class="g-labels">${labelHtml.join('')}</g>`;
   };
 
-  const renderLegend = (store: StoreData): void => {
-    const seen = new Set<string>();
-    legendEl.innerHTML = enabledLines(store)
-      .filter((l) => (seen.has(l.family) ? false : (seen.add(l.family), true)))
-      .map(
-        (l) =>
-          `<button type="button" data-legend-line="${esc(l.id)}" data-family="${esc(l.family)}" class="${hiddenFamilies.has(l.family) ? 'dim' : ''}" aria-pressed="${!hiddenFamilies.has(l.family)}" style="background:${esc(l.color)};color:${lumContrast(l.color)}">${esc(l.code)}</button>`,
-      )
-      .join('');
+  const renderKey = (store: StoreData): void => {
+    const lines = enabledLines(store);
+    const groupsHtml = KEY_GROUPS.map((group) => {
+      const seen = new Set<string>();
+      const groupLines = lines.filter((l) => {
+        if (!group.match(l) || seen.has(l.family)) return false;
+        seen.add(l.family);
+        return true;
+      });
+      if (groupLines.length === 0) return '';
+      const chips = groupLines
+        .map(
+          (l) =>
+            `<button type="button" data-legend-line="${esc(l.id)}" data-family="${esc(l.family)}" class="${hiddenFamilies.has(l.family) ? 'dim' : ''}" aria-pressed="${!hiddenFamilies.has(l.family)}" style="background:${esc(l.color)};color:${lumContrast(l.color)}">${esc(l.code)}</button>`,
+        )
+        .join('');
+      return `
+        <div class="map-key-group" data-key-group="${group.id}">
+          <div class="map-key-group-title">${esc(group.label)}</div>
+          <div class="map-key-chips">${chips}</div>
+        </div>
+      `;
+    }).join('');
+
+    keyCardEl.dataset.open = String(keyOpen);
+    keyToggleEl.setAttribute('aria-expanded', String(keyOpen));
+    keyToggleEl.textContent = keyOpen ? 'Hide key' : 'Map key';
+    keyCardEl.innerHTML = `
+      <div class="map-key-hd">Map key</div>
+      <div class="map-key-groups">${groupsHtml}</div>
+      ${renderKeySymbols()}
+    `;
+  };
+
+  const renderPickPill = (input: MapRenderInput): void => {
+    if (!supportsRoutePick) {
+      pickPillEl.innerHTML = `<span class="map-pick-text">Tap any stop for station info</span>`;
+      return;
+    }
+
+    const fromId = input.activeRoute?.fromId ?? pickFrom;
+    const toId = input.activeRoute?.toId ?? pickTo;
+    const fromName = fromId ? (idx.stationMap.get(fromId)?.name ?? fromId) : null;
+    const toName = toId ? (idx.stationMap.get(toId)?.name ?? toId) : null;
+
+    let text = 'Tap any stop for station info';
+    if (mapMode === 'route') {
+      if (fromName && toName) {
+        text = `${fromName} → ${toName}`;
+      } else if (fromName) {
+        text = `From ${fromName} · Tap destination`;
+      } else {
+        text = 'Tap on a stop to select source and destination';
+      }
+    }
+
+    const hasSelection = Boolean(fromId || toId || input.activeRoute);
+    const modeLabel = mapMode === 'route' ? 'Inspect' : 'Route';
+    const clearBtn = hasSelection
+      ? `<button type="button" class="map-pick-clear" data-map-clear-route>Clear</button>`
+      : '';
+
+    pickPillEl.innerHTML = `
+      <span class="map-pick-text">${esc(text)}</span>
+      <button type="button" class="map-pick-mode" data-map-mode aria-pressed="${mapMode === 'route'}">${modeLabel}</button>
+      ${clearBtn}
+    `;
+  };
+
+  const renderPickMarker = (): void => {
+    if (!supportsRoutePick || !pickFrom || pickTo !== null) {
+      pickLayerEl.innerHTML = '';
+      return;
+    }
+    const st = idx.stationMap.get(pickFrom);
+    pickLayerEl.innerHTML = st
+      ? `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="14" fill="var(--hi)" stroke="var(--ink)" stroke-width="4"/>`
+      : '';
+  };
+
+  const renderNearby = (input: MapRenderInput): void => {
+    const nearest = input.tracker.state?.nearby[0];
+    const st = nearest ? idx.stationMap.get(nearest.stationId) : undefined;
+    if (!nearest || !st) {
+      nearbyEl.classList.add('empty');
+      nearbyEl.disabled = true;
+      nearbyEl.removeAttribute('data-nearby-station');
+      nearbyEl.innerHTML = `<span class="map-nearby-empty">Locating nearby stop…</span>`;
+      return;
+    }
+
+    const line = stationPrimaryLine(idx, st.id, input.tracker.line, {
+      rideMode: input.store.rideMode,
+      includeUpcoming: input.store.includeUpcoming,
+      includeSuspended: input.store.includeSuspended,
+    });
+    const chipHtml = line
+      ? `<span class="chip" style="background:${esc(line.color)};color:${lumContrast(line.color)};border-color:${esc(line.color)}">${esc(line.code)}</span>`
+      : '';
+    const lineMeta = line ? `${chipHtml}${esc(shortLineName(line.name))}` : 'Nearest station';
+
+    nearbyEl.classList.remove('empty');
+    nearbyEl.disabled = false;
+    nearbyEl.dataset.nearbyStation = st.id;
+    nearbyEl.innerHTML = `
+      <span class="map-nearby-main">
+        <span class="map-nearby-name">${esc(st.name)}</span>
+        <span class="map-nearby-meta">${lineMeta}</span>
+      </span>
+      <span class="map-nearby-dist">${esc(fmtDist(nearest.distM))} away</span>
+    `;
   };
 
   const renderMe = (tracker: TrackerState): void => {
@@ -490,6 +798,13 @@ export function mountMap(
   const render = (input: MapRenderInput): void => {
     last = input;
     const { store, activeRoute } = input;
+    if (activeRoute) {
+      pickFrom = activeRoute.fromId;
+      pickTo = activeRoute.toId;
+    } else if (pickTo !== null && !store.routeFrom && !store.routeTo) {
+      pickFrom = null;
+      pickTo = null;
+    }
     const key = JSON.stringify([
       store.rideMode,
       store.includeUpcoming,
@@ -500,8 +815,11 @@ export function mountMap(
     if (key !== staticKey) {
       staticKey = key;
       staticEl.innerHTML = buildStatic(input);
-      renderLegend(store);
+      renderKey(store);
     }
+    renderPickPill(input);
+    renderPickMarker();
+    renderNearby(input);
     renderMe(input.tracker);
     if (!userMoved) {
       fit = fitView();
@@ -528,7 +846,7 @@ export function mountMap(
 
   const onPointerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    if ((ev.target as Element | null)?.closest('.mctl, .legend')) return;
+    if ((ev.target as Element | null)?.closest('.mctl, .map-key-wrap, .map-pick-pill, .map-nearby')) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 1) {
       downTarget = ev.target as Element | null;
@@ -603,13 +921,32 @@ export function mountMap(
     return bestId;
   };
 
+  const handleStationTap = (stationId: string): void => {
+    if (!supportsRoutePick || mapMode === 'inspect') {
+      callbacks.onSelectStation(stationId);
+      return;
+    }
+    if (!pickFrom || pickTo !== null) {
+      pickFrom = stationId;
+      pickTo = null;
+      if (last) renderPickPill(last);
+      renderPickMarker();
+      return;
+    }
+    if (stationId === pickFrom) return;
+    pickTo = stationId;
+    if (last) renderPickPill(last);
+    renderPickMarker();
+    callbacks.onPlanRoute!(pickFrom, pickTo);
+  };
+
   const onPointerUp = (ev: PointerEvent): void => {
     const wasTracked = pointers.delete(ev.pointerId);
     if (!wasTracked) return;
     if (pointers.size === 0 && ev.type !== 'pointercancel' && travel < 8) {
       const directId = downTarget?.closest<SVGElement>('[data-station]')?.dataset.station;
       const stationId = directId ?? nearestStationAt(ev.clientX, ev.clientY);
-      if (stationId) callbacks.onSelectStation(stationId);
+      if (stationId) handleStationTap(stationId);
     }
     if (pointers.size < 2) pinchDist = 0;
   };
@@ -627,6 +964,36 @@ export function mountMap(
     if (ctl === 'zoom-in') zoomBy(1.5);
     else if (ctl === 'zoom-out') zoomBy(1 / 1.5);
     else if (ctl === 'me') centerOnMe();
+
+    if (target.closest('[data-map-key-toggle]')) {
+      keyOpen = !keyOpen;
+      keyCardEl.dataset.open = String(keyOpen);
+      keyToggleEl.setAttribute('aria-expanded', String(keyOpen));
+      keyToggleEl.textContent = keyOpen ? 'Hide key' : 'Map key';
+      declutterLabels();
+      return;
+    }
+
+    if (target.closest('[data-map-mode]') && supportsRoutePick) {
+      mapMode = mapMode === 'route' ? 'inspect' : 'route';
+      if (last) renderPickPill(last);
+      return;
+    }
+
+    if (target.closest('[data-map-clear-route]')) {
+      pickFrom = null;
+      pickTo = null;
+      if (last) renderPickPill(last);
+      renderPickMarker();
+      callbacks.onClearRoute?.();
+      return;
+    }
+
+    const nearbyBtn = target.closest<HTMLElement>('[data-nearby-station]');
+    if (nearbyBtn?.dataset.nearbyStation) {
+      callbacks.onSelectStation(nearbyBtn.dataset.nearbyStation);
+      return;
+    }
 
     const legend = target.closest<HTMLElement>('[data-legend-line]');
     if (legend?.dataset.family && last) {

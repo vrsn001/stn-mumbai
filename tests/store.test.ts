@@ -302,7 +302,7 @@ describe('SVG signal-box icons', () => {
   });
 });
 
-describe('brutalist signal-box CSS system', () => {
+describe('operate-mode CSS token system', () => {
   it('defines light/dark/auto/semantic tokens in tokens.css', () => {
     const tokens = readFileSync('src/styles/tokens.css', 'utf8');
     expect(tokens).toContain('#f1efe8');
@@ -315,6 +315,10 @@ describe('brutalist signal-box CSS system', () => {
     expect(tokens).toContain('#00c853');
     expect(tokens).toContain('#ff9100');
     expect(tokens).toContain('#f2262e');
+    expect(tokens).toContain('--geo-water');
+    expect(tokens).toContain('--geo-land');
+    expect(tokens).toContain('--geo-park');
+    expect(tokens).toContain('--map-card-bg');
     expect(tokens).toContain('data-theme="light"');
     expect(tokens).toContain('data-theme="dark"');
     expect(tokens).toContain('data-theme="auto"');
@@ -347,7 +351,7 @@ describe('brutalist signal-box CSS system', () => {
     expect(appCss).toContain('.empty-title');
   });
 
-  it('enforces operate-mode geometry, zero box-shadow, and Noto Sans in app.css', () => {
+  it('enforces operate-mode geometry, zero box-shadow, and Figtree/Fraunces in app.css', () => {
     const appCss = readFileSync('src/styles/app.css', 'utf8');
     expect(appCss).toContain('border-radius: 0');
     expect(appCss).toContain('border-radius: 8px');
@@ -380,6 +384,17 @@ describe('brutalist signal-box CSS system', () => {
       '.speed-toggle',
       '.leg-badge',
       '.hi-route',
+      '.g-geo',
+      '.track-fast',
+      '.track-slow',
+      '.st-slow',
+      '.st-all',
+      '.term-badge',
+      '.map-pick-pill',
+      '.map-key-wrap',
+      '.map-key-toggle',
+      '.map-key',
+      '.map-nearby',
       '.status-badge',
       '.dir-grid',
       '.ticket-modal',

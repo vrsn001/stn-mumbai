@@ -77,7 +77,7 @@ const toast = (msg: string): void => showToast($('toast'), msg);
 async function copyText(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    toast('COPIED');
+    toast('Copied');
   } catch {
     toast(text);
   }
@@ -127,7 +127,15 @@ const header = mountHeader($('hdr'), {
     applyTheme(store.theme);
   },
   onOpenTicket: () => openTicket(),
-  onRideMode: (rideMode) => setStore({ rideMode }),
+  onRideMode: (rideMode) => {
+    const wasDemo = tracker.mode === 'demo';
+    if (wasDemo) {
+      stopDemo();
+      tracker = createTrackerState();
+    }
+    setStore({ rideMode });
+    if (wasDemo) toggleDemo();
+  },
 });
 
 const overlay = mountAlarmOverlay($('boom'), {
@@ -146,7 +154,7 @@ const sheet = mountSheet($('sheet'), idx, {
   onAlarmHere: (stationId) => {
     singleFired = false;
     setStore({ singleDest: stationId, activeTrip: null });
-    toast(`ALARM SET · ${idx.stationMap.get(stationId)?.name ?? ''}`.toUpperCase());
+    toast(`Alarm set · ${idx.stationMap.get(stationId)?.name ?? ''}`);
     navigate('here');
   },
   onRouteFrom: (stationId) => {
@@ -161,33 +169,33 @@ const sheet = mountSheet($('sheet'), idx, {
   },
   onSetHome: (stationId) => {
     setStore({ home: stationId });
-    toast('HOME SAVED');
+    toast('Home saved');
   },
   onSetWork: (stationId) => {
     setStore({ work: stationId });
-    toast('WORK SAVED');
+    toast('Work saved');
   },
   onPin: (stationId) => {
     const existing = store.pins.some((pin) => pin.stationId === stationId);
     if (existing) {
       setStore({ pins: store.pins.filter((pin) => pin.stationId !== stationId) });
-      toast('PIN REMOVED');
+      toast('Pin removed');
       return;
     }
     if (store.pins.length >= 6) {
-      toast('6 PINS MAX · UNPIN ONE FIRST');
+      toast('6 pins max · unpin one first');
       return;
     }
     const station = idx.stationMap.get(stationId);
-    const suggested = station?.name ?? 'PIN';
+    const suggested = station?.name ?? 'Pin';
     const named =
-      typeof window.prompt === 'function' ? window.prompt('PIN NAME', suggested) : suggested;
+      typeof window.prompt === 'function' ? window.prompt('Pin name', suggested) : suggested;
     if (named === null) return;
     const label = named.trim().slice(0, 18) || suggested.slice(0, 18);
     setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
-    toast('PIN SAVED');
+    toast('Pin saved');
   },
-  onCopyReport: (_text, copied) => toast(copied ? 'FIX REPORT COPIED' : 'COPY FAILED'),
+  onCopyReport: (_text, copied) => toast(copied ? 'Fix report copied' : 'Copy failed'),
   onToast: toast,
 });
 
@@ -232,7 +240,7 @@ function startTrip(plan: RoutePlan): void {
   void requestNotificationPermission();
   overlay.unlockAudio();
   navigate('here');
-  toast('TRIP ALARM ARMED');
+  toast('Trip alarm armed');
 }
 
 function clearAlarm(): void {
@@ -249,7 +257,7 @@ function stopDemo(): void {
 function startGps(): void {
   if (!('geolocation' in navigator)) {
     gpsError = 'GPS unsupported';
-    toast('GPS NOT SUPPORTED ON THIS DEVICE');
+    toast('GPS not supported on this device');
     renderAll();
     return;
   }
@@ -275,7 +283,7 @@ function startGps(): void {
     },
     (err) => {
       gpsError = err.message || 'GPS error';
-      toast(err.code === 1 ? 'LOCATION PERMISSION DENIED' : 'GPS SIGNAL LOST');
+      toast(err.code === 1 ? 'Location permission denied' : 'GPS signal lost');
       renderAll();
     },
     { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 },
@@ -320,7 +328,7 @@ function toggleDemo(): void {
     );
     renderAll();
   }, DEMO_TICK_MS);
-  toast(`DEMO RIDE · ${line.code}`);
+  toast(`Demo ride · ${line.code}`);
 }
 
 const here = mountHere($('v-here'), idx, {
@@ -357,24 +365,24 @@ const here = mountHere($('v-here'), idx, {
   onQuickCommute: (target) => {
     const dest = target === 'home' ? store.home : store.work;
     const from = currentStationId();
-    if (!dest) return toast(`SET ${target.toUpperCase()} FIRST`);
-    if (!from) return toast('NO POSITION YET · START GPS OR PICK "I\'M HERE"');
+    if (!dest) return toast(`Set ${target} first`);
+    if (!from) return toast('No position yet · start GPS or pick "I\'m here"');
     const plan = planRoute(idx, from, dest, { trainSpeed: store.trainSpeed, ...locOpts() });
-    if (!plan) return toast('NO ROUTE FOUND');
+    if (!plan) return toast('No route found');
     startTrip(plan);
   },
   onPinCommute: (stationId) => {
     const from = currentStationId();
-    if (!from) return toast('NO POSITION YET · START GPS OR PICK "I\'M HERE"');
+    if (!from) return toast('No position yet · start GPS or pick "I\'m here"');
     const plan = planRoute(idx, from, stationId, { trainSpeed: store.trainSpeed, ...locOpts() });
-    if (!plan) return toast('NO ROUTE FOUND');
+    if (!plan) return toast('No route found');
     startTrip(plan);
   },
   onMissed: () => {
     const r = tracker.state;
     const line = tracker.line ? idx.lineMap.get(tracker.line) : undefined;
     if (!r || r.state === 'off' || !line || tracker.dir === 0) {
-      toast('SET A DIRECTION FIRST');
+      toast('Set a direction first');
       return;
     }
     const dest = store.activeTrip?.plan.toId ?? store.singleDest ?? store.routeTo ?? null;
@@ -392,11 +400,11 @@ const here = mountHere($('v-here'), idx, {
       { trainSpeed: store.trainSpeed, ...locOpts() },
     );
     if (!rec) {
-      toast('NO WAY BACK FROM HERE');
+      toast('No way back from here');
       return;
     }
     startTrip(rec.plan);
-    toast('MISSED STOP · REROUTED');
+    toast('Missed stop · rerouted');
   },
   onShare: (text) => {
     void copyText(text);
@@ -405,10 +413,10 @@ const here = mountHere($('v-here'), idx, {
   onToggleWeekday: () => {
     const next = !store.weekdayArm;
     setStore({ weekdayArm: next });
-    toast(next ? 'WEEKDAY ARM ON' : 'WEEKDAY ARM OFF');
+    toast(next ? 'Weekday arm on' : 'Weekday arm off');
   },
   onReverse: () => {
-    if (!store.lastTrip) return toast('NO LAST TRIP');
+    if (!store.lastTrip) return toast('No last trip');
     mapRoute = null;
     setStore({ routeFrom: store.lastTrip.toId, routeTo: store.lastTrip.fromId });
     navigate('route');
@@ -434,7 +442,19 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
   onToast: toast,
 });
 
-const map = mountMap($('v-map'), idx, { onSelectStation: openSheet });
+const map = mountMap($('v-map'), idx, {
+  onSelectStation: openSheet,
+  onPlanRoute: (fromId, toId) => {
+    const plan = planRoute(idx, fromId, toId, { trainSpeed: store.trainSpeed, ...locOpts() });
+    mapRoute = plan;
+    setStore({ routeFrom: fromId, routeTo: toId, singleDest: null });
+    if (!plan) toast('No route found');
+  },
+  onClearRoute: () => {
+    mapRoute = null;
+    setStore({ routeFrom: null, routeTo: null });
+  },
+});
 
 const lines = mountLines($('v-lines'), idx, {
   onPatch: setStore,
@@ -493,7 +513,17 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) $('swBar').classList.add('on');
   });
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          void registration.update();
+        }
+      });
+    },
+  });
   if ('caches' in window) {
     void caches.keys().then((keys) => {
       for (const k of keys) if (/^stn-v\d/.test(k)) void caches.delete(k);

@@ -230,6 +230,7 @@ export function mountHere(
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(min-width: 1024px)').matches
   ) {
+    moreEl.open = true;
     nearbyFoldEl.open = true;
   }
   const actsEl = container.querySelector<HTMLElement>('.acts')!;

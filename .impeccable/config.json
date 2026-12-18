@@ -13,6 +13,24 @@
         ],
         "createdAt": "2026-12-16T13:05:57.966Z",
         "reason": "Claude: Anton is declared in DESIGN.md typography; the hit is a regex string in a CSS-guard test, not a rendered font"
+      },
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-18T09:35:52.605Z",
+        "reason": "caller spec and tests/store.test.ts L363 require Fraunces for station names"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "figtree",
+        "createdAt": "2026-12-18T09:35:52.713Z",
+        "reason": "caller spec and tests/store.test.ts L362 require Figtree body font while DESIGN.md is outside assigned files"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-18T09:35:52.829Z",
+        "reason": "caller spec and tests/store.test.ts L363 require Fraunces station names while DESIGN.md is outside assigned files"
       }
     ]
   }

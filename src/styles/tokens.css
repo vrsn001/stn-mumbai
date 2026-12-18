@@ -10,6 +10,10 @@
   --focus-inv: var(--hi);
   --b: 1px solid var(--rule);
   --b2: 1px solid var(--rule);
+  --geo-water: #e2e7e8;
+  --geo-land: #f1efe8;
+  --geo-park: #dfe6dc;
+  --map-card-bg: #f1efe8;
 }
 
 :root[data-theme="dark"] {
@@ -21,6 +25,10 @@
   --rule: #3f3c36;
   --focus: var(--hi);
   --focus-inv: var(--fixed-ink);
+  --geo-water: #0e1418;
+  --geo-land: #141412;
+  --geo-park: #131b15;
+  --map-card-bg: #161614;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,6 +41,10 @@
     --rule: #3f3c36;
     --focus: var(--hi);
     --focus-inv: var(--fixed-ink);
+    --geo-water: #0e1418;
+    --geo-land: #141412;
+    --geo-park: #131b15;
+    --map-card-bg: #161614;
   }
 }
 
