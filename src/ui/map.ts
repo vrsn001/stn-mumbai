@@ -38,7 +38,8 @@ interface View {
 
 const FALLBACK_BOX_W = 390;
 const FALLBACK_BOX_H = 640;
-const MINOR_LABEL_ZOOM = 2.2;
+const MINOR_LABEL_ZOOM = 3.4;
+const TERMINAL_LABEL_ZOOM = 1.7;
 const TAP_RADIUS_PX = 24;
 const LABEL_EDGE_PX = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -197,7 +198,9 @@ export function mountMap(
     const k = view.w / bw;
     // Labels always render at 12 CSS px: their SVG font-size scales with --k.
     const fontPx = 12;
-    const zoomed = svgEl.classList.contains('zoomed');
+    const zoom = fit.w / Math.max(1, view.w);
+    const showMinors = zoom >= MINOR_LABEL_ZOOM;
+    const showTerminals = zoom >= TERMINAL_LABEL_ZOOM;
     const br = boxEl.getBoundingClientRect();
     const relRect = (
       el: Element,
@@ -224,7 +227,12 @@ export function mountMap(
       .sort((a, b) => b.prio - a.prio);
 
     for (const it of items) {
-      if ((!it.major && !zoomed) || !it.st) {
+      const interchange = it.prio >= 15;
+      if (
+        !it.st ||
+        (!it.major && !showMinors) ||
+        (it.major && !interchange && !showTerminals)
+      ) {
         it.el.classList.add('hid');
         continue;
       }
@@ -272,8 +280,10 @@ export function mountMap(
           y0 < controlBox.y1 + 4 &&
           y1 > controlBox.y0 - 4;
         if (hitsControl) continue;
+        const gapX = showMinors ? 8 : 16;
+        const gapY = showMinors ? 6 : 28;
         const clash = placed.some(
-          (p) => x0 < p.x1 + 2 && x1 > p.x0 - 2 && y0 < p.y1 + 2 && y1 > p.y0 - 2,
+          (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
         );
         if (clash) continue;
         chosen = {
@@ -378,7 +388,7 @@ export function mountMap(
           .filter((s): s is Station => s !== undefined)
           .map((s) => ({ x: s.mx, y: s.my }));
         const dash = l.status === 'upcoming' || l.status === 'suspended' ? ' stroke-dasharray="14 10"' : '';
-        return `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
+        return `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
       })
       .join('');
 
@@ -408,7 +418,7 @@ export function mountMap(
         });
       const dim = activeRoute !== null && !routeStationIds.has(st.id);
       stationHtml.push(
-        `<circle class="st${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="${major}" cx="${st.mx}" cy="${st.my}" r="${major ? 11 : 7}" stroke-width="${major ? 4 : 3}"/>`,
+        `<circle class="st${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="${major}" cx="${st.mx}" cy="${st.my}" r="${major ? 8 : 4.5}" stroke-width="${major ? 3 : 2}"/>`,
       );
       const la = labelAttrs(st.lp);
       labelHtml.push(

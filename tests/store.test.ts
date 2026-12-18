@@ -359,7 +359,8 @@ describe('brutalist signal-box CSS system', () => {
     expect(appCss).toContain('font-variant-numeric: tabular-nums');
     expect(appCss).not.toContain('translate(2px, 2px)');
     expect(appCss).toContain('filter: brightness(0.92)');
-    expect(appCss).toContain('"Noto Sans"');
+    expect(appCss).toContain('Figtree');
+    expect(appCss).toContain('Fraunces');
     expect(appCss).not.toMatch(/Anton/);
     expect(appCss).not.toMatch(/IBM Plex Mono/);
     expect(appCss).not.toMatch(/3px solid/);

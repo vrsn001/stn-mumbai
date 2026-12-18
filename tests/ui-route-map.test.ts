@@ -13,6 +13,7 @@ import {
   MUMBAI_ONE_ANDROID_PACKAGE,
   mountTicket,
   resolveMumbaiOneUrl,
+  resolveRapidoUrl,
 } from '../src/ui/ticket';
 
 const idx = buildIndex(network as NetworkData);
@@ -384,6 +385,9 @@ describe('Mumbai One ticket modal', () => {
     const link = dlg.querySelector<HTMLAnchorElement>('a[data-mumbai-one]')!;
     expect(link.href).toMatch(/mmrda|apps\.apple\.com|play\.google\.com/);
     expect(link.textContent).toContain('Open Mumbai One');
+    const rapido = dlg.querySelector<HTMLAnchorElement>('a[data-rapido]')!;
+    expect(rapido.textContent).toContain('Open Rapido');
+    expect(rapido.href).toMatch(/rapido|play\.google\.com|apps\.apple\.com|intent:/);
     expect(dlg.querySelector('[data-ticket-action="copy"]')).not.toBeNull();
     expect(ctrl.isOpen()).toBe(true);
     ctrl.close();
@@ -399,6 +403,9 @@ describe('Mumbai One ticket modal', () => {
       'apps.apple.com/in/app/mumbai-one/id6478221525',
     );
     expect(resolveMumbaiOneUrl('Mozilla/5.0 (Windows NT 10.0)')).toMatch(/^https:\/\//);
+    expect(resolveRapidoUrl('Mozilla/5.0 (Linux; Android 14)')).toContain('com.rapido.passenger');
+    expect(resolveRapidoUrl('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toContain('id1198464606');
+    expect(resolveRapidoUrl('Mozilla/5.0 (Windows NT 10.0)')).toContain('rapido.bike/Mumbai');
   });
 
   it('shows a no-route state without a route', () => {

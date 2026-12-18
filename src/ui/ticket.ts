@@ -7,6 +7,12 @@ export const MUMBAI_ONE_PLAY_URL = `https://play.google.com/store/apps/details?i
 export const MUMBAI_ONE_IOS_URL = 'https://apps.apple.com/in/app/mumbai-one/id6478221525';
 export const MUMBAI_ONE_FALLBACK_URL = 'https://mmrda.maharashtra.gov.in/';
 
+/** Official Rapido passenger app (Play and App Store, verified Dec 2026). */
+export const RAPIDO_ANDROID_PACKAGE = 'com.rapido.passenger';
+export const RAPIDO_PLAY_URL = `https://play.google.com/store/apps/details?id=${RAPIDO_ANDROID_PACKAGE}`;
+export const RAPIDO_IOS_URL = 'https://apps.apple.com/in/app/rapido-bike-taxi-auto-cabs/id1198464606';
+export const RAPIDO_WEB_URL = 'https://rapido.bike/Mumbai/main-page';
+
 export interface TicketRoute {
   fromName: string;
   toName: string;
@@ -30,6 +36,18 @@ export function resolveMumbaiOneUrl(userAgent: string): string {
   if (/android/i.test(userAgent)) return MUMBAI_ONE_PLAY_URL;
   if (/iphone|ipad|ipod/i.test(userAgent)) return MUMBAI_ONE_IOS_URL;
   return MUMBAI_ONE_FALLBACK_URL;
+}
+
+/**
+ * Opens the Rapido passenger app on Android when it is installed, otherwise the right store or the Mumbai page.
+ */
+export function resolveRapidoUrl(userAgent: string): string {
+  if (/android/i.test(userAgent)) {
+    const fallback = encodeURIComponent(RAPIDO_PLAY_URL);
+    return `intent://#Intent;package=${RAPIDO_ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
+  }
+  if (/iphone|ipad|ipod/i.test(userAgent)) return RAPIDO_IOS_URL;
+  return RAPIDO_WEB_URL;
 }
 
 /**
@@ -63,9 +81,10 @@ export function mountTicket(
           <button type="button" data-ticket-action="close" aria-label="Close">${iconClose(18)}</button>
         </div>
         ${routeHtml}
-        <p class="note" style="padding:0">STN. does not sell tickets. Official QR tickets for Metro, local trains and buses are bought in Mumbai One.</p>
+        <p class="note" style="padding:0">STN. does not sell tickets or book rides. Metro and local tickets are in Mumbai One. A bike, auto, or cab from the station is in Rapido.</p>
         <div class="ticket-acts">
           <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
+          <a class="ticket-link" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
           ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
         </div>
       </div>
