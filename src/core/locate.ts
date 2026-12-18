@@ -1,9 +1,13 @@
 import { hav, xy } from './geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from './networkIndex';
 
+export type RideMode = 'local' | 'metro';
+
 export interface LocateOptions {
   includeUpcoming?: boolean;
   includeSuspended?: boolean;
+  /** When set, routing and nearby search stay on that network. */
+  rideMode?: RideMode;
 }
 
 export interface LocateContext {

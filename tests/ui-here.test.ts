@@ -134,6 +134,8 @@ describe('Sticky Header (header.ts)', () => {
     expect(headerEl.querySelector('.theme-btn svg')).not.toBeNull();
     expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('Ticket');
     expect(headerEl.querySelector('.ticket-btn svg')).not.toBeNull();
+    expect(headerEl.querySelector('.ride-switch')?.getAttribute('data-mode')).toBe('local');
+    expect(headerEl.querySelector('.ride-note')?.textContent).toContain('Suburban');
 
     // GPS LIVE
     const versova = idx.stationMap.get('m1_versova')!;

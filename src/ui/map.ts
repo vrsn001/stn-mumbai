@@ -339,6 +339,7 @@ export function mountMap(
       isLineEnabled(l, {
         includeUpcoming: store.includeUpcoming,
         includeSuspended: store.includeSuspended,
+        rideMode: store.rideMode,
       }),
     );
 
@@ -480,6 +481,7 @@ export function mountMap(
     last = input;
     const { store, activeRoute } = input;
     const key = JSON.stringify([
+      store.rideMode,
       store.includeUpcoming,
       store.includeSuspended,
       activeRoute ? [activeRoute.fromId, activeRoute.toId, activeRoute.trainSpeed, activeRoute.totalMinutes] : null,

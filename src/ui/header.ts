@@ -1,3 +1,4 @@
+import type { RideMode } from '../core/locate';
 import type { ThemeMode } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { iconMoon, iconSun, iconTicket } from './icons';
@@ -6,11 +7,13 @@ export interface HeaderRenderInput {
   tracker: TrackerState;
   gpsError?: string | null;
   theme: ThemeMode;
+  rideMode?: RideMode;
 }
 
 export interface HeaderCallbacks {
   onToggleTheme: () => void;
   onOpenTicket: () => void;
+  onRideMode?: (mode: RideMode) => void;
 }
 
 export interface HeaderController {
@@ -63,29 +66,56 @@ export function mountHeader(
 ): HeaderController {
   headerEl.classList.add('top');
   headerEl.innerHTML = `
-    <div class="brand">STN.</div>
-    <div class="gps" role="status" aria-live="polite">
-      <span class="dot"></span>
-      <span class="gps-text">GPS off</span>
+    <div class="top-row">
+      <div class="brand">STN.</div>
+      <div class="gps" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <span class="gps-text">GPS off</span>
+      </div>
+      <button type="button" class="theme-btn" aria-label="Switch theme"></button>
+      <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
+        ${iconTicket(16)}<span>Ticket</span>
+      </button>
     </div>
-    <button type="button" class="theme-btn" aria-label="Switch theme"></button>
-    <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
-      ${iconTicket(16)}<span>Ticket</span>
-    </button>
+    <div class="ride-switch" data-mode="local" role="group" aria-label="Are you on a local or the metro">
+      <button type="button" data-ride="local" aria-pressed="true">Local</button>
+      <button type="button" data-ride="metro" aria-pressed="false">Metro</button>
+    </div>
+    <div class="ride-track" aria-hidden="true"><span></span></div>
+    <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
 
   const dotEl = headerEl.querySelector<HTMLElement>('.dot')!;
   const gpsTextEl = headerEl.querySelector<HTMLElement>('.gps-text')!;
   const themeBtn = headerEl.querySelector<HTMLButtonElement>('.theme-btn')!;
   const ticketBtn = headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!;
+  const switchEl = headerEl.querySelector<HTMLElement>('.ride-switch')!;
+  const noteEl = headerEl.querySelector<HTMLElement>('.ride-note')!;
 
   const onThemeClick = () => callbacks.onToggleTheme();
   const onTicketClick = () => callbacks.onOpenTicket();
+  const onSwitchClick = (ev: Event): void => {
+    const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-ride]');
+    if (!btn) return;
+    callbacks.onRideMode?.(btn.dataset.ride === 'metro' ? 'metro' : 'local');
+  };
 
   themeBtn.addEventListener('click', onThemeClick);
   ticketBtn.addEventListener('click', onTicketClick);
+  switchEl.addEventListener('click', onSwitchClick);
 
   const render = (input: HeaderRenderInput): void => {
+    const rideMode: RideMode = input.rideMode === 'metro' ? 'metro' : 'local';
+    switchEl.dataset.mode = rideMode;
+    for (const btn of switchEl.querySelectorAll<HTMLButtonElement>('[data-ride]')) {
+      const on = btn.dataset.ride === rideMode;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    noteEl.textContent =
+      rideMode === 'metro'
+        ? 'Metro trains stop at every station on the line.'
+        : 'Suburban trains. A fast can skip stops.';
     const pill = resolveGpsPill(input.tracker, input.gpsError);
     dotEl.className = pill.dotClass;
     gpsTextEl.textContent = pill.label;
@@ -103,6 +133,7 @@ export function mountHeader(
   const destroy = (): void => {
     themeBtn.removeEventListener('click', onThemeClick);
     ticketBtn.removeEventListener('click', onTicketClick);
+    switchEl.removeEventListener('click', onSwitchClick);
     headerEl.innerHTML = '';
   };
 

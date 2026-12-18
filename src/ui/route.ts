@@ -160,6 +160,7 @@ export function mountRoute(
   const locOpts = (): LocateOptions => ({
     includeUpcoming: last?.store.includeUpcoming ?? false,
     includeSuspended: last?.store.includeSuspended ?? false,
+    rideMode: last?.store.rideMode ?? 'local',
   });
 
   const stationName = (id: string | null): string =>
@@ -265,10 +266,14 @@ export function mountRoute(
         <div class="r">
           <button type="button" class="picker-trigger" data-pick="to" data-focus-key="pick-to"><span><span class="lab">To</span><br>${toName ? esc(toName) : 'Choose station'}</span></button>
         </div>
-        <div class="speed-toggle" role="group" aria-label="Suburban train speed">
+        ${
+          store.rideMode === 'metro'
+            ? ''
+            : `<div class="speed-toggle" role="group" aria-label="Suburban train speed">
           <button type="button" data-speed="fast" data-focus-key="speed-fast" class="${store.trainSpeed === 'fast' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'fast'}">All / fast</button>
           <button type="button" data-speed="slow" data-focus-key="speed-slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">Slow only</button>
-        </div>
+        </div>`
+        }
         ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);border-top:0;min-height:46px">Reverse last trip</button>' : ''}
       </div>
       <div class="res">${results}</div>

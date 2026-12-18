@@ -45,12 +45,18 @@ export function mountLines(
     last = input;
     const { store } = input;
     const focusKey = captureFocusKey(container);
-    const lines = [...idx.lineMap.values()];
-    container.innerHTML = `
-      <div class="ln-toggles">
+    const lines = [...idx.lineMap.values()].filter((line) =>
+      store.rideMode === 'metro' ? line.kind !== 'rail' : line.kind === 'rail',
+    );
+    const metroToggles =
+      store.rideMode === 'metro'
+        ? `<div class="ln-toggles">
         <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">Show upcoming (Line 4)</button>
         <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Include suspended (Monorail)</button>
-      </div>
+      </div>`
+        : '';
+    container.innerHTML = `
+      ${metroToggles}
       ${lines
         .map((line) => {
           const isOpen = open.has(line.id);

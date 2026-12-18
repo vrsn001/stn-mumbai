@@ -165,7 +165,7 @@ describe('Route station picker', () => {
   });
 
   it('supports ArrowDown, ArrowUp, and Enter keyboard navigation in the station picker', () => {
-    const { container, picker, cb } = mountRouteHarness();
+    const { container, picker, cb } = mountRouteHarness({ rideMode: 'metro' });
     container.querySelector<HTMLElement>('[data-pick="to"]')!.click();
 
     const input = picker.querySelector<HTMLInputElement>('input')!;
@@ -204,13 +204,21 @@ describe('Octilinear schematic Map', () => {
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
     expect(container.querySelector('svg')).not.toBeNull();
     expect(container.querySelector('[data-line="WR"]')).not.toBeNull();
+    expect(container.querySelector('[data-line="L1"]')).toBeNull();
+
+    ctrl.render({
+      tracker: createTrackerState(),
+      store: { ...defaultStore(), rideMode: 'metro' },
+      activeRoute: null,
+    });
     expect(container.querySelector('[data-line="L1"]')).not.toBeNull();
+    expect(container.querySelector('[data-line="WR"]')).toBeNull();
     expect(container.querySelector('[data-line="L4"]')).toBeNull();
     expect(container.querySelector('[data-line="MONO"]')).toBeNull();
 
     ctrl.render({
       tracker: createTrackerState(),
-      store: { ...defaultStore(), includeUpcoming: true, includeSuspended: true },
+      store: { ...defaultStore(), rideMode: 'metro', includeUpcoming: true, includeSuspended: true },
       activeRoute: null,
     });
     expect(container.querySelector('[data-line="L4"]')).not.toBeNull();
@@ -224,7 +232,7 @@ describe('Octilinear schematic Map', () => {
     expect(container.querySelectorAll('.dim').length).toBe(0);
 
     ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: plan });
-    expect(container.querySelector('[data-line="L1"]')?.classList.contains('dim')).toBe(true);
+    expect(container.querySelector('[data-line="CR"]')?.classList.contains('dim')).toBe(true);
     expect(container.querySelector('[data-line="WR"]')?.classList.contains('dim')).toBe(false);
     expect(container.querySelector('.route-overlay')).not.toBeNull();
     expect(container.querySelectorAll('.route-marker').length).toBeGreaterThanOrEqual(2);
@@ -308,7 +316,7 @@ describe('Lines view', () => {
   it('flags L4 as UPCOMING and MONO as SUSPENDED and patches inclusion toggles', () => {
     document.body.innerHTML = '<div id="l"></div>';
     const container = document.getElementById('l')!;
-    let store = defaultStore();
+    let store = { ...defaultStore(), rideMode: 'metro' as const };
     const cb = { onPatch: vi.fn(), onSelectStation: vi.fn() };
     const ctrl = mountLines(container, idx, cb);
     cb.onPatch.mockImplementation((patch: Partial<StoreData>) => {
@@ -317,6 +325,7 @@ describe('Lines view', () => {
     });
     ctrl.render({ store });
 
+    expect(container.querySelector('[data-line-id="WR"]')).toBeNull();
     expect(container.querySelector('[data-line-id="L4"] .status-badge.upcoming')?.textContent).toContain(
       'Upcoming',
     );
@@ -344,11 +353,6 @@ describe('Lines view', () => {
       ctrl.render({ store });
     });
     ctrl.render({ store });
-
-    const toggle = container.querySelector<HTMLButtonElement>('[data-toggle="upcoming"]')!;
-    toggle.focus();
-    toggle.click();
-    expect(document.activeElement).toBe(container.querySelector('[data-toggle="upcoming"]'));
 
     const ln = container.querySelector<HTMLElement>('[data-line-id="WR"]')!;
     expect(ln.classList.contains('open')).toBe(false);

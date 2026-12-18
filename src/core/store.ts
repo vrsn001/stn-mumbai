@@ -1,3 +1,4 @@
+import type { RideMode } from './locate';
 import type { NetworkIndex } from './networkIndex';
 import type { LegService, RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router';
 import type { ActiveTrip } from './trip';
@@ -21,6 +22,7 @@ export interface StoreData {
   work: string | null;
   pins: PlacePin[];
   trainSpeed: 'fast' | 'slow';
+  rideMode: RideMode;
   includeUpcoming: boolean;
   includeSuspended: boolean;
   showLocalNames: boolean;
@@ -62,6 +64,10 @@ function validateTheme(value: unknown): ThemeMode {
 
 function validateTrainSpeed(value: unknown): 'fast' | 'slow' {
   return value === 'slow' ? 'slow' : 'fast';
+}
+
+function validateRideMode(value: unknown): RideMode {
+  return value === 'metro' ? 'metro' : 'local';
 }
 
 function isNonNegativeFinite(value: unknown): value is number {
@@ -239,6 +245,7 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     work: validateStationId(raw.work, idx),
     pins: validatePins(raw.pins, idx),
     trainSpeed: validateTrainSpeed(raw.trainSpeed),
+    rideMode: validateRideMode(raw.rideMode),
     includeUpcoming: raw.includeUpcoming === true,
     includeSuspended: raw.includeSuspended === true,
     showLocalNames: raw.showLocalNames === true,
@@ -261,6 +268,7 @@ export function defaultStore(): StoreData {
     work: null,
     pins: [],
     trainSpeed: 'fast',
+    rideMode: 'local',
     includeUpcoming: false,
     includeSuspended: false,
     showLocalNames: false,

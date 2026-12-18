@@ -8,7 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 import network from './data/network.json';
 import type { NetworkData } from './data/types';
 import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
-import { buildIndex } from './core/networkIndex';
+import { buildIndex, isLineEnabled } from './core/networkIndex';
 import { planRoute, type RoutePlan } from './core/router';
 import {
   applyTheme,
@@ -69,6 +69,7 @@ applyTheme(store.theme);
 const locOpts = () => ({
   includeUpcoming: store.includeUpcoming,
   includeSuspended: store.includeSuspended,
+  rideMode: store.rideMode,
 });
 const toast = (msg: string): void => showToast($('toast'), msg);
 
@@ -125,6 +126,7 @@ const header = mountHeader($('hdr'), {
     applyTheme(store.theme);
   },
   onOpenTicket: () => openTicket(),
+  onRideMode: (rideMode) => setStore({ rideMode }),
 });
 
 const overlay = mountAlarmOverlay($('boom'), {
@@ -295,7 +297,10 @@ function toggleDemo(): void {
     return;
   }
   if (watchId !== null) stopGpsWatch();
-  demoLineId = tracker.line && idx.lineMap.has(tracker.line) ? tracker.line : 'L1';
+  const currentLine = tracker.line ? idx.lineMap.get(tracker.line) : undefined;
+  const fallbackLine = store.rideMode === 'metro' ? 'L1' : 'WR';
+  demoLineId =
+    currentLine && isLineEnabled(currentLine, locOpts()) ? currentLine.id : fallbackLine;
   demoDist = 0;
   const line = idx.lineMap.get(demoLineId)!;
   const total = line.cumDist[line.cumDist.length - 1] ?? 0;
@@ -452,7 +457,8 @@ function evaluateAlarm(): void {
 function renderAll(): void {
   evaluateAlarm();
   const nowMs = Date.now();
-  header.render({ tracker, gpsError, theme: store.theme });
+  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode });
+  document.documentElement.dataset.ride = store.rideMode;
   if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs });
   else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
   else if (tab === 'map') {

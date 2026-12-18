@@ -21,6 +21,8 @@ export interface NetworkIndex {
 export function isLineEnabled(line: LineDef, opts?: LocateOptions): boolean {
   if (line.status === 'upcoming' && !opts?.includeUpcoming) return false;
   if (line.status === 'suspended' && !opts?.includeSuspended) return false;
+  if (opts?.rideMode === 'local' && line.kind !== 'rail') return false;
+  if (opts?.rideMode === 'metro' && line.kind === 'rail') return false;
   return true;
 }
 
