@@ -317,7 +317,7 @@ describe('Lines view', () => {
   it('flags L4 as UPCOMING and MONO as SUSPENDED and patches inclusion toggles', () => {
     document.body.innerHTML = '<div id="l"></div>';
     const container = document.getElementById('l')!;
-    let store = { ...defaultStore(), rideMode: 'metro' as const };
+    let store: StoreData = { ...defaultStore(), rideMode: 'metro' };
     const cb = { onPatch: vi.fn(), onSelectStation: vi.fn() };
     const ctrl = mountLines(container, idx, cb);
     cb.onPatch.mockImplementation((patch: Partial<StoreData>) => {
