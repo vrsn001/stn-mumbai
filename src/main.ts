@@ -37,6 +37,7 @@ import {
   type TrackerState,
 } from './core/tracker';
 import { fareBreakdown, missedStop } from './core/everyday';
+import { t } from './core/i18n';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { showToast } from './ui/dom';
@@ -356,7 +357,11 @@ function startGps(): void {
       toast(err.code === 1 ? 'Location permission denied' : 'GPS signal lost');
       renderAll();
     },
-    { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 },
+    {
+      enableHighAccuracy: !store.batterySaver,
+      maximumAge: store.batterySaver ? 15_000 : 2_000,
+      timeout: store.batterySaver ? 30_000 : 20_000,
+    },
   );
   renderAll();
 }
@@ -499,6 +504,49 @@ const here = mountHere($('v-here'), idx, {
     setStore({ alarmMode: mode });
     toast(mode === 'loud' ? 'Loud 880 Hz alarm' : mode === 'chime' ? 'Soft chime alarm' : 'Vibrate only alarm');
   },
+  onTestAlarm: () => {
+    overlay.unlockAudio();
+    overlay.trigger(
+      {
+        active: true,
+        hit: true,
+        kind: 'final',
+        targetId: 'test',
+        targetName: 'Test alarm · All good',
+        stopsLeft: 1,
+        distM: 500,
+        message: 'Previewing your alert mode.',
+      },
+      store.alarmMode,
+    );
+    setTimeout(() => {
+      overlay.stop();
+      renderAll();
+    }, 2200);
+  },
+  onToggleBattery: () => {
+    const next = !store.batterySaver;
+    setStore({ batterySaver: next });
+    if (watchId !== null) {
+      stopGpsWatch();
+      startGps();
+    }
+    toast(next ? 'Battery saver on (lower GPS polling)' : 'Battery saver off (high accuracy GPS)');
+  },
+  onLang: (lang) => {
+    setStore({ lang });
+    const s = t(lang);
+    const navMap: Record<Tab, string> = {
+      here: s.tabHere,
+      route: s.tabRoute,
+      map: s.tabMap,
+      lines: s.tabLines,
+    };
+    document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
+      const key = el.dataset.tab as Tab;
+      if (navMap[key]) el.textContent = navMap[key];
+    });
+  },
   onSkipWalkTimer: () => {
     stopWalkTimer();
     if (store.activeTrip) {
@@ -621,8 +669,16 @@ function renderAll(): void {
   const nowMs = Date.now();
   const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
-  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode });
+  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
+  document.documentElement.lang = store.lang ?? 'en';
+  const navLabels = t(store.lang ?? 'en');
+  document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
+    const key = el.dataset.tab as Tab;
+    const text =
+      key === 'here' ? navLabels.tabHere : key === 'route' ? navLabels.tabRoute : key === 'map' ? navLabels.tabMap : key === 'lines' ? navLabels.tabLines : '';
+    if (text && el.textContent !== text) el.textContent = text;
+  });
   if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
   else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
   else if (tab === 'map') {

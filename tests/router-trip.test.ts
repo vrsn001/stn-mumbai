@@ -165,7 +165,7 @@ describe('fast/slow multimodal router', () => {
     expect(rides[0].service).toBe('fast');
     expect(rides[0].fromId).toBe('r_csmt');
     expect(rides[0].toId).toBe('r_karjat');
-    expect(rides[0].towards).toBe('Karjat');
+    expect(rides[0].towards).toBe('Khopoli');
     expect(rides[0].stops).toBe(rides[0].path.length - 1);
   });
 

@@ -12,6 +12,7 @@ import {
   type TravelDir,
 } from '../core/everyday';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
+import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { AlarmMode, StoreData } from '../core/store';
@@ -54,6 +55,9 @@ export interface HereCallbacks {
   onReverse?: () => void;
   onAlarmLead?: (stops: 1 | 2) => void;
   onAlarmMode?: (mode: AlarmMode) => void;
+  onTestAlarm?: () => void;
+  onToggleBattery?: () => void;
+  onLang?: (lang: UiLang) => void;
   onSkipWalkTimer?: () => void;
   onStopWalkTimer?: () => void;
   onSelectStation: (stationId: string) => void;
@@ -210,15 +214,20 @@ export function mountHere(
             <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
           </div>
           <div class="alarm-acts"></div>
+          <div class="trip-progress" hidden aria-label="Trip progress"></div>
         </div>
+        <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
+        <div class="smart-commute-cue" hidden></div>
         <div class="commute-bar" hidden></div>
         <details class="more-tools">
           <summary>More</summary>
           <div class="more-acts">
             <button type="button" data-action="toggle-wake" aria-pressed="false">Screen on</button>
             <button type="button" data-action="act-third">Demo ride</button>
+            <button type="button" data-action="test-alarm">Test alarm</button>
+            <button type="button" data-action="toggle-battery" aria-pressed="false">Battery saver</button>
           </div>
-          <div class="alarm-prefs" role="group" aria-label="Alarm settings">
+          <div class="alarm-prefs" role="group" aria-label="Alarm and language settings">
             <div class="alarm-pref-row">
               <span class="lab">Warn</span>
               <button type="button" data-alarm-lead="1" aria-pressed="true">1 stop</button>
@@ -229,6 +238,12 @@ export function mountHere(
               <button type="button" data-alarm-mode="loud" aria-pressed="true">Loud</button>
               <button type="button" data-alarm-mode="chime" aria-pressed="false">Chime</button>
               <button type="button" data-alarm-mode="vibrate" aria-pressed="false">Vibrate</button>
+            </div>
+            <div class="alarm-pref-row">
+              <span class="lab">Lang</span>
+              <button type="button" data-lang="en" aria-pressed="true">EN</button>
+              <button type="button" data-lang="mr" aria-pressed="false">मराठी</button>
+              <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
             </div>
           </div>
           <div class="day-board"></div>
@@ -301,6 +316,14 @@ export function mountHere(
   const alarmTitleEl = container.querySelector<HTMLElement>('.alarm-title')!;
   const alarmMsgEl = container.querySelector<HTMLElement>('.alarm-msg')!;
   const alarmActsEl = container.querySelector<HTMLElement>('.alarm-acts')!;
+  const tripProgressEl = container.querySelector<HTMLElement>('.trip-progress')!;
+  const coachCardEl = container.querySelector<HTMLElement>('.coach-bar-card')!;
+  const smartCommuteEl = container.querySelector<HTMLElement>('.smart-commute-cue')!;
+  const batteryBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-battery"]')!;
+  const testAlarmBtn = container.querySelector<HTMLButtonElement>('[data-action="test-alarm"]')!;
+  const moreSummaryEl = moreEl.querySelector<HTMLElement>('summary')!;
+  const nearbySummaryEl = nearbyFoldEl.querySelector<HTMLElement>('summary')!;
+  const helpSummaryEl = container.querySelector<HTMLElement>('.help-fold summary');
   const commuteEl = container.querySelector<HTMLElement>('.commute-bar')!;
   const nbFromEl = container.querySelector<HTMLElement>('#nbFrom')!;
   const nbSplitEl = container.querySelector<HTMLElement>('#nbSplit')!;
@@ -853,8 +876,22 @@ export function mountHere(
     stripLabEl.hidden = !showStrip;
     renderStrip(line, showStrip, curStripId, destHighlightId);
 
+    const strings = t(store.lang ?? 'en');
+    moreSummaryEl.textContent = strings.more;
+    nearbySummaryEl.textContent = strings.nearby;
+    if (helpSummaryEl) helpSummaryEl.textContent = strings.helplines;
+    testAlarmBtn.textContent = strings.testAlarm;
+    batteryBtn.textContent = store.batterySaver ? `${strings.batterySaver} · On` : strings.batterySaver;
+    batteryBtn.setAttribute('aria-pressed', String(Boolean(store.batterySaver)));
+    batteryBtn.classList.toggle('inv', Boolean(store.batterySaver));
+    for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-lang]')) {
+      const on = btn.dataset.lang === (store.lang ?? 'en');
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+
     // 6. Action buttons + WakeLock warning
-    gpsBtn.textContent = tracker.gpsActive ? 'Stop GPS' : 'Start GPS';
+    gpsBtn.textContent = tracker.gpsActive ? strings.stopGps : strings.startGps;
     gpsBtn.classList.toggle('inv', !tracker.gpsActive);
 
     const canToggleEst =
@@ -926,6 +963,72 @@ export function mountHere(
     }
     alarmActsEl.innerHTML = alarmBtns.join('');
 
+    // Multi-leg journey progress bar
+    if (trip && trip.plan.legs.length > 0) {
+      tripProgressEl.hidden = false;
+      tripProgressEl.innerHTML = trip.plan.legs
+        .map((leg, i) => {
+          const stateCls = i < trip.activeLegIndex ? 'done' : i === trip.activeLegIndex ? 'cur' : 'next';
+          const label =
+            leg.kind === 'walk'
+              ? `Walk · ${Math.max(1, Math.round(leg.minutes))}m`
+              : `${idx.lineMap.get(leg.lineId)?.code ?? leg.lineId} → ${idx.stationMap.get(leg.toId)?.name ?? leg.toId}`;
+          return `<span class="tp-step ${stateCls}">${esc(label)}</span>`;
+        })
+        .join('');
+    } else {
+      tripProgressEl.hidden = true;
+      tripProgressEl.innerHTML = '';
+    }
+
+    // Direction-aware 12-car visual coach bar on suburban rail lines
+    if (line && line.kind === 'rail' && r && r.state !== 'off' && tracker.dir !== 0) {
+      const cityName = idx.stationMap.get(line.stations[0])?.name ?? 'city end';
+      const headCity = tracker.dir < 0;
+      const coaches = [
+        { cls: 'c-l', lbl: 'L' },
+        { cls: 'c-1', lbl: '1st' },
+        { cls: 'c-d', lbl: 'D' },
+        { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-lug', lbl: 'Lug' },
+        { cls: 'c-l', lbl: 'L' },
+      ];
+      const ordered = headCity ? coaches : [...coaches].reverse();
+      const arrowText = headCity ? `← Front (${strings.towardsTown} · ${cityName})` : `Front (${strings.awayFromTown}) →`;
+      coachCardEl.hidden = false;
+      coachCardEl.innerHTML = `
+        <div class="lab">${esc(strings.coachGuide)}</div>
+        <div class="coach-dir">${esc(arrowText)}</div>
+        <div class="coach-strip" role="img" aria-label="Typical coach order: Ladies, First Class, Divyang at city end, General middle, Luggage and Ladies at outer end">
+          ${ordered.map((c) => `<span class="coach-seg ${c.cls}">${c.lbl}</span>`).join('')}
+        </div>
+        <div class="coach-legend">L Ladies · 1st First · D Divyang · G General · Lug Luggage/Vendors</div>
+      `;
+    } else {
+      coachCardEl.hidden = true;
+      coachCardEl.innerHTML = '';
+    }
+
+    // Smart time-of-day commute prompt
+    const nowH = new Date(input.nowMs ?? Date.now()).getHours();
+    const isWeekday = (() => {
+      const d = new Date(input.nowMs ?? Date.now()).getDay();
+      return d >= 1 && d <= 5;
+    })();
+    if (!alarm.active && isWeekday && nowH >= 7 && nowH < 11 && store.work) {
+      smartCommuteEl.hidden = false;
+      smartCommuteEl.innerHTML = `<button type="button" data-commute="work">Morning commute → ${esc(idx.stationMap.get(store.work)?.name ?? 'Work')}</button>`;
+    } else if (!alarm.active && isWeekday && nowH >= 17 && nowH < 21 && store.home) {
+      smartCommuteEl.hidden = false;
+      smartCommuteEl.innerHTML = `<button type="button" data-commute="home">Heading back → ${esc(idx.stationMap.get(store.home)?.name ?? 'Home')}</button>`;
+    } else {
+      smartCommuteEl.hidden = true;
+      smartCommuteEl.innerHTML = '';
+    }
+
     // 8. Commute bar, everyday board, nearby
     renderCommuteBar(store);
     if (r?.state === 'off') nearbyFoldEl.open = true;
@@ -996,6 +1099,14 @@ export function mountHere(
       const raw = modeBtn.dataset.alarmMode;
       const mode: AlarmMode = raw === 'chime' || raw === 'vibrate' ? raw : 'loud';
       callbacks.onAlarmMode?.(mode);
+      return;
+    }
+
+    const langBtn = target.closest<HTMLButtonElement>('[data-lang]');
+    if (langBtn) {
+      const raw = langBtn.dataset.lang;
+      const next: UiLang = raw === 'mr' || raw === 'hi' ? raw : 'en';
+      callbacks.onLang?.(next);
       return;
     }
 
@@ -1073,6 +1184,12 @@ export function mountHere(
         break;
       case 'reverse-last':
         callbacks.onReverse?.();
+        break;
+      case 'test-alarm':
+        callbacks.onTestAlarm?.();
+        break;
+      case 'toggle-battery':
+        callbacks.onToggleBattery?.();
         break;
       case 'walk-next':
         callbacks.onSkipWalkTimer?.();

@@ -1,3 +1,4 @@
+import { t, type UiLang } from '../core/i18n';
 import type { RideMode } from '../core/locate';
 import type { ThemeMode } from '../core/store';
 import type { TrackerState } from '../core/tracker';
@@ -8,6 +9,7 @@ export interface HeaderRenderInput {
   gpsError?: string | null;
   theme: ThemeMode;
   rideMode?: RideMode;
+  lang?: UiLang;
 }
 
 export interface HeaderCallbacks {
@@ -24,6 +26,10 @@ export interface HeaderController {
 interface PillStatus {
   dotClass: string;
   label: string;
+}
+
+function escLabel(val: string): string {
+  return val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function resolveEffectiveTheme(theme: ThemeMode): 'light' | 'dark' {
@@ -106,13 +112,17 @@ export function mountHeader(
   switchEl.addEventListener('click', onSwitchClick);
 
   const render = (input: HeaderRenderInput): void => {
+    const s = t(input.lang ?? 'en');
     const rideMode: RideMode = input.rideMode === 'metro' ? 'metro' : 'local';
     switchEl.dataset.mode = rideMode;
     for (const btn of switchEl.querySelectorAll<HTMLButtonElement>('[data-ride]')) {
       const on = btn.dataset.ride === rideMode;
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = btn.dataset.ride === 'metro' ? s.metro : s.local;
     }
+    const ticketLabel = ticketBtn.querySelector('span');
+    if (ticketLabel) ticketLabel.textContent = s.ticket;
     noteEl.textContent =
       rideMode === 'metro'
         ? 'Metro trains stop at every station on the line.'
@@ -122,14 +132,20 @@ export function mountHeader(
     dotEl.className = pill.dotClass;
     dotEl.hidden = acquiring;
     spinEl.hidden = !acquiring;
-    gpsTextEl.textContent = acquiring ? 'Locking GPS…' : pill.label;
+    gpsTextEl.textContent = acquiring
+      ? s.gpsLocking
+      : pill.label === 'GPS off'
+        ? s.gpsOff
+        : pill.label === 'GPS live'
+          ? s.gpsLive
+          : pill.label;
 
     const effective = resolveEffectiveTheme(input.theme);
     if (effective === 'dark') {
-      themeBtn.innerHTML = `${iconSun(16)}<span>Day</span>`;
+      themeBtn.innerHTML = `${iconSun(16)}<span>${escLabel(s.day)}</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Daylight theme');
     } else {
-      themeBtn.innerHTML = `${iconMoon(16)}<span>Night</span>`;
+      themeBtn.innerHTML = `${iconMoon(16)}<span>${escLabel(s.night)}</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Night Coach theme');
     }
   };

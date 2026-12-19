@@ -128,6 +128,11 @@ const LOCAL: Record<string, LocalName> = {
   r_ambernath: { hi: 'अंबरनाथ', mr: 'अंबरनाथ' },
   r_badlapur: { hi: 'बदलापुर', mr: 'बदलापूर' },
   r_karjat: { hi: 'कर्जत', mr: 'कर्जत' },
+  r_palasdari: { hi: 'पळसदरी', mr: 'पळसदरी' },
+  r_kelavali: { hi: 'केळवली', mr: 'केळवली' },
+  r_dolavali: { hi: 'डोळवली', mr: 'डोळवली' },
+  r_lowjee: { hi: 'लौजी', mr: 'लौजी' },
+  r_khopoli: { hi: 'खोपोली', mr: 'खोपोली' },
   r_wadalaroad: { hi: 'वडाला रोड', mr: 'वडाळा रोड' },
   r_kingscircle: { hi: 'किंग्स सर्कल', mr: 'किंग्ज सर्कल' },
   r_gtbnagar: { hi: 'जीटीबी नगर', mr: 'जीटीबी नगर' },
@@ -190,6 +195,8 @@ const GUIDES: Record<string, string> = {
     'Western fast halt. Both east and west exits exist. Metro Line 2A and Line 7 are nearby, not inside this station.',
   r_virar:
     'Most Western locals end here. Some continue to Dahanu Road. Read the board if you are going past Virar.',
+  r_karjat: 'Khopoli branch continues south from Karjat. Not every Karjat local goes through to Khopoli.',
+  r_khopoli: 'Southernmost terminus of Central Railway Khopoli branch (near Lonavala ghat foot).',
   r_kingscircle:
     'Also called Maheshwari Udyan. Harbour line. The walk to Matunga Road on Western is a few minutes outside, not a cross-platform change.',
   r_wadalaroad:

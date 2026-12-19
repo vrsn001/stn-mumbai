@@ -195,7 +195,7 @@ const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>
   'WR:r_churchgate': [24, 0],
   'WR:r_dahanuroad': [24, 0],
   'CR:r_csmt': [-24, 0],
-  'CRK:r_karjat': [0, 24],
+  'CRK:r_khopoli': [0, 24],
   'CRX:r_kasara': [24, 0],
   'HR:r_csmt': [-52, 0],
   'HR:r_panvel': [0, 24],

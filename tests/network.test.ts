@@ -30,7 +30,7 @@ describe('Mumbai network integrity', () => {
     expect(approxCount).toBeLessThanOrEqual(5);
 
     for (const s of data.stations) {
-      expect(s.lat).toBeGreaterThan(18.85);
+      expect(s.lat).toBeGreaterThan(18.75);
       expect(s.lat).toBeLessThan(20.05);
       expect(s.lng).toBeGreaterThan(72.7);
       expect(s.lng).toBeLessThan(73.55);

@@ -54,6 +54,8 @@ describe('persistent store & legacy v1 migration', () => {
       weekdayArm: false,
       alarmLeadStops: 1,
       alarmMode: 'loud',
+      lang: 'en',
+      batterySaver: false,
       routeFrom: null,
       routeTo: null,
       singleDest: null,
@@ -162,6 +164,8 @@ describe('persistent store & legacy v1 migration', () => {
       weekdayArm: false,
       alarmLeadStops: 1,
       alarmMode: 'loud',
+      lang: 'en',
+      batterySaver: false,
       routeFrom: 'm1_sakinaka',
       routeTo: 'm3_bkc',
       singleDest: 'r_dadar',
@@ -179,6 +183,8 @@ describe('persistent store & legacy v1 migration', () => {
       includeSuspended: true,
       alarmLeadStops: 2,
       alarmMode: 'chime',
+      lang: 'mr',
+      batterySaver: true,
     });
     expect(patched.theme).toBe('auto');
     expect(patched.work).toBeNull();

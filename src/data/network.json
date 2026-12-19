@@ -2329,6 +2329,56 @@
       "mx": 360,
       "my": -750,
       "lp": "l"
+    },
+    {
+      "id": "r_palasdari",
+      "name": "Palasdari",
+      "lat": 18.8844,
+      "lng": 73.3208,
+      "verified": "osm",
+      "mx": 850,
+      "my": -60,
+      "lp": "r"
+    },
+    {
+      "id": "r_kelavali",
+      "name": "Kelavali",
+      "lat": 18.8458,
+      "lng": 73.3189,
+      "verified": "osm",
+      "mx": 850,
+      "my": -15,
+      "lp": "r"
+    },
+    {
+      "id": "r_dolavali",
+      "name": "Dolavali",
+      "lat": 18.8344,
+      "lng": 73.32,
+      "verified": "osm",
+      "mx": 850,
+      "my": 30,
+      "lp": "r"
+    },
+    {
+      "id": "r_lowjee",
+      "name": "Lowjee",
+      "lat": 18.8099,
+      "lng": 73.335,
+      "verified": "osm",
+      "mx": 850,
+      "my": 75,
+      "lp": "r"
+    },
+    {
+      "id": "r_khopoli",
+      "name": "Khopoli",
+      "lat": 18.7896,
+      "lng": 73.3448,
+      "verified": "osm",
+      "mx": 850,
+      "my": 120,
+      "lp": "r"
     }
   ],
   "lines": [
@@ -2697,7 +2747,7 @@
       "id": "CRK",
       "code": "C",
       "family": "C|#08823a",
-      "name": "Central Railway · Kalyan–Karjat",
+      "name": "Central Railway (Karjat–Khopoli)",
       "color": "#08823a",
       "kind": "rail",
       "avgSpeedKmh": 40,
@@ -2712,7 +2762,12 @@
         "r_shelu",
         "r_neral",
         "r_bhivpuriroad",
-        "r_karjat"
+        "r_karjat",
+        "r_palasdari",
+        "r_kelavali",
+        "r_dolavali",
+        "r_lowjee",
+        "r_khopoli"
       ],
       "underground": false,
       "status": "live",
@@ -2726,7 +2781,12 @@
         "r_shelu",
         "r_neral",
         "r_bhivpuriroad",
-        "r_karjat"
+        "r_karjat",
+        "r_palasdari",
+        "r_kelavali",
+        "r_dolavali",
+        "r_lowjee",
+        "r_khopoli"
       ]
     },
     {

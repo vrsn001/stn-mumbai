@@ -4073,6 +4073,120 @@ input:focus {
   line-height: 1.45;
 }
 
+/* Multi-leg Trip Progress, Visual Coach Bar & Smart Commute Prompt */
+.trip-progress {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.trip-progress[hidden] {
+  display: none;
+}
+
+.tp-step {
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tp-step.done {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.tp-step.cur {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.coach-bar-card {
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+  display: grid;
+  gap: 6px;
+}
+
+.coach-bar-card[hidden] {
+  display: none;
+}
+
+.coach-dir {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.coach-strip {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.coach-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  border-radius: var(--md-sys-shape-corner-small);
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+}
+
+.coach-seg.c-l {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.coach-seg.c-1 {
+  background: var(--hi);
+  color: var(--fixed-ink);
+}
+
+.coach-seg.c-d {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.coach-seg.c-lug {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.coach-legend {
+  font-size: var(--fs-micro);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.smart-commute-cue {
+  margin: 10px 12px 0;
+}
+
+.smart-commute-cue[hidden] {
+  display: none;
+}
+
+.smart-commute-cue button {
+  width: 100%;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
 /* ==========================================================================
    Reduced Motion & Print
    ========================================================================== */

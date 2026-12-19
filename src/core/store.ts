@@ -1,3 +1,4 @@
+import type { UiLang } from './i18n';
 import type { RideMode } from './locate';
 import type { NetworkIndex } from './networkIndex';
 import type { LegService, RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router';
@@ -30,6 +31,8 @@ export interface StoreData {
   weekdayArm: boolean;
   alarmLeadStops: 1 | 2;
   alarmMode: AlarmMode;
+  lang: UiLang;
+  batterySaver: boolean;
   routeFrom: string | null;
   routeTo: string | null;
   singleDest: string | null;
@@ -79,6 +82,10 @@ function validateAlarmLeadStops(value: unknown): 1 | 2 {
 
 function validateAlarmMode(value: unknown): AlarmMode {
   return value === 'chime' || value === 'vibrate' ? value : 'loud';
+}
+
+function validateLang(value: unknown): UiLang {
+  return value === 'mr' || value === 'hi' ? value : 'en';
 }
 
 function isNonNegativeFinite(value: unknown): value is number {
@@ -263,6 +270,8 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     weekdayArm: raw.weekdayArm === true,
     alarmLeadStops: validateAlarmLeadStops(raw.alarmLeadStops),
     alarmMode: validateAlarmMode(raw.alarmMode),
+    lang: validateLang(raw.lang),
+    batterySaver: raw.batterySaver === true,
     routeFrom: validateStationId(pickKey(raw, 'routeFrom', 'rf'), idx),
     routeTo: validateStationId(pickKey(raw, 'routeTo', 'rt'), idx),
     singleDest: validateStationId(pickKey(raw, 'singleDest', 'dest'), idx),
@@ -288,6 +297,8 @@ export function defaultStore(): StoreData {
     weekdayArm: false,
     alarmLeadStops: 1,
     alarmMode: 'loud',
+    lang: 'en',
+    batterySaver: false,
     routeFrom: null,
     routeTo: null,
     singleDest: null,
