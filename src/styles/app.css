@@ -506,8 +506,8 @@ button.inv:focus-visible,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 10px 14px;
   background: var(--surface-2);
   border-bottom: var(--b);
   animation: here-in 200ms ease-out;
@@ -522,8 +522,8 @@ button.inv:focus-visible,
 }
 
 .corridor-bar button {
-  min-height: 46px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 6px 14px;
   font-size: var(--fs-label);
   border: var(--b2);
   background: var(--bg);
@@ -891,10 +891,11 @@ button.inv:focus-visible,
 }
 
 .more-tools summary {
-  min-height: 46px;
-  padding: 10px 14px;
+  min-height: 48px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
+  gap: 10px;
   cursor: pointer;
   font-weight: 700;
   list-style: none;
@@ -905,11 +906,14 @@ button.inv:focus-visible,
 }
 
 .more-tools summary::before {
-  content: '+ ';
+  content: '+';
+  display: inline-block;
+  width: 14px;
+  text-align: center;
 }
 
 .more-tools[open] summary::before {
-  content: '– ';
+  content: '–';
 }
 
 .more-acts {
@@ -942,10 +946,11 @@ button.inv:focus-visible,
 }
 
 .nearby-fold summary {
-  min-height: 46px;
-  padding: 10px 14px;
+  min-height: 48px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
+  gap: 10px;
   cursor: pointer;
   font-weight: 700;
   list-style: none;
@@ -956,7 +961,10 @@ button.inv:focus-visible,
 }
 
 .nearby-fold summary::before {
-  content: '+ ';
+  content: '+';
+  display: inline-block;
+  width: 14px;
+  text-align: center;
 }
 
 .nearby-fold[open] summary {
@@ -964,7 +972,7 @@ button.inv:focus-visible,
 }
 
 .nearby-fold[open] summary::before {
-  content: '– ';
+  content: '–';
 }
 
 .local-name {
@@ -1028,8 +1036,11 @@ button.inv:focus-visible,
 .row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   border: 0;
   border-bottom: var(--b);
   border-radius: 0;
@@ -3157,8 +3168,9 @@ input:focus {
 }
 
 .ride-cue {
-  margin: 8px 14px 0;
-  padding: 0;
+  margin: 10px 14px 0;
+  padding: 0 2px;
+  line-height: 1.4;
   border-bottom: 0;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
@@ -3992,7 +4004,10 @@ input:focus {
 
 .nb-card {
   display: grid;
+  align-content: start;
   justify-items: start;
+  text-align: left;
+  width: 100%;
   gap: 2px;
   padding: 10px 12px;
   min-height: 60px;
@@ -4038,10 +4053,11 @@ input:focus {
 }
 
 .help-fold summary {
-  min-height: 46px;
-  padding: 10px 14px;
+  min-height: 48px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
+  gap: 10px;
   cursor: pointer;
   font-weight: 700;
   list-style: none;
@@ -4052,11 +4068,14 @@ input:focus {
 }
 
 .help-fold summary::before {
-  content: '+ ';
+  content: '+';
+  display: inline-block;
+  width: 14px;
+  text-align: center;
 }
 
 .help-fold[open] summary::before {
-  content: '– ';
+  content: '–';
 }
 
 .help-grid {
