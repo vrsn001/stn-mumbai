@@ -43,6 +43,7 @@ describe('persistent store & legacy v1 migration', () => {
     expect(store).toEqual(defaultStore());
     expect(store).toEqual({
       theme: 'light',
+      accent: 'gold',
       home: null,
       work: null,
       pins: [],
@@ -153,6 +154,7 @@ describe('persistent store & legacy v1 migration', () => {
 
     const toSave: StoreData = {
       theme: 'dark',
+      accent: 'gold',
       home: 'r_andheri',
       work: 'm3_bkc',
       pins: [],
@@ -185,6 +187,7 @@ describe('persistent store & legacy v1 migration', () => {
       alarmMode: 'chime',
       lang: 'mr',
       batterySaver: true,
+      accent: 'blue',
     });
     expect(patched.theme).toBe('auto');
     expect(patched.work).toBeNull();

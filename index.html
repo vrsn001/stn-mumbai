@@ -6,11 +6,38 @@
   <title>STN. Mumbai</title>
   <meta name="description" content="Offline-first Mumbai metro and suburban rail live tracker, schematic map, route planner, and stop alarm.">
   <meta name="theme-color" content="#f4f2eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="STN. Mumbai">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-mark">
+        <svg viewBox="0 0 64 64" width="64" height="64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="#0f1012"/>
+          <circle cx="32" cy="32" r="18" stroke="#ffd400" stroke-width="5"/>
+          <circle cx="32" cy="14" r="4" fill="#1f5cff"/>
+          <circle cx="50" cy="32" r="4" fill="#00b2b8"/>
+          <circle cx="32" cy="50" r="4" fill="#ff6a00"/>
+          <circle cx="14" cy="32" r="4" fill="#08823a"/>
+          <circle cx="32" cy="32" r="5" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="splash-title">STN. Mumbai</div>
+      <div class="splash-wave">
+        <svg viewBox="0 0 120 14" width="120" height="14" fill="none" aria-hidden="true">
+          <path class="splash-wave-path" d="M2 7 Q 12 1, 22 7 T 42 7 T 62 7 T 82 7 T 102 7 T 118 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="splash-sub">Made with love in Mumbai</div>
+    </div>
+  </div>
   <div id="app">
     <header id="hdr"></header>
     <div class="sw-toast" id="swBar" role="status">
@@ -37,6 +64,7 @@
     <dialog id="sheet"></dialog>
     <dialog id="picker"></dialog>
     <dialog id="ticket"></dialog>
+    <dialog id="settings"></dialog>
     <div id="boom"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>

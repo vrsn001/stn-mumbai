@@ -272,6 +272,7 @@ export function mountHere(
         <button type="button" class="help-sos" data-action="share-live">Copy SOS location</button>
       </div>
       <p class="help-note">STN. Mumbai is 100% free, offline-first, ad-free, and needs no account or login. Live tracking uses your phone GPS locally — never uploaded.</p>
+      <p class="help-credit">No cookies · On-device only · Designed with love in Mumbai by Lakshay</p>
     </details>
   `;
 

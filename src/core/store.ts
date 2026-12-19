@@ -4,7 +4,8 @@ import type { NetworkIndex } from './networkIndex';
 import type { LegService, RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router';
 import type { ActiveTrip } from './trip';
 
-export type ThemeMode = 'light' | 'dark' | 'auto';
+export type ThemeMode = 'light' | 'dark' | 'amoled' | 'auto';
+export type AccentId = 'gold' | 'blue' | 'red' | 'pink' | 'green' | 'violet';
 export type AlarmMode = 'loud' | 'chime' | 'vibrate';
 
 export interface PlacePin {
@@ -20,6 +21,7 @@ export interface LastTrip {
 
 export interface StoreData {
   theme: ThemeMode;
+  accent: AccentId;
   home: string | null;
   work: string | null;
   pins: PlacePin[];
@@ -42,9 +44,10 @@ export interface StoreData {
 
 const STORAGE_KEY = 'stn';
 
-const THEME_COLORS: Record<'light' | 'dark', string> = {
+const THEME_COLORS: Record<'light' | 'dark' | 'amoled', string> = {
   light: '#f1efe8',
   dark: '#0b0b0b',
+  amoled: '#000000',
 };
 
 const VALID_SERVICES = new Set<LegService>(['fast', 'slow', 'metro', 'mono']);
@@ -65,7 +68,19 @@ function validateStationId(value: unknown, idx: NetworkIndex): string | null {
 }
 
 function validateTheme(value: unknown): ThemeMode {
-  return value === 'light' || value === 'dark' || value === 'auto' ? value : 'light';
+  return value === 'light' || value === 'dark' || value === 'amoled' || value === 'auto'
+    ? value
+    : 'light';
+}
+
+function validateAccent(value: unknown): AccentId {
+  return value === 'blue' ||
+    value === 'red' ||
+    value === 'pink' ||
+    value === 'green' ||
+    value === 'violet'
+    ? value
+    : 'gold';
 }
 
 function validateTrainSpeed(value: unknown): 'fast' | 'slow' {
@@ -259,6 +274,7 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
 
   return {
     theme: validateTheme(raw.theme),
+    accent: validateAccent(raw.accent),
     home: validateStationId(raw.home, idx),
     work: validateStationId(raw.work, idx),
     pins: validatePins(raw.pins, idx),
@@ -286,6 +302,7 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
 export function defaultStore(): StoreData {
   return {
     theme: 'light',
+    accent: 'gold',
     home: null,
     work: null,
     pins: [],
@@ -354,8 +371,10 @@ export function applyTheme(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = theme;
 
-  let resolved: 'light' | 'dark';
-  if (theme === 'dark') {
+  let resolved: 'light' | 'dark' | 'amoled';
+  if (theme === 'amoled') {
+    resolved = 'amoled';
+  } else if (theme === 'dark') {
     resolved = 'dark';
   } else if (theme === 'auto') {
     const prefersDark =
@@ -371,4 +390,12 @@ export function applyTheme(theme: ThemeMode): void {
   if (meta) {
     meta.setAttribute('content', THEME_COLORS[resolved]);
   }
+}
+
+/**
+ * Applies the chosen dynamic Material 3 accent palette to the root element.
+ */
+export function applyAccent(accent: AccentId): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.accent = accent;
 }

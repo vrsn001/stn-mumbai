@@ -12,9 +12,12 @@ import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
 import { buildIndex, isLineEnabled } from './core/networkIndex';
 import { planRoute, type RoutePlan } from './core/router';
 import {
+  applyAccent,
   applyTheme,
+  defaultStore,
   loadStore,
   patchStore,
+  saveStore,
   type StoreData,
   type ThemeMode,
 } from './core/store';
@@ -43,6 +46,7 @@ import { mountLines } from './ui/lines';
 import { mountMap } from './ui/map';
 import { initMaterialWeb } from './ui/material';
 import { mountRoute } from './ui/route';
+import { mountSettings } from './ui/settings';
 import { mountSheet } from './ui/sheet';
 import { mountTicket } from './ui/ticket';
 
@@ -93,6 +97,7 @@ function startWalkTimer(targetName: string, minutes: number): void {
 }
 
 applyTheme(store.theme);
+applyAccent(store.accent);
 
 const locOpts = () => ({
   includeUpcoming: store.includeUpcoming,
@@ -121,11 +126,14 @@ function effectiveTheme(theme: ThemeMode): 'light' | 'dark' {
   if (theme === 'auto') {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  return theme;
+  return theme === 'amoled' ? 'dark' : theme;
 }
 
 function setStore(patch: Partial<StoreData>): void {
   store = patchStore(idx, store, patch);
+  if (patch.theme !== undefined) applyTheme(store.theme);
+  if (patch.accent !== undefined) applyAccent(store.accent);
+  settings?.update(store);
   renderAll();
 }
 
@@ -147,12 +155,63 @@ function applyTab(next: Tab): void {
   renderAll();
 }
 
+function runTestAlarm(): void {
+  overlay.unlockAudio();
+  overlay.trigger(
+    {
+      active: true,
+      hit: true,
+      kind: 'final',
+      targetId: 'test',
+      targetName: 'Test alarm · All good',
+      stopsLeft: 1,
+      distM: 500,
+      message: 'Previewing your alert mode.',
+    },
+    store.alarmMode,
+  );
+  setTimeout(() => {
+    overlay.stop();
+    renderAll();
+  }, 2200);
+}
+
+const settings = mountSettings($('settings'), {
+  onPatch: (patch) => {
+    const prevBattery = store.batterySaver;
+    setStore(patch);
+    if (patch.batterySaver !== undefined && patch.batterySaver !== prevBattery && watchId !== null) {
+      stopGpsWatch();
+      startGps();
+    }
+  },
+  onTestAlarm: runTestAlarm,
+  onClearData: () => {
+    try {
+      localStorage.clear();
+    } catch {
+      // Ignore storage errors.
+    }
+    store = defaultStore();
+    saveStore(store);
+    applyTheme(store.theme);
+    applyAccent(store.accent);
+    mapRoute = null;
+    stopWalkTimer();
+    settings.update(store);
+    renderAll();
+    toast('Local data cleared');
+  },
+  onToast: toast,
+});
+
 // ---- UI mounts ----------------------------------------------------------
 const header = mountHeader($('hdr'), {
   onToggleTheme: () => {
-    setStore({ theme: effectiveTheme(store.theme) === 'dark' ? 'light' : 'dark' });
-    applyTheme(store.theme);
+    const cur = effectiveTheme(store.theme);
+    setStore({ theme: cur === 'dark' ? 'light' : 'dark' });
   },
+  onOpenSettings: () => settings.open(store),
   onOpenTicket: () => openTicket(),
   onRideMode: (rideMode) => {
     const wasDemo = tracker.mode === 'demo';
@@ -500,26 +559,7 @@ const here = mountHere($('v-here'), idx, {
     setStore({ alarmMode: mode });
     toast(mode === 'loud' ? 'Loud 880 Hz alarm' : mode === 'chime' ? 'Soft chime alarm' : 'Vibrate only alarm');
   },
-  onTestAlarm: () => {
-    overlay.unlockAudio();
-    overlay.trigger(
-      {
-        active: true,
-        hit: true,
-        kind: 'final',
-        targetId: 'test',
-        targetName: 'Test alarm · All good',
-        stopsLeft: 1,
-        distM: 500,
-        message: 'Previewing your alert mode.',
-      },
-      store.alarmMode,
-    );
-    setTimeout(() => {
-      overlay.stop();
-      renderAll();
-    }, 2200);
-  },
+  onTestAlarm: runTestAlarm,
   onToggleBattery: () => {
     const next = !store.batterySaver;
     setStore({ batterySaver: next });
@@ -826,3 +866,15 @@ $('installHide').addEventListener('click', () => {
 
 initMaterialWeb(document.body);
 applyHashState();
+
+// Dismiss opening splash smoothly on the compositor (instant under reduced motion)
+const splashEl = document.getElementById('splash');
+if (splashEl) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const finish = (): void => {
+    splashEl.classList.add('done');
+    setTimeout(() => splashEl.remove(), reduced ? 0 : 380);
+  };
+  if (reduced) finish();
+  else setTimeout(() => requestAnimationFrame(finish), 420);
+}

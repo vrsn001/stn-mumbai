@@ -37,6 +37,12 @@
         "value": "instrument sans",
         "createdAt": "2026-12-19T08:08:45.000Z",
         "reason": "Intentional Material 3 body/UI font declared in DESIGN.md and asserted in tests/store.test.ts (paired with Fraunces, Noto Sans Devanagari, and JetBrains Mono)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-19T08:20:00.000Z",
+        "reason": "Explicitly requested AOSP Google Material 3 font stack (Roboto Flex Variable, Roboto Mono) declared in DESIGN.md and asserted in tests/store.test.ts"
       }
     ]
   }

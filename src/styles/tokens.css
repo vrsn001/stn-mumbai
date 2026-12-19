@@ -256,3 +256,147 @@
   --header-h: 136px;
   --tab-h: 80px;
 }
+
+/* ---- True AMOLED Pure-Black OLED Theme ---- */
+:root[data-theme="amoled"] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: var(--accent, #ffd400);
+  --md-sys-color-on-primary: var(--on-accent, #141200);
+  --md-sys-color-primary-container: var(--accent-container-dark, #3d3300);
+  --md-sys-color-on-primary-container: var(--accent-on-container-dark, #ffe670);
+  --md-sys-color-secondary: #ccc6b4;
+  --md-sys-color-on-secondary: #151411;
+  --md-sys-color-secondary-container: #1f2024;
+  --md-sys-color-on-secondary-container: #f4f2eb;
+  --md-sys-color-tertiary: #4ade80;
+  --md-sys-color-on-tertiary: #062111;
+  --md-sys-color-tertiary-container: #0f311c;
+  --md-sys-color-on-tertiary-container: #bbf7d0;
+  --md-sys-color-error: #f97066;
+  --md-sys-color-on-error: #2b0907;
+  --md-sys-color-surface: #000000;
+  --md-sys-color-on-surface: #f5f3ec;
+  --md-sys-color-surface-variant: #18191d;
+  --md-sys-color-on-surface-variant: #b3afa5;
+  --md-sys-color-surface-container-lowest: #000000;
+  --md-sys-color-surface-container-low: #0a0b0d;
+  --md-sys-color-surface-container: #101114;
+  --md-sys-color-surface-container-high: #17191d;
+  --md-sys-color-surface-container-highest: #202228;
+  --md-sys-color-outline: #7e7a70;
+  --md-sys-color-outline-variant: #25272d;
+  --md-sys-color-inverse-surface: #f0eee6;
+  --md-sys-color-inverse-on-surface: #0f1012;
+  --md-sys-color-scrim: rgb(0 0 0 / 0.78);
+
+  --bg: #000000;
+  --surface-2: #17191d;
+  --card-bg: #0e0f12;
+  --card-tonal: #14161a;
+  --ink: #f5f3ec;
+  --mut: #b3afa5;
+  --rule: #25272d;
+  --focus: var(--hi);
+  --focus-inv: var(--fixed-ink);
+
+  --geo-water: #0c141d;
+  --geo-land: #060708;
+  --geo-park: #0a1b13;
+  --geo-shore: #1d2938;
+  --map-card-bg: #0f1013;
+  --map-node-fill: #ffffff;
+  --map-pill-bg: #08090b;
+  --map-pill-ink: #f5f3ec;
+
+  --md-sys-elevation-1: 0 1px 4px 0 rgb(0 0 0 / 0.75);
+  --md-sys-elevation-2: 0 4px 14px -2px rgb(0 0 0 / 0.85);
+  --md-sys-elevation-3: 0 12px 30px -6px rgb(0 0 0 / 0.9);
+  --md-sys-elevation-4: 0 20px 44px -8px rgb(0 0 0 / 0.95);
+}
+
+/* ---- Dynamic Material 3 Accent Palettes (Gold / Blue / Red / Pink / Green / Violet) ---- */
+:root[data-accent="blue"] {
+  --hi: #1a73e8;
+  --accent: #4f9cf9;
+  --on-accent: #07192f;
+  --accent-container-dark: #10325a;
+  --accent-on-container-dark: #d2e6ff;
+  --md-sys-color-primary-container: #d2e6ff;
+  --md-sys-color-on-primary-container: #062140;
+}
+:root[data-accent="blue"][data-theme="dark"],
+:root[data-accent="blue"][data-theme="amoled"] {
+  --md-sys-color-primary: #4f9cf9;
+  --md-sys-color-on-primary: #07192f;
+  --md-sys-color-primary-container: #10325a;
+  --md-sys-color-on-primary-container: #d2e6ff;
+}
+
+:root[data-accent="red"] {
+  --hi: #e11d48;
+  --accent: #fb7185;
+  --on-accent: #2e0712;
+  --accent-container-dark: #4f1224;
+  --accent-on-container-dark: #ffe4e8;
+  --md-sys-color-primary-container: #ffe4e8;
+  --md-sys-color-on-primary-container: #4a0819;
+}
+:root[data-accent="red"][data-theme="dark"],
+:root[data-accent="red"][data-theme="amoled"] {
+  --md-sys-color-primary: #fb7185;
+  --md-sys-color-on-primary: #2e0712;
+  --md-sys-color-primary-container: #4f1224;
+  --md-sys-color-on-primary-container: #ffe4e8;
+}
+
+:root[data-accent="pink"] {
+  --hi: #db2777;
+  --accent: #f472b6;
+  --on-accent: #31081d;
+  --accent-container-dark: #4e1030;
+  --accent-on-container-dark: #fce7f3;
+  --md-sys-color-primary-container: #fce7f3;
+  --md-sys-color-on-primary-container: #4a0526;
+}
+:root[data-accent="pink"][data-theme="dark"],
+:root[data-accent="pink"][data-theme="amoled"] {
+  --md-sys-color-primary: #f472b6;
+  --md-sys-color-on-primary: #31081d;
+  --md-sys-color-primary-container: #4e1030;
+  --md-sys-color-on-primary-container: #fce7f3;
+}
+
+:root[data-accent="green"] {
+  --hi: #059669;
+  --accent: #34d399;
+  --on-accent: #042419;
+  --accent-container-dark: #0a3c2a;
+  --accent-on-container-dark: #d1fae5;
+  --md-sys-color-primary-container: #d1fae5;
+  --md-sys-color-on-primary-container: #022c1d;
+}
+:root[data-accent="green"][data-theme="dark"],
+:root[data-accent="green"][data-theme="amoled"] {
+  --md-sys-color-primary: #34d399;
+  --md-sys-color-on-primary: #042419;
+  --md-sys-color-primary-container: #0a3c2a;
+  --md-sys-color-on-primary-container: #d1fae5;
+}
+
+:root[data-accent="violet"] {
+  --hi: #7c3aed;
+  --accent: #a78bfa;
+  --on-accent: #1d0c3d;
+  --accent-container-dark: #2f1a5b;
+  --accent-on-container-dark: #ede9fe;
+  --md-sys-color-primary-container: #ede9fe;
+  --md-sys-color-on-primary-container: #240c50;
+}
+:root[data-accent="violet"][data-theme="dark"],
+:root[data-accent="violet"][data-theme="amoled"] {
+  --md-sys-color-primary: #a78bfa;
+  --md-sys-color-on-primary: #1d0c3d;
+  --md-sys-color-primary-container: #2f1a5b;
+  --md-sys-color-on-primary-container: #ede9fe;
+}

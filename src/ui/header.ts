@@ -15,6 +15,7 @@ export interface HeaderRenderInput {
 export interface HeaderCallbacks {
   onToggleTheme: () => void;
   onOpenTicket: () => void;
+  onOpenSettings?: () => void;
   onRideMode?: (mode: RideMode) => void;
 }
 
@@ -33,7 +34,7 @@ function escLabel(val: string): string {
 }
 
 function resolveEffectiveTheme(theme: ThemeMode): 'light' | 'dark' {
-  if (theme === 'dark') return 'dark';
+  if (theme === 'dark' || theme === 'amoled') return 'dark';
   if (theme === 'auto') {
     const prefersDark =
       typeof window !== 'undefined' &&
@@ -80,6 +81,9 @@ export function mountHeader(
         <span class="gps-text">GPS off</span>
       </div>
       <button type="button" class="theme-btn" aria-label="Switch theme"></button>
+      <button type="button" class="settings-btn" aria-label="Open Settings" title="Settings">
+        ${msr('settings')}
+      </button>
       <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
         ${msr('confirmation_number')}<span>Ticket</span>
       </button>
@@ -95,11 +99,13 @@ export function mountHeader(
   const spinEl = headerEl.querySelector<HTMLElement>('.gps-spin')!;
   const gpsTextEl = headerEl.querySelector<HTMLElement>('.gps-text')!;
   const themeBtn = headerEl.querySelector<HTMLButtonElement>('.theme-btn')!;
+  const settingsBtn = headerEl.querySelector<HTMLButtonElement>('.settings-btn')!;
   const ticketBtn = headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!;
   const switchEl = headerEl.querySelector<HTMLElement>('.ride-switch')!;
   const noteEl = headerEl.querySelector<HTMLElement>('.ride-note')!;
 
   const onThemeClick = () => callbacks.onToggleTheme();
+  const onSettingsClick = () => callbacks.onOpenSettings?.();
   const onTicketClick = () => callbacks.onOpenTicket();
   const onSwitchClick = (ev: Event): void => {
     const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-ride]');
@@ -108,6 +114,7 @@ export function mountHeader(
   };
 
   themeBtn.addEventListener('click', onThemeClick);
+  settingsBtn.addEventListener('click', onSettingsClick);
   ticketBtn.addEventListener('click', onTicketClick);
   switchEl.addEventListener('click', onSwitchClick);
 
@@ -135,12 +142,21 @@ export function mountHeader(
     dotEl.className = pill.dotClass;
     dotEl.hidden = acquiring;
     spinEl.hidden = !acquiring;
+    const accM = input.tracker.fix?.acc;
+    const accQuality =
+      accM == null || !Number.isFinite(accM)
+        ? ''
+        : accM <= 15
+          ? ` ±${Math.round(accM)}m`
+          : accM <= 45
+            ? ` ±${Math.round(accM)}m`
+            : ` ~${Math.round(accM)}m`;
     gpsTextEl.textContent = acquiring
       ? s.gpsLocking
       : pill.label === 'GPS off'
         ? s.gpsOff
         : pill.label === 'GPS live'
-          ? s.gpsLive
+          ? `${s.gpsLive}${accQuality}`
           : pill.label;
 
     const effective = resolveEffectiveTheme(input.theme);
@@ -155,6 +171,7 @@ export function mountHeader(
 
   const destroy = (): void => {
     themeBtn.removeEventListener('click', onThemeClick);
+    settingsBtn.removeEventListener('click', onSettingsClick);
     ticketBtn.removeEventListener('click', onTicketClick);
     switchEl.removeEventListener('click', onSwitchClick);
     headerEl.innerHTML = '';
