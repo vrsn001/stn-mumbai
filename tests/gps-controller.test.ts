@@ -128,7 +128,7 @@ describe('createGpsController', () => {
     const h = createHarness();
     h.ctrl.start(true);
 
-    expect(h.getGetOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 });
+    expect(h.getGetOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 600_000, timeout: 8_000 });
     expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 });
 
     h.fireGetErr(3); // warm-up timeout must NOT stop watchPosition
@@ -199,21 +199,37 @@ describe('createGpsController', () => {
     expect(h.onBlocked).not.toHaveBeenCalled();
   });
 
+  it('falls back to low-accuracy once on POSITION_UNAVAILABLE before first fix', () => {
+    const h = createHarness();
+    h.ctrl.start(true);
+
+    h.fireWatchErr(2);
+    expect(h.geo.watchPosition).toHaveBeenCalledTimes(2);
+    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 45_000 });
+    expect(h.ctrl.isWatching()).toBe(true);
+    expect(h.ctrl.getError()).toBeNull();
+
+    h.fireWatchErr(2);
+    expect(h.ctrl.isWatching()).toBe(false);
+    expect(h.ctrl.getError()).toBe('No GPS signal');
+  });
+
   it('refreshes stale position when tab becomes visible again', () => {
     const h = createHarness();
     h.ctrl.start(false);
+    const warmUpCalls = (h.geo.getCurrentPosition as ReturnType<typeof vi.fn>).mock.calls.length;
     h.fireWatchFix(makePos());
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(0);
+    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls);
 
     // Not stale yet (< 20s)
     h.advanceNow(10_000);
     h.ctrl.onVisibilityVisible();
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(0);
+    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls);
 
     // Now stale (>= 20s)
     h.advanceNow(15_000);
     h.ctrl.onVisibilityVisible();
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls + 1);
   });
 
   it('auto-starts when permissions API reports granted and recovers on permission change', async () => {

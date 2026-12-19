@@ -252,6 +252,47 @@ function openLocHelp(): void {
   }
 }
 
+const LAST_FIX_KEY = 'stn-last-fix';
+const LAST_FIX_MAX_AGE_MS = 30 * 60_000;
+
+function persistLastFix(fix: { lat: number; lng: number; acc: number | null; spd: number | null; time: number }): void {
+  try {
+    localStorage.setItem(LAST_FIX_KEY, JSON.stringify(fix));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function hydrateLastFix(): void {
+  try {
+    const raw = localStorage.getItem(LAST_FIX_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { lat?: number; lng?: number; acc?: number | null; spd?: number | null; time?: number };
+    if (
+      typeof parsed.lat !== 'number' ||
+      typeof parsed.lng !== 'number' ||
+      typeof parsed.time !== 'number' ||
+      Date.now() - parsed.time > LAST_FIX_MAX_AGE_MS
+    ) {
+      return;
+    }
+    tracker = onGpsFix(
+      tracker,
+      idx,
+      {
+        lat: parsed.lat,
+        lng: parsed.lng,
+        acc: parsed.acc ?? null,
+        spd: parsed.spd ?? null,
+        time: parsed.time,
+      },
+      locOpts(),
+    );
+  } catch {
+    // Ignore invalid cached fix.
+  }
+}
+
 const gps = createGpsController({
   isSecureContext: () => typeof window === 'undefined' || window.isSecureContext !== false,
   getGeolocation: () => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? navigator.geolocation : undefined),
@@ -267,6 +308,7 @@ const gps = createGpsController({
     tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
   },
   onFix: (fix) => {
+    persistLastFix(fix);
     tracker = onGpsFix(tracker, idx, fix, locOpts());
     renderAll();
   },
@@ -905,6 +947,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') gps.onVisibilityVisible();
 });
 
+hydrateLastFix();
 initMaterialWeb(document.body);
 gps.initPermissionMonitor();
 applyHashState();
@@ -915,8 +958,8 @@ if (splashEl) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const finish = (): void => {
     splashEl.classList.add('done');
-    setTimeout(() => splashEl.remove(), reduced ? 0 : 380);
+    setTimeout(() => splashEl.remove(), reduced ? 0 : 400);
   };
   if (reduced) finish();
-  else setTimeout(() => requestAnimationFrame(finish), 420);
+  else setTimeout(() => requestAnimationFrame(finish), 780);
 }

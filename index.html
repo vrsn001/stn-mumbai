@@ -19,14 +19,16 @@
   <div id="splash" class="splash" aria-hidden="true">
     <div class="splash-inner">
       <div class="splash-mark">
-        <svg viewBox="0 0 64 64" width="64" height="64" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="76" height="76" fill="none" aria-hidden="true">
           <rect width="64" height="64" rx="18" fill="#0f1012"/>
-          <circle cx="32" cy="32" r="18" stroke="#ffd400" stroke-width="5"/>
-          <circle cx="32" cy="14" r="4" fill="#1f5cff"/>
-          <circle cx="50" cy="32" r="4" fill="#00b2b8"/>
-          <circle cx="32" cy="50" r="4" fill="#ff6a00"/>
-          <circle cx="14" cy="32" r="4" fill="#08823a"/>
-          <circle cx="32" cy="32" r="5" fill="#ffffff"/>
+          <g class="splash-ring-spin">
+            <circle cx="32" cy="32" r="18" stroke="#ffd400" stroke-width="4.5" stroke-dasharray="90 24" stroke-linecap="round"/>
+            <circle class="splash-dot d1" cx="32" cy="14" r="4.2" fill="#1f5cff"/>
+            <circle class="splash-dot d2" cx="50" cy="32" r="4.2" fill="#00b2b8"/>
+            <circle class="splash-dot d3" cx="32" cy="50" r="4.2" fill="#ff6a00"/>
+            <circle class="splash-dot d4" cx="14" cy="32" r="4.2" fill="#08823a"/>
+          </g>
+          <circle class="splash-core" cx="32" cy="32" r="5" fill="#ffffff"/>
         </svg>
       </div>
       <div class="splash-title">STN. Mumbai</div>
@@ -35,7 +37,7 @@
           <path class="splash-wave-path" d="M2 7 Q 12 1, 22 7 T 42 7 T 62 7 T 82 7 T 102 7 T 118 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         </svg>
       </div>
-      <div class="splash-sub">Made with love in Mumbai</div>
+      <div class="splash-sub">Made with love in Mumbai by Lakshay Rohilla</div>
     </div>
   </div>
   <div id="app">

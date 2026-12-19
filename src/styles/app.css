@@ -4368,62 +4368,110 @@ input:focus {
   background: var(--bg);
   color: var(--ink);
   opacity: 1;
-  transition: opacity 320ms var(--md-sys-motion-easing-emphasized-decel),
-    transform 320ms var(--md-sys-motion-easing-emphasized-decel);
+  transition: opacity 340ms var(--md-sys-motion-easing-emphasized-decel),
+    transform 340ms var(--md-sys-motion-easing-emphasized-decel);
   will-change: opacity, transform;
 }
 
 .splash.done {
   opacity: 0;
-  transform: scale(1.03);
+  transform: scale(1.04);
   pointer-events: none;
 }
 
 .splash-inner {
   display: grid;
   justify-items: center;
-  gap: 12px;
-  animation: splash-pop 380ms var(--md-sys-motion-easing-emphasized-decel) both;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
 }
 
 .splash-mark {
   display: grid;
   place-items: center;
-  border-radius: var(--md-sys-shape-corner-large);
-  box-shadow: var(--md-sys-elevation-3);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: var(--md-sys-elevation-4);
+  animation: splash-mark-in 480ms var(--md-sys-motion-easing-emphasized-decel) both;
+  will-change: transform, opacity;
+}
+
+.splash-ring-spin {
+  transform-origin: 32px 32px;
+  animation: splash-spin 1.8s var(--md-sys-motion-easing-standard) infinite;
+}
+
+.splash-core {
+  transform-origin: 32px 32px;
+  animation: splash-core-pulse 900ms var(--md-sys-motion-easing-emphasized-decel) infinite alternate;
 }
 
 .splash-title {
   font-size: var(--fs-heading);
   font-weight: 700;
   letter-spacing: -0.025em;
+  animation: splash-rise 420ms var(--md-sys-motion-easing-emphasized-decel) 90ms both;
 }
 
 .splash-wave {
   color: var(--hi);
   overflow: hidden;
   width: 120px;
+  animation: splash-rise 420ms var(--md-sys-motion-easing-emphasized-decel) 150ms both;
 }
 
 .splash-wave-path {
   stroke-dasharray: 48 24;
-  animation: wave-slide 900ms linear infinite;
+  animation: wave-slide 820ms linear infinite;
 }
 
 .splash-sub {
   font-size: var(--fs-micro);
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.01em;
+  animation: splash-rise 420ms var(--md-sys-motion-easing-emphasized-decel) 220ms both;
 }
 
-@keyframes splash-pop {
+@keyframes splash-mark-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.94);
+    transform: translateY(14px) scale(0.84) rotate(-8deg);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes splash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes splash-core-pulse {
+  from {
+    transform: scale(0.88);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.12);
+    opacity: 1;
   }
 }
 

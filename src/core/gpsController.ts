@@ -135,7 +135,8 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
         handleDenied(callEpoch, fromUserGesture);
         return;
       }
-      if (err.code === 3) {
+      if (err.code === 3 || err.code === 2) {
+        // Retry once with cell/Wi-Fi location before first lock (much faster indoors & on platforms).
         if (useHighAcc && !retriedLowAcc && !deps.hasActiveFix()) {
           retriedLowAcc = true;
           start(false, true);
@@ -143,36 +144,33 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
         }
         if (deps.hasActiveFix()) {
           // Keep watchPosition alive through tunnels/underpasses/buildings.
-          setError(null);
+          if (err.code === 3) setError(null);
           return;
         }
         clearWatchOnly();
         deps.onStop();
-        setError('GPS timed out');
-        deps.onToast('GPS timed out · tap Retry');
-        return;
-      }
-      if (err.code === 2) {
-        if (deps.hasActiveFix()) {
-          return;
+        if (err.code === 3) {
+          setError('GPS timed out');
+          deps.onToast('GPS timed out · tap Retry');
+        } else {
+          setError('No GPS signal');
+          deps.onToast('No GPS signal · tap Retry');
         }
-        clearWatchOnly();
-        deps.onStop();
-        setError('No GPS signal');
-        deps.onToast('No GPS signal · tap Retry');
       }
     };
 
-    if (fromUserGesture && typeof geo.getCurrentPosition === 'function') {
+    // Fast cached/network warm-up whenever we don't have a fix yet so users see nearby stops immediately
+    // without waiting for a cold satellite lock. Never kills watchPosition on timeout.
+    if ((fromUserGesture || !deps.hasActiveFix()) && typeof geo.getCurrentPosition === 'function') {
       try {
         geo.getCurrentPosition(
           (pos) => emitFix(pos, callEpoch),
           (err) => {
             if (callEpoch === epoch && err.code === 1) {
-              handleDenied(callEpoch, true);
+              handleDenied(callEpoch, fromUserGesture);
             }
           },
-          { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
+          { enableHighAccuracy: false, maximumAge: 600_000, timeout: 8_000 },
         );
       } catch {
         // Fall through to watchPosition.

@@ -198,7 +198,7 @@ function rootPageHtml(store: StoreData): string {
       page: 'about',
       icon: 'info',
       title: 'About',
-      sub: 'Made in Mumbai by Lakshay',
+      sub: 'Made in Mumbai by Lakshay Rohilla',
     },
   ];
 
@@ -407,7 +407,7 @@ function aboutPageHtml(): string {
       <div class="set-emblem" aria-hidden="true">STN.</div>
       <div class="set-app-name">STN. Mumbai</div>
       <div class="set-app-ver">v1.5</div>
-      <div class="set-credit">Designed with love in Mumbai by Lakshay</div>
+      <div class="set-credit">Made with love in Mumbai by Lakshay Rohilla</div>
     </div>
 
     <div class="set-shield-card">
