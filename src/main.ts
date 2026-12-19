@@ -1,4 +1,4 @@
-import '@fontsource-variable/roboto-flex';
+import '@fontsource-variable/google-sans-flex';
 import '@fontsource/roboto-mono/latin-500.css';
 import '@fontsource/roboto-mono/latin-600.css';
 import '@fontsource/noto-sans-devanagari/devanagari-500.css';
