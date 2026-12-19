@@ -418,7 +418,7 @@ function featureClass(kind: GeoKind): string {
 }
 
 const GEO_LABEL_STYLE =
-  'fill:var(--mut);stroke:none;font-weight:500;font-size:calc(var(--fs-micro) * var(--k, 1));opacity:0.75';
+  'fill:var(--mut);stroke:none;font-weight:600;font-size:15px;opacity:0.68';
 
 /**
  * Renders the `<g class="g-geo" aria-hidden="true">` SVG markup string for innerHTML injection.

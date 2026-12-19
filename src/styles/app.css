@@ -4799,6 +4799,129 @@ input:focus {
 }
 
 /* ==========================================================================
+   Fixed World-Space Map Labels + iOS Liquid-Glass Draggable Pills
+   ========================================================================== */
+
+/* Labels stay permanently pinned to station world coords — zero swimming/shifting on zoom! */
+#svg .geo-label {
+  font-size: var(--fs-body);
+  letter-spacing: 0.04em;
+}
+
+#svg .lbl {
+  font-size: var(--fs-label);
+  stroke-width: 3.4px;
+  transition: opacity 160ms var(--md-sys-motion-easing-standard);
+}
+
+#svg .lbl.minor {
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  stroke-width: 2.8px;
+}
+
+#svg .geo-land {
+  stroke-width: 1.5px;
+}
+
+/* Smooth continuous pointer-drag scrubbing on Local | Metro pill */
+.ride-switch {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ride-switch::before {
+  transition: left 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: left;
+}
+
+.ride-switch.dragging::before {
+  transition: none;
+  left: clamp(3px, calc(var(--drag-pos, 25%) - 25%), calc(50% - 3px));
+}
+
+/* Smooth iOS-style frosted translucent top bar & navigation bar */
+.top {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(1.45);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+}
+
+.tabs {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(1.45);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+}
+
+/* Smooth sliding thumb inside All | Local | Metro map layer pill */
+.map-layer-pill {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(56px, 1fr));
+  gap: 0;
+  padding: 3px;
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-layer-pill .layer-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  box-shadow: var(--md-sys-elevation-1);
+  transform: translateX(0%);
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.map-layer-pill[data-layer-idx="1"] .layer-thumb {
+  transform: translateX(100%);
+}
+
+.map-layer-pill[data-layer-idx="2"] .layer-thumb {
+  transform: translateX(200%);
+}
+
+.map-layer-pill button {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition: color 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.map-layer-pill button.on {
+  background: transparent;
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Suppress harsh click flashes while keeping keyboard :focus-visible intact */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.map-live-hud,
+.map-key-toggle,
+.map-key,
+.map-route-card,
+.map-nearby,
+.map-nearby-split-btn,
+.mctl button {
+  background: color-mix(in srgb, var(--card-bg) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+}
+
+/* ==========================================================================
    Reduced Motion & Print
    ========================================================================== */
 

@@ -64,10 +64,9 @@ interface View {
 
 const FALLBACK_BOX_W = 390;
 const FALLBACK_BOX_H = 640;
-const MINOR_LABEL_ZOOM = 1.9;
-const TERMINAL_LABEL_ZOOM = 1.0;
+const MINOR_LABEL_ZOOM = 1.45;
+const TERMINAL_LABEL_ZOOM = 0;
 const TAP_RADIUS_PX = 24;
-const LABEL_EDGE_PX = 6;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
@@ -313,7 +312,8 @@ export function mountMap(
         <g class="layer-pick"></g>
         <g class="layer-me"></g>
       </svg>
-      <div class="map-layer-pill" role="group" aria-label="Map network filter">
+      <div class="map-layer-pill" role="group" aria-label="Map network filter" data-layer-idx="0">
+        <span class="layer-thumb" aria-hidden="true"></span>
         <button type="button" data-map-layer="all" class="on" aria-pressed="true">All</button>
         <button type="button" data-map-layer="local" aria-pressed="false">Local</button>
         <button type="button" data-map-layer="metro" aria-pressed="false">Metro</button>
@@ -341,7 +341,6 @@ export function mountMap(
   const staticEl = container.querySelector<SVGGElement>('.layer-static')!;
   const pickLayerEl = container.querySelector<SVGGElement>('.layer-pick')!;
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
-  const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
   const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
   const layerPillEl = container.querySelector<HTMLElement>('.map-layer-pill')!;
   const liveHudEl = container.querySelector<HTMLElement>('.map-live-hud')!;
@@ -431,50 +430,16 @@ export function mountMap(
   };
   syncFrameButton();
 
-  /** Greedy label declutter: hubs/terminals first, then minor names when zoomed in. */
+  /**
+   * Static world-space label placement: EVERY station label stays permanently locked
+   * to its exact schematic dot `(st.mx + base.dx, st.my + base.dy)` — zero shifting,
+   * zero flipping, zero sliding while panning or zooming.
+   */
   const declutterLabels = (): void => {
-    const { w: bw, h: bh } = boxSize();
-    const k = view.w / bw;
-    // Labels render at --fs-label (13 CSS px): their SVG font-size scales with --k.
-    const fontPx = 13;
     const zoom = fit.w / Math.max(1, view.w);
     const showMinors = zoom >= MINOR_LABEL_ZOOM;
     const showTerminals = zoom >= TERMINAL_LABEL_ZOOM;
-    const br = boxEl.getBoundingClientRect();
-    const relRect = (
-      el: Element,
-      fallback: { left: number; top: number; width: number; height: number },
-    ): { x0: number; y0: number; x1: number; y1: number } => {
-      const r = el.getBoundingClientRect();
-      const width = r.width || fallback.width;
-      const height = r.height || fallback.height;
-      const left = r.width ? r.left - br.left : fallback.left;
-      const top = r.height ? r.top - br.top : fallback.top;
-      return { x0: left, y0: top, x1: left + width, y1: top + height };
-    };
-    const blockers = [
-      relRect(mctlEl, { left: bw - 58, top: bh - 260, width: 48, height: 190 }),
-      relRect(keyToggleEl, { left: bw - 96, top: 10, width: 86, height: 46 }),
-      relRect(pickPillEl, { left: Math.max(10, (bw - 340) / 2), top: bh - 112, width: Math.min(340, bw - 20), height: 44 }),
-      relRect(layerPillEl, { left: 10, top: 10, width: 170, height: 44 }),
-    ];
-    if (keyOpen) {
-      blockers.push(relRect(keyCardEl, { left: bw - 320, top: 62, width: 310, height: 260 }));
-    }
-    if (!liveHudEl.hidden) {
-      blockers.push(relRect(liveHudEl, { left: 10, top: 62, width: Math.min(300, bw - 20), height: 42 }));
-    }
-    if (!routeCardEl.hidden) {
-      blockers.push(relRect(routeCardEl, { left: 10, top: bh - 260, width: Math.min(360, bw - 20), height: 140 }));
-    }
-    const nearbyBox = relRect(nearbyEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
-    const pillBox = blockers[2];
-    let bottomBarrier = Math.min(nearbyBox.y0, pillBox.y0);
-    if (!nearbySplitEl.hidden) {
-      const splitBox = relRect(nearbySplitEl, { left: 10, top: bh - 154, width: Math.min(340, bw - 20), height: 34 });
-      blockers.push(splitBox);
-      bottomBarrier = Math.min(bottomBarrier, splitBox.y0);
-    }
+
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
       .map((el) => ({
@@ -496,72 +461,30 @@ export function mountMap(
         it.el.classList.add('hid');
         continue;
       }
+      // Lock strictly to station's authored world coordinate — never shift or flip during pan/zoom.
       const base = labelAttrs(it.st.lp);
-      const candidates: { dx: number; dy: number; anchor: string }[] = [base];
-      if (base.anchor === 'start') {
-        candidates.push({ dx: -10, dy: base.dy, anchor: 'end' });
-      } else if (base.anchor === 'end') {
-        candidates.push({ dx: 10, dy: base.dy, anchor: 'start' });
-      } else {
-        candidates.push({ dx: base.dx, dy: base.dy < 0 ? 20 : -11, anchor: 'middle' });
-      }
-      const widthPx = Math.max(12, it.len * 0.62 * fontPx);
-      let chosen: {
-        x: number;
-        y: number;
-        anchor: string;
-        box: { x0: number; x1: number; y0: number; y1: number };
-      } | null = null;
-
-      for (const cand of candidates) {
-        const rawX = it.st.mx + cand.dx;
-        const rawY = it.st.my + cand.dy;
-        const sx = (rawX - view.x) / k;
-        const sy = (rawY - view.y) / k;
-        let x0 = cand.anchor === 'end' ? sx - widthPx : cand.anchor === 'middle' ? sx - widthPx / 2 : sx;
-        let x1 = x0 + widthPx;
-        let y0 = sy - fontPx;
-        let y1 = sy + fontPx * 0.25;
-        let shiftX = 0;
-        if (x0 < LABEL_EDGE_PX) shiftX = LABEL_EDGE_PX - x0;
-        else if (x1 > bw - LABEL_EDGE_PX) shiftX = bw - LABEL_EDGE_PX - x1;
-        x0 += shiftX;
-        x1 += shiftX;
-        const maxBottom = bottomBarrier - LABEL_EDGE_PX;
-        let shiftY = 0;
-        if (y0 < LABEL_EDGE_PX) shiftY = LABEL_EDGE_PX - y0;
-        else if (y1 > maxBottom) shiftY = maxBottom - y1;
-        y0 += shiftY;
-        y1 += shiftY;
-        if (x0 < 0 || x1 > bw || y0 < 0 || y1 > bh) continue;
-        const hitsControl = blockers.some(
-          (b) => x0 < b.x1 + 4 && x1 > b.x0 - 4 && y0 < b.y1 + 4 && y1 > b.y0 - 4,
-        );
-        if (hitsControl) continue;
-        const gapX = showMinors ? 8 : 10;
-        const gapY = showMinors ? 6 : 14;
-        const clash = placed.some(
-          (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
-        );
-        if (clash) continue;
-        chosen = {
-          x: rawX + shiftX * k,
-          y: rawY + shiftY * k,
-          anchor: cand.anchor,
-          box: { x0, x1, y0, y1 },
-        };
-        break;
-      }
-
-      if (!chosen) {
+      const wx = it.st.mx + base.dx;
+      const wy = it.st.my + base.dy;
+      const fontWorld = it.major ? 13 : 10.5;
+      const widthW = Math.max(14, it.len * 0.56 * fontWorld);
+      const x0 = base.anchor === 'end' ? wx - widthW : base.anchor === 'middle' ? wx - widthW / 2 : wx;
+      const x1 = x0 + widthW;
+      const y0 = wy - fontWorld * 0.9;
+      const y1 = wy + fontWorld * 0.25;
+      const gapX = it.major ? 4 : 3;
+      const gapY = it.major ? 4 : 3;
+      const clash = placed.some(
+        (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
+      );
+      if (clash) {
         it.el.classList.add('hid');
         continue;
       }
       it.el.classList.remove('hid');
-      it.el.setAttribute('x', String(chosen.x));
-      it.el.setAttribute('y', String(chosen.y));
-      it.el.setAttribute('text-anchor', chosen.anchor);
-      placed.push(chosen.box);
+      it.el.setAttribute('x', String(wx));
+      it.el.setAttribute('y', String(wy));
+      it.el.setAttribute('text-anchor', base.anchor);
+      placed.push({ x0, x1, y0, y1 });
     }
   };
 
@@ -1455,6 +1378,7 @@ export function mountMap(
     if (layerBtn?.dataset.mapLayer && last) {
       const next = layerBtn.dataset.mapLayer;
       layerFilter = next === 'local' || next === 'metro' ? next : 'all';
+      layerPillEl.dataset.layerIdx = layerFilter === 'local' ? '1' : layerFilter === 'metro' ? '2' : '0';
       for (const b of layerPillEl.querySelectorAll<HTMLButtonElement>('[data-map-layer]')) {
         const on = b.dataset.mapLayer === layerFilter;
         b.classList.toggle('on', on);
@@ -1557,6 +1481,47 @@ export function mountMap(
     }
   };
 
+  // Smooth continuous pointer-drag scrubbing across All <-> Local <-> Metro pill
+  let layerDrag = false;
+  const setLayer = (next: 'all' | 'local' | 'metro'): void => {
+    layerFilter = next;
+    layerPillEl.dataset.layerIdx = next === 'local' ? '1' : next === 'metro' ? '2' : '0';
+    for (const b of layerPillEl.querySelectorAll<HTMLButtonElement>('[data-map-layer]')) {
+      const on = b.dataset.mapLayer === next;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    if (last) render(last);
+  };
+  const onLayerDown = (ev: PointerEvent): void => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    layerDrag = true;
+    layerPillEl.classList.add('dragging');
+  };
+  const onLayerMove = (ev: PointerEvent): void => {
+    if (!layerDrag) return;
+    const r = layerPillEl.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+    const idxVal = Math.min(2, Math.floor(frac * 3));
+    layerPillEl.dataset.layerIdx = String(idxVal);
+  };
+  const onLayerUp = (ev: PointerEvent): void => {
+    if (!layerDrag) return;
+    layerDrag = false;
+    layerPillEl.classList.remove('dragging');
+    const r = layerPillEl.getBoundingClientRect();
+    if (r.width > 0) {
+      const frac = Math.max(0, Math.min(0.999, (ev.clientX - r.left) / r.width));
+      const next = frac < 1 / 3 ? 'all' : frac < 2 / 3 ? 'local' : 'metro';
+      if (next !== layerFilter) setLayer(next);
+    }
+  };
+
+  layerPillEl.addEventListener('pointerdown', onLayerDown);
+  window.addEventListener('pointermove', onLayerMove);
+  window.addEventListener('pointerup', onLayerUp);
+  window.addEventListener('pointercancel', onLayerUp);
   svgEl.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -1593,6 +1558,10 @@ export function mountMap(
     focusStation,
     toggleFrame,
     destroy: () => {
+      layerPillEl.removeEventListener('pointerdown', onLayerDown);
+      window.removeEventListener('pointermove', onLayerMove);
+      window.removeEventListener('pointerup', onLayerUp);
+      window.removeEventListener('pointercancel', onLayerUp);
       svgEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);

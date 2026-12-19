@@ -113,10 +113,42 @@ export function mountHeader(
     callbacks.onRideMode?.(btn.dataset.ride === 'metro' ? 'metro' : 'local');
   };
 
+  // Liquid iOS-style pointer drag scrubbing across Local <-> Metro pill
+  let dragActive = false;
+  const onSwitchDown = (ev: PointerEvent): void => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    dragActive = true;
+    switchEl.classList.add('dragging');
+  };
+  const onSwitchMove = (ev: PointerEvent): void => {
+    if (!dragActive) return;
+    const r = switchEl.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+    switchEl.style.setProperty('--drag-pos', `${(frac * 100).toFixed(2)}%`);
+  };
+  const onSwitchUp = (ev: PointerEvent): void => {
+    if (!dragActive) return;
+    dragActive = false;
+    switchEl.classList.remove('dragging');
+    switchEl.style.removeProperty('--drag-pos');
+    const r = switchEl.getBoundingClientRect();
+    if (r.width > 0) {
+      const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'metro' : 'local';
+      if (switchEl.dataset.mode !== next) {
+        callbacks.onRideMode?.(next);
+      }
+    }
+  };
+
   themeBtn.addEventListener('click', onThemeClick);
   settingsBtn.addEventListener('click', onSettingsClick);
   ticketBtn.addEventListener('click', onTicketClick);
   switchEl.addEventListener('click', onSwitchClick);
+  switchEl.addEventListener('pointerdown', onSwitchDown);
+  window.addEventListener('pointermove', onSwitchMove);
+  window.addEventListener('pointerup', onSwitchUp);
+  window.addEventListener('pointercancel', onSwitchUp);
 
   const render = (input: HeaderRenderInput): void => {
     const s = t(input.lang ?? 'en');
@@ -174,6 +206,10 @@ export function mountHeader(
     settingsBtn.removeEventListener('click', onSettingsClick);
     ticketBtn.removeEventListener('click', onTicketClick);
     switchEl.removeEventListener('click', onSwitchClick);
+    switchEl.removeEventListener('pointerdown', onSwitchDown);
+    window.removeEventListener('pointermove', onSwitchMove);
+    window.removeEventListener('pointerup', onSwitchUp);
+    window.removeEventListener('pointercancel', onSwitchUp);
     headerEl.innerHTML = '';
   };
 
