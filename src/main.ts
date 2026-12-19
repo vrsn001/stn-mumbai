@@ -32,7 +32,7 @@ import {
   toggleEstimating,
   type TrackerState,
 } from './core/tracker';
-import { missedStop } from './core/everyday';
+import { fareBreakdown, missedStop } from './core/everyday';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { showToast } from './ui/dom';
@@ -238,16 +238,46 @@ const sheet = mountSheet($('sheet'), idx, {
 const ticket = mountTicket($('ticket'), { onToast: toast });
 
 function openTicket(plan?: RoutePlan | null): void {
-  const p =
+  const activePlan =
     plan ??
+    (store.activeTrip?.plan ?? null) ??
     (store.routeFrom && store.routeTo
+      ? planRoute(idx, store.routeFrom, store.routeTo, {
+          trainSpeed: store.trainSpeed,
+          includeUpcoming: store.includeUpcoming,
+          includeSuspended: store.includeSuspended,
+        })
+      : null);
+  if (activePlan) {
+    const rideLegs = activePlan.legs.filter((l) => l.kind === 'ride');
+    const lineIds = rideLegs.map((l) => l.lineId);
+    const hasRail = lineIds.some((id) => idx.lineMap.get(id)?.kind === 'rail');
+    const fares = fareBreakdown(idx, activePlan);
+    const bits: string[] = [];
+    if (fares.railSecond !== null) {
+      bits.push(`Rail 2nd ₹${fares.railSecond} (ret ₹${fares.railReturn}) · 1st ₹${fares.railFirst} · AC ₹${fares.railAc}`);
+    }
+    if (fares.metroSingle !== null) {
+      bits.push(`Metro ₹${fares.metroSingle} (ret ₹${fares.metroReturn})`);
+    }
+    ticket.open({
+      fromName: idx.stationMap.get(activePlan.fromId)?.name ?? activePlan.fromId,
+      toName: idx.stationMap.get(activePlan.toId)?.name ?? activePlan.toId,
+      lineIds,
+      hasRail,
+      fareSummary: bits.length > 0 ? `Est. ${bits.join(' + ')}` : undefined,
+    });
+    return;
+  }
+  const fallback =
+    store.routeFrom && store.routeTo
       ? { fromId: store.routeFrom, toId: store.routeTo }
-      : (store.activeTrip?.plan ?? null));
+      : null;
   ticket.open(
-    p
+    fallback
       ? {
-          fromName: idx.stationMap.get(p.fromId)?.name ?? p.fromId,
-          toName: idx.stationMap.get(p.toId)?.name ?? p.toId,
+          fromName: idx.stationMap.get(fallback.fromId)?.name ?? fallback.fromId,
+          toName: idx.stationMap.get(fallback.toId)?.name ?? fallback.toId,
         }
       : null,
   );

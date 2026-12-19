@@ -22,11 +22,13 @@ import {
 import { filterStations, mountRoute } from '../src/ui/route';
 import { meSchematicPoint, mountMap, schematicPoint } from '../src/ui/map';
 import { mountLines } from '../src/ui/lines';
+import { clearTicketQr, loadTicketQr, saveTicketQr } from '../src/core/ticketWallet';
 import {
   MUMBAI_ONE_ANDROID_PACKAGE,
   mountTicket,
   resolveMumbaiOneUrl,
   resolveRapidoUrl,
+  resolveUtsUrl,
 } from '../src/ui/ticket';
 
 const idx = buildIndex(network as NetworkData);
@@ -1042,6 +1044,45 @@ describe('Mumbai One ticket modal', () => {
     dlg.removeAttribute('open');
     dlg.dispatchEvent(new Event('close'));
     expect(dlg.classList.contains('on')).toBe(false);
+    ctrl.destroy();
+  });
+
+  it('shows route-aware Metro WhatsApp QR bots, UTS Mobile link, fares, and offline QR wallet', async () => {
+    await clearTicketQr();
+    expect(resolveUtsUrl('Mozilla/5.0 (Linux; Android 14)')).toContain('com.cris.utsmobile');
+    expect(resolveUtsUrl('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toContain('id1357055366');
+    expect(resolveUtsUrl('Mozilla/5.0 (Windows NT 10.0)')).toContain('utsonmobile.indianrail.gov.in');
+
+    document.body.innerHTML = '<dialog id="t"></dialog>';
+    const dlg = document.getElementById('t')!;
+    const ctrl = mountTicket(dlg, { onToast: vi.fn() });
+
+    // Metro-only L1 + L3 route hides UTS and surfaces only L1 & L3 WhatsApp bots
+    ctrl.open({
+      fromName: 'Versova',
+      toName: 'Cuffe Parade',
+      lineIds: ['L1', 'L3'],
+      hasRail: false,
+      fareSummary: 'Est. Metro ₹40 (ret ₹80)',
+    });
+    expect(dlg.querySelector('a[data-uts]')).toBeNull();
+    expect(dlg.querySelector('a[data-whatsapp-qr="L1"]')?.getAttribute('href')).toContain('919670008889');
+    expect(dlg.querySelector('a[data-whatsapp-qr="L3"]')?.getAttribute('href')).toContain('919873016836');
+    expect(dlg.querySelector('a[data-whatsapp-qr="L2A_L7"]')).toBeNull();
+    expect(dlg.textContent).toContain('Est. Metro ₹40 (ret ₹80)');
+    expect(dlg.querySelector('[data-wallet-state="empty"]')).not.toBeNull();
+
+    // Suburban rail route surfaces UTS Mobile & geofence tip
+    ctrl.open({ fromName: 'Andheri', toName: 'Churchgate', lineIds: ['WR'], hasRail: true });
+    expect(dlg.querySelector('a[data-uts]')).not.toBeNull();
+    expect(dlg.textContent).toMatch(/geofence/i);
+    expect(dlg.querySelector('a[data-whatsapp-qr]')).toBeNull();
+
+    // Offline QR wallet round-trips cleanly via memory fallback in jsdom
+    await saveTicketQr({ dataUrl: 'data:image/png;base64,AAAA', label: 'Versova → Ghatkopar', savedAt: 1 });
+    expect((await loadTicketQr())?.label).toBe('Versova → Ghatkopar');
+    await clearTicketQr();
+    expect(await loadTicketQr()).toBeNull();
     ctrl.destroy();
   });
 });

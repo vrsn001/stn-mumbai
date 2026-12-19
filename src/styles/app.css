@@ -3658,6 +3658,78 @@ input:focus {
   box-shadow: none;
 }
 
+.ticket-fares {
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-wa-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ticket-wa-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ticket-wallet {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ticket-wallet-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ticket-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ticket-qr-frame {
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--white);
+  display: flex;
+  justify-content: center;
+}
+
+.ticket-qr-img {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+}
+
+.ticket-wallet-meta {
+  font-size: var(--fs-micro);
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+
 /* M3 Full-screen Search Picker */
 .picker-modal .picker-hd {
   border-bottom: 0;

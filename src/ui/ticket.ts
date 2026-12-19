@@ -1,3 +1,4 @@
+import { clearTicketQr, loadTicketQr, saveTicketQr, type SavedTicketQr } from '../core/ticketWallet';
 import { closeDialogSafe, esc, isDialogOpen, openDialogSafe } from './dom';
 import { iconClose, iconTicket } from './icons';
 
@@ -7,15 +8,38 @@ export const MUMBAI_ONE_PLAY_URL = `https://play.google.com/store/apps/details?i
 export const MUMBAI_ONE_IOS_URL = 'https://apps.apple.com/in/app/mumbai-one/id6478221525';
 export const MUMBAI_ONE_FALLBACK_URL = 'https://mmrda.maharashtra.gov.in/';
 
+/** Official CRIS UTS Mobile app (Indian Railways suburban rail). */
+export const UTS_ANDROID_PACKAGE = 'com.cris.utsmobile';
+export const UTS_PLAY_URL = `https://play.google.com/store/apps/details?id=${UTS_ANDROID_PACKAGE}`;
+export const UTS_IOS_URL = 'https://apps.apple.com/in/app/uts/id1357055366';
+export const UTS_WEB_URL = 'https://www.utsonmobile.indianrail.gov.in/';
+
 /** Official Rapido passenger app (Play and App Store, verified Dec 2026). */
 export const RAPIDO_ANDROID_PACKAGE = 'com.rapido.passenger';
 export const RAPIDO_PLAY_URL = `https://play.google.com/store/apps/details?id=${RAPIDO_ANDROID_PACKAGE}`;
 export const RAPIDO_IOS_URL = 'https://apps.apple.com/in/app/rapido-bike-taxi-auto-cabs/id1198464606';
 export const RAPIDO_WEB_URL = 'https://rapido.bike/Mumbai/main-page';
 
+export interface WhatsAppQrOption {
+  id: 'L1' | 'L2A_L7' | 'L3';
+  label: string;
+  phone: string;
+  url: string;
+}
+
+/** Official Mumbai Metro WhatsApp QR ticket bots. */
+export const METRO_WHATSAPP_OPTIONS: readonly WhatsAppQrOption[] = [
+  { id: 'L1', label: 'Line 1 QR (WhatsApp)', phone: '919670008889', url: 'https://wa.me/919670008889?text=Hi' },
+  { id: 'L2A_L7', label: 'Line 2A / 7 QR (WhatsApp)', phone: '918652635500', url: 'https://wa.me/918652635500?text=Hi' },
+  { id: 'L3', label: 'Aqua Line 3 QR (WhatsApp)', phone: '919873016836', url: 'https://wa.me/919873016836?text=Hi' },
+];
+
 export interface TicketRoute {
   fromName: string;
   toName: string;
+  lineIds?: string[];
+  hasRail?: boolean;
+  fareSummary?: string;
 }
 
 export interface TicketCallbacks {
@@ -39,6 +63,15 @@ export function resolveMumbaiOneUrl(userAgent: string): string {
 }
 
 /**
+ * Picks the official Indian Railways UTS Mobile URL for the given user agent.
+ */
+export function resolveUtsUrl(userAgent: string): string {
+  if (/android/i.test(userAgent)) return UTS_PLAY_URL;
+  if (/iphone|ipad|ipod/i.test(userAgent)) return UTS_IOS_URL;
+  return UTS_WEB_URL;
+}
+
+/**
  * Opens the Rapido passenger app on Android when it is installed, otherwise the right store or the Mumbai page.
  */
 export function resolveRapidoUrl(userAgent: string): string {
@@ -50,8 +83,29 @@ export function resolveRapidoUrl(userAgent: string): string {
   return RAPIDO_WEB_URL;
 }
 
+function matchingWhatsAppOptions(lineIds?: string[]): WhatsAppQrOption[] {
+  if (!lineIds || lineIds.length === 0) return [...METRO_WHATSAPP_OPTIONS];
+  const matched = new Set<WhatsAppQrOption['id']>();
+  for (const id of lineIds) {
+    if (id === 'L1') matched.add('L1');
+    else if (id === 'L2A' || id === 'L7' || id === 'L9') matched.add('L2A_L7');
+    else if (id === 'L3') matched.add('L3');
+  }
+  return METRO_WHATSAPP_OPTIONS.filter((opt) => matched.has(opt.id));
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
 /**
- * Mounts the Mumbai One handoff `<dialog>` showing the planned route and a store launch link.
+ * Mounts the smart route-aware Ticket handoff `<dialog>` with official Metro WhatsApp QR bots,
+ * UTS / Mumbai One launch links, fare summary, and an on-device offline QR Ticket Wallet.
  */
 export function mountTicket(
   dialogEl: HTMLElement,
@@ -60,20 +114,75 @@ export function mountTicket(
   dialogEl.classList.add('ticket-modal');
   dialogEl.setAttribute('aria-label', 'Buy ticket in Mumbai One');
   let currentRoute: TicketRoute | null = null;
+  let savedQr: SavedTicketQr | null = null;
 
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
   const close = (): void => closeDialogSafe(dialogEl);
-  // Native Esc closes the dialog without removing our `.on` display class.
   const onClose = (): void => {
     dialogEl.classList.remove('on');
   };
 
-  const open = (route: TicketRoute | null): void => {
-    currentRoute = route;
+  const renderWalletHtml = (): string => {
+    if (savedQr) {
+      return `
+        <div class="ticket-wallet" data-wallet-state="saved">
+          <div class="ticket-wallet-hd">
+            <span class="lab">Offline QR wallet</span>
+            <button type="button" data-ticket-action="qr-clear">Remove</button>
+          </div>
+          <div class="ticket-qr-frame">
+            <img src="${esc(savedQr.dataUrl)}" alt="Saved QR ticket" class="ticket-qr-img">
+          </div>
+          <div class="ticket-wallet-meta">${esc(savedQr.label)} · Stored only on this device</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="ticket-wallet" data-wallet-state="empty">
+        <div class="ticket-wallet-hd">
+          <span class="lab">Offline QR wallet</span>
+          <label class="ticket-upload-btn" tabindex="0">
+            Save QR screenshot
+            <input type="file" accept="image/*" data-ticket-qr-input hidden>
+          </label>
+        </div>
+        <div class="ticket-wallet-meta">Keep your booked Metro QR right here for zero-signal Aqua Line 3 exit gates. Never uploaded.</div>
+      </div>
+    `;
+  };
+
+  const renderDialog = (): void => {
+    const route = currentRoute;
+    const waOpts = matchingWhatsAppOptions(route?.lineIds);
+    const showRail = route?.hasRail ?? !route;
     const routeHtml = route
-      ? `<div class="ticket-route">${esc(route.fromName)} → ${esc(route.toName)}</div>`
+      ? `<div class="ticket-route"><div>${esc(route.fromName)} → ${esc(route.toName)}</div>${route.fareSummary ? `<div class="ticket-fares">${esc(route.fareSummary)}</div>` : ''}</div>`
       : '<div class="ticket-route">No route planned. Plan one in Route to copy it.</div>';
+
+    const waHtml =
+      waOpts.length > 0
+        ? `<div class="ticket-wa-group">
+            <span class="lab">Book Metro QR on WhatsApp</span>
+            <div class="ticket-wa-list">
+              ${waOpts
+                .map(
+                  (opt) =>
+                    `<a class="ticket-link secondary" data-whatsapp-qr="${opt.id}" href="${esc(opt.url)}" target="_blank" rel="noopener noreferrer">${esc(opt.label)}</a>`,
+                )
+                .join('')}
+            </div>
+          </div>`
+        : '';
+
+    const utsHtml = showRail
+      ? `<a class="ticket-link secondary" data-uts href="${esc(resolveUtsUrl(ua))}" target="_blank" rel="noopener noreferrer">Open UTS Mobile</a>`
+      : '';
+
+    const hintText = showRail
+      ? 'STN. does not sell tickets directly. For local trains, book in UTS or Mumbai One before entering the station premises (geofence).'
+      : 'STN. does not sell tickets directly. Book your Metro QR in WhatsApp or Mumbai One — then save it below for offline exit gates.';
+
     dialogEl.innerHTML = `
       <div class="ticket-card">
         <div class="ticket-hd">
@@ -81,15 +190,53 @@ export function mountTicket(
           <button type="button" data-ticket-action="close" aria-label="Close">${iconClose(18)}</button>
         </div>
         ${routeHtml}
-        <p class="note" style="padding:0">STN. does not sell tickets or book rides. Metro and local tickets are in Mumbai One. A bike, auto, or cab from the station is in Rapido.</p>
+        <p class="note" style="padding:0">${esc(hintText)}</p>
         <div class="ticket-acts">
           <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
+          ${utsHtml}
           <a class="ticket-link secondary" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
           ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
         </div>
+        ${waHtml}
+        ${renderWalletHtml()}
       </div>
     `;
+  };
+
+  const open = (route: TicketRoute | null): void => {
+    currentRoute = route;
+    renderDialog();
     openDialogSafe(dialogEl);
+    void loadTicketQr().then((entry) => {
+      savedQr = entry;
+      if (isDialogOpen(dialogEl)) renderDialog();
+    });
+  };
+
+  const onChange = (ev: Event): void => {
+    const input = ev.target as HTMLInputElement | null;
+    if (!input?.matches('[data-ticket-qr-input]')) return;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      callbacks.onToast?.('Image too large (4 MB max)');
+      return;
+    }
+    void readFileAsDataUrl(file)
+      .then(async (dataUrl) => {
+        const entry: SavedTicketQr = {
+          dataUrl,
+          label: currentRoute ? `${currentRoute.fromName} → ${currentRoute.toName}` : file.name.slice(0, 28),
+          savedAt: Date.now(),
+        };
+        savedQr = entry;
+        await saveTicketQr(entry);
+        renderDialog();
+        callbacks.onToast?.('QR saved offline on this device');
+      })
+      .catch(() => {
+        callbacks.onToast?.('Could not read QR image');
+      });
   };
 
   const onClick = (ev: Event): void => {
@@ -103,6 +250,12 @@ export function mountTicket(
     if (!btn) return;
     if (btn.dataset.ticketAction === 'close') {
       close();
+    } else if (btn.dataset.ticketAction === 'qr-clear') {
+      savedQr = null;
+      void clearTicketQr().then(() => {
+        renderDialog();
+        callbacks.onToast?.('Saved QR removed');
+      });
     } else if (btn.dataset.ticketAction === 'copy' && currentRoute) {
       const text = `${currentRoute.fromName} → ${currentRoute.toName}`;
       const done = (ok: boolean): void =>
@@ -117,7 +270,9 @@ export function mountTicket(
       }
     }
   };
+
   dialogEl.addEventListener('click', onClick);
+  dialogEl.addEventListener('change', onChange);
   dialogEl.addEventListener('close', onClose);
 
   return {
@@ -126,6 +281,7 @@ export function mountTicket(
     isOpen: () => isDialogOpen(dialogEl),
     destroy: () => {
       dialogEl.removeEventListener('click', onClick);
+      dialogEl.removeEventListener('change', onChange);
       dialogEl.removeEventListener('close', onClose);
       close();
       dialogEl.innerHTML = '';
