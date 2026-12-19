@@ -381,12 +381,12 @@ export const GEO_PARK_LABEL: GeoLabel = {
 
 /** Subtle cartographic labels for Mumbai waterways and bays (rendered below rail lines). */
 export const GEO_WATER_LABELS: readonly GeoLabel[] = [
-  { id: 'label-arabian-sea', lines: ['Arabian Sea'], x: -165, y: 120, lineHeightEm: 1.2 },
+  { id: 'label-arabian-sea', lines: ['Arabian Sea'], x: -175, y: 120, lineHeightEm: 1.2 },
   { id: 'label-vasai-creek', lines: ['Vasai Creek'], x: 205, y: -790, lineHeightEm: 1.2 },
   { id: 'label-thane-creek', lines: ['Thane', 'Creek'], x: 446, y: -268, lineHeightEm: 1.2 },
   { id: 'label-mumbai-harbour', lines: ['Mumbai', 'Harbour'], x: 315, y: 242, lineHeightEm: 1.2 },
-  { id: 'label-mahim-bay', lines: ['Mahim Bay'], x: -64, y: -124, lineHeightEm: 1.2 },
-  { id: 'label-back-bay', lines: ['Back Bay'], x: -56, y: 314, lineHeightEm: 1.2 },
+  { id: 'label-mahim-bay', lines: ['Mahim Bay'], x: -108, y: -116, lineHeightEm: 1.2 },
+  { id: 'label-back-bay', lines: ['Back Bay'], x: -86, y: 316, lineHeightEm: 1.2 },
 ];
 
 /** Formats polygon vertices as an SVG `points` attribute string. */

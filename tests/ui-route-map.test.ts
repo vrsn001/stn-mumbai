@@ -860,6 +860,25 @@ describe('Octilinear schematic Map', () => {
 
     ctrl.focusStation('r_dadar');
     expect(container.querySelector('.layer-pick .map-focus-ring')).not.toBeNull();
+
+    // All | Local | Metro floating layer pill dims the opposite network when browsing all lines
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
+    const localLayerBtn = container.querySelector<HTMLButtonElement>('[data-map-layer="local"]')!;
+    localLayerBtn.click();
+    expect(localLayerBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('polyline[data-line="L1"]')?.classList.contains('dim')).toBe(true);
+    expect(container.querySelector('polyline[data-line="CRK"]')?.classList.contains('dim')).toBe(false);
+
+    const metroLayerBtn = container.querySelector<HTMLButtonElement>('[data-map-layer="metro"]')!;
+    metroLayerBtn.click();
+    expect(metroLayerBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('polyline[data-line="CRK"]')?.classList.contains('dim')).toBe(true);
+    expect(container.querySelector('polyline[data-line="L1"]')?.classList.contains('dim')).toBe(false);
+
+    container.querySelector<HTMLButtonElement>('[data-map-layer="all"]')!.click();
+    expect(container.querySelector('[data-map-layer="all"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('polyline[data-line="L1"]')?.classList.contains('dim')).toBe(false);
+    expect(container.querySelector('polyline[data-line="CRK"]')?.classList.contains('dim')).toBe(false);
   });
 
   it('updates the Nearby Stop footer bar from tracker position and opens station info on click', () => {

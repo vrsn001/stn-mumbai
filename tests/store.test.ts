@@ -369,6 +369,8 @@ describe('operate-mode CSS token system', () => {
 
     const appCss = readFileSync('src/styles/app.css', 'utf8');
     expect(appCss).toContain('md-ripple');
+    expect(appCss).toContain('.gps-spin[hidden]');
+    expect(appCss).toContain('.map-layer-pill');
     expect(appCss).toContain('var(--md-sys-shape-corner-full)');
     expect(appCss).toContain('var(--md-sys-elevation-1)');
     expect(appCss).toContain('var(--md-sys-color-secondary-container)');

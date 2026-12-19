@@ -806,5 +806,7 @@ export function transferMeta(
 
 export function routeShareText(fromName: string, toName: string, plan: RoutePlan): string {
   const mins = Math.max(1, Math.round(plan.totalMinutes));
-  return `STN. Mumbai. ${fromName} to ${toName}. About ${mins} min, ${plan.totalStops} stops, ${plan.changes} changes.`;
+  const stopLabel = plan.totalStops === 1 ? 'stop' : 'stops';
+  const chgLabel = plan.changes === 1 ? 'change' : 'changes';
+  return `STN. Mumbai. ${fromName} to ${toName}. About ${mins} min, ${plan.totalStops} ${stopLabel}, ${plan.changes} ${chgLabel}.`;
 }

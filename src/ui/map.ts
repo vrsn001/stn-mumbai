@@ -298,6 +298,7 @@ export function mountMap(
   const supportsRoutePick = typeof callbacks.onPlanRoute === 'function';
   let keyOpen = typeof window === 'undefined' ? true : window.innerWidth >= 640;
   let mapMode: 'route' | 'inspect' = supportsRoutePick ? 'route' : 'inspect';
+  let layerFilter: 'all' | 'local' | 'metro' = 'all';
   let pickFrom: string | null = null;
   let pickTo: string | null = null;
   let routeCardCollapsed = false;
@@ -310,6 +311,11 @@ export function mountMap(
         <g class="layer-pick"></g>
         <g class="layer-me"></g>
       </svg>
+      <div class="map-layer-pill" role="group" aria-label="Map network filter">
+        <button type="button" data-map-layer="all" class="on" aria-pressed="true">All</button>
+        <button type="button" data-map-layer="local" aria-pressed="false">Local</button>
+        <button type="button" data-map-layer="metro" aria-pressed="false">Metro</button>
+      </div>
       <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
@@ -333,6 +339,7 @@ export function mountMap(
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
   const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
   const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
+  const layerPillEl = container.querySelector<HTMLElement>('.map-layer-pill')!;
   const routeCardEl = container.querySelector<HTMLElement>('.map-route-card')!;
   const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
   const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
@@ -442,6 +449,7 @@ export function mountMap(
       relRect(mctlEl, { left: bw - 58, top: bh - 260, width: 48, height: 190 }),
       relRect(keyToggleEl, { left: bw - 96, top: 10, width: 86, height: 46 }),
       relRect(pickPillEl, { left: Math.max(10, (bw - 340) / 2), top: bh - 112, width: Math.min(340, bw - 20), height: 44 }),
+      relRect(layerPillEl, { left: 10, top: 10, width: 170, height: 44 }),
     ];
     if (keyOpen) {
       blockers.push(relRect(keyCardEl, { left: bw - 320, top: 62, width: 310, height: 260 }));
@@ -675,8 +683,16 @@ export function mountMap(
       }
     }
 
+    const matchesLayer = (l: IndexedLine): boolean => {
+      if (layerFilter === 'local') return l.kind === 'rail';
+      if (layerFilter === 'metro') return l.kind !== 'rail';
+      return true;
+    };
+
     const lineDim = (l: IndexedLine): boolean =>
-      hiddenFamilies.has(l.family) || (activeRoute !== null && !routeLineIds.has(l.id));
+      hiddenFamilies.has(l.family) ||
+      !matchesLayer(l) ||
+      (activeRoute !== null && !routeLineIds.has(l.id));
 
     const visibleStations = new Map<string, Station>();
     const fastCorridorStations = new Set<string>();
@@ -743,7 +759,15 @@ export function mountMap(
         const a = idx.stationMap.get(t.from)!;
         const b = idx.stationMap.get(t.to)!;
         if (a.mx === b.mx && a.my === b.my) return null;
-        const dim = activeRoute !== null && !(routeStationIds.has(t.from) && routeStationIds.has(t.to));
+        const hasLayerMatch = (sid: string): boolean =>
+          layerFilter === 'all' ||
+          (idx.byStation.get(sid) ?? []).some((id) => {
+            const l = idx.lineMap.get(id);
+            return l !== undefined && matchesLayer(l);
+          });
+        const dim =
+          (activeRoute !== null && !(routeStationIds.has(t.from) && routeStationIds.has(t.to))) ||
+          !(hasLayerMatch(t.from) && hasLayerMatch(t.to));
         return { a, b, dim, walkMin: Math.max(1, Math.round(t.walkMin)), note: t.note ?? '' };
       })
       .filter(
@@ -776,7 +800,13 @@ export function mountMap(
           const l = idx.lineMap.get(id);
           return l && (l.stations[0] === st.id || l.stations[l.stations.length - 1] === st.id);
         });
-      const dim = activeRoute !== null && !routeStationIds.has(st.id);
+      const dim =
+        (activeRoute !== null && !routeStationIds.has(st.id)) ||
+        (layerFilter !== 'all' &&
+          !lineIds.some((id) => {
+            const l = idx.lineMap.get(id);
+            return l !== undefined && matchesLayer(l);
+          }));
       const slowOnly = !major && fastCorridorStations.has(st.id) && !fastStopStations.has(st.id);
       if (major) {
         stationHtml.push(
@@ -1071,10 +1101,11 @@ export function mountMap(
       pickFrom = null;
       pickTo = null;
     }
-    const key = JSON.stringify([
+      const key = JSON.stringify([
       store.includeUpcoming,
       store.includeSuspended,
       store.showLocalNames,
+      layerFilter,
       activeRoute ? [activeRoute.fromId, activeRoute.toId, activeRoute.trainSpeed, activeRoute.totalMinutes] : null,
       [...hiddenFamilies].sort(),
     ]);
@@ -1113,7 +1144,7 @@ export function mountMap(
 
   const onPointerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    if ((ev.target as Element | null)?.closest('.mctl, .map-key-wrap, .map-route-card, .map-pick-pill, .map-nearby')) return;
+    if ((ev.target as Element | null)?.closest('.mctl, .map-layer-pill, .map-key-wrap, .map-route-card, .map-pick-pill, .map-nearby')) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 1) {
       downTarget = ev.target as Element | null;
@@ -1244,6 +1275,19 @@ export function mountMap(
     else if (ctl === 'me') centerOnMe();
     else if (ctl === 'frame') toggleFrame();
     if (ctl) return;
+
+    const layerBtn = target.closest<HTMLElement>('[data-map-layer]');
+    if (layerBtn?.dataset.mapLayer && last) {
+      const next = layerBtn.dataset.mapLayer;
+      layerFilter = next === 'local' || next === 'metro' ? next : 'all';
+      for (const b of layerPillEl.querySelectorAll<HTMLButtonElement>('[data-map-layer]')) {
+        const on = b.dataset.mapLayer === layerFilter;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      render(last);
+      return;
+    }
 
     const mapToggle = target.closest<HTMLElement>('[data-map-toggle]')?.dataset.mapToggle;
     if (mapToggle && last) {

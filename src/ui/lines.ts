@@ -31,6 +31,22 @@ function statusBadge(line: IndexedLine): string {
   }
 }
 
+function compactStatusNote(line: IndexedLine, first: string, lastName: string): string {
+  const raw = line.statusNote?.trim() ?? '';
+  if (!raw) return '';
+  const norm = raw.toLowerCase();
+  const rangeNorm = `${first}–${lastName}`.toLowerCase();
+  const rangeSpaced = `${first} - ${lastName}`.toLowerCase();
+  if (norm.includes(rangeNorm) || norm.includes(rangeSpaced)) {
+    const cleaned = raw
+      .replace(new RegExp(`·?\\s*${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[–-]\\s*${lastName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'), '')
+      .replace(/^phase\s*1\s*·?\s*/i, '')
+      .trim();
+    return cleaned ? ` · ${cleaned}` : '';
+  }
+  return ` · ${raw}`;
+}
+
 /**
  * Mounts the `Lines` tab: inclusion toggles plus an accordion of every line with status badges.
  */
@@ -65,6 +81,11 @@ export function mountLines(
           const lastName = idx.stationMap.get(line.stations[line.stations.length - 1])?.name ?? '';
           const listId = `line-list-${line.id}`;
           const tt = lineTimetable(line.id);
+          const hoursBadge =
+            tt && tt.firstTrain !== '—'
+              ? `<span class="ln-hours">${esc(tt.firstTrain)}–${esc(tt.lastTrain)}</span>`
+              : '';
+          const noteText = compactStatusNote(line, first, lastName);
           const ttRow =
             isOpen && tt
               ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}</div>`
@@ -83,7 +104,7 @@ export function mountLines(
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
               <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
                 <span class="sw" style="background:${esc(line.color)};color:${lumContrast(line.color)}">${esc(line.code)}</span>
-                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}</b><span>${esc(first)} – ${esc(lastName)}${line.statusNote ? ` · ${esc(line.statusNote)}` : ''}</span></span>
+                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}</b><span>${esc(first)} – ${esc(lastName)}${esc(noteText)}${hoursBadge}</span></span>
                 <span class="ct" aria-label="${line.stations.length} stations">${line.stations.length}</span>
               </button>
               <div class="list" id="${esc(listId)}">${stationRows}</div>

@@ -189,7 +189,7 @@ export function mountRoute(
       : '';
     return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)} · ${leg.stops} stops · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
+      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
       <button type="button" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}" style="margin-top:8px;min-height:46px">${isOpen ? 'Hide stops' : 'Show stops'}</button>
       ${stops}
     </div></div>`;
@@ -278,12 +278,16 @@ export function mountRoute(
     container.innerHTML = `
       <div class="form">
         <div class="r-title">Route</div>
-        <div class="r">
-          <button type="button" class="picker-trigger" data-pick="from" data-focus-key="pick-from"><span><span class="lab">From</span><br>${fromName ? esc(fromName) : 'Choose station'}</span></button>
-          <button type="button" data-route-action="swap" data-focus-key="swap" aria-label="Swap from and to">${iconSwap(20)}</button>
-        </div>
-        <div class="r">
-          <button type="button" class="picker-trigger" data-pick="to" data-focus-key="pick-to"><span><span class="lab">To</span><br>${toName ? esc(toName) : 'Choose station'}</span></button>
+        <div class="route-fields">
+          <div class="route-inputs">
+            <div class="r">
+              <button type="button" class="picker-trigger" data-pick="from" data-focus-key="pick-from"><span><span class="lab">From</span><br>${fromName ? esc(fromName) : 'Choose station'}</span></button>
+            </div>
+            <div class="r">
+              <button type="button" class="picker-trigger" data-pick="to" data-focus-key="pick-to"><span><span class="lab">To</span><br>${toName ? esc(toName) : 'Choose station'}</span></button>
+            </div>
+          </div>
+          <button type="button" class="route-swap-btn" data-route-action="swap" data-focus-key="swap" aria-label="Swap from and to">${iconSwap(20)}</button>
         </div>
         ${
           store.rideMode === 'metro'

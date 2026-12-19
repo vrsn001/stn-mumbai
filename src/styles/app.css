@@ -3057,12 +3057,23 @@ input:focus {
   display: none;
 }
 
-/* GPS lock spinner from @material/web */
+/* GPS lock spinner from @material/web (respect HTML hidden attribute over component display) */
 .gps-spin {
   --md-circular-progress-size: 16px;
   --md-circular-progress-active-indicator-width: 14;
   --md-circular-progress-active-indicator-color: var(--md-sys-color-primary);
   flex: none;
+}
+
+.gps-spin[hidden],
+.dot[hidden] {
+  display: none !important;
+}
+
+@media (hover: none) {
+  md-ripple {
+    --md-ripple-hover-opacity: 0;
+  }
 }
 
 /* M3 Elevated Tonal Cards across HERE, ROUTE, LINES (lighter than canvas in dark mode!) */
@@ -3323,20 +3334,126 @@ input:focus {
   box-shadow: var(--md-sys-elevation-1);
 }
 
+/* Symmetrical M3 Route Form: From + To stacked cleanly beside centered Swap button */
+.route-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.route-inputs {
+  display: grid;
+  gap: 8px;
+}
+
+.route-swap-btn {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.leg {
+  overflow: hidden;
+}
+
+.leg .c {
+  flex: none;
+  width: 8px;
+}
+
+.ln-toggles {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 6px 0 0;
+}
+
+.ln-toggles button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 6px 10px;
+  font-size: var(--fs-label);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ln-toggles button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+.ln .status-badge {
+  margin-left: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.ln .nm .ln-hours {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* M3 All | Local | Metro floating layer pill on Map */
+.map-layer-pill {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.map-layer-pill[hidden] {
+  display: none;
+}
+
+.map-layer-pill button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.map-layer-pill button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 700;
+}
+
+.map-route-card {
+  top: calc(max(10px, env(safe-area-inset-top) * 0.25) + 52px);
+}
+
 .route-acts {
-  margin: 12px 12px 0;
+  margin: 12px 12px 12px;
   gap: 8px;
 }
 
 /* M3 LINES Cards */
-.ln-toggles {
-  margin: 10px 12px 0;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-large);
-  background: var(--card-bg);
-  box-shadow: var(--md-sys-elevation-1);
-}
-
 .ln {
   margin: 10px 12px 0;
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -3418,7 +3535,7 @@ input:focus {
 }
 
 .map-route-card {
-  top: max(10px, env(safe-area-inset-top) * 0.25);
+  top: calc(max(10px, env(safe-area-inset-top) * 0.25) + 52px);
   left: max(10px, env(safe-area-inset-left));
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--card-bg);
