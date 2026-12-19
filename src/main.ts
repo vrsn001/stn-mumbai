@@ -1,4 +1,4 @@
-import '@fontsource-variable/google-sans-flex';
+import '@fontsource-variable/google-sans-flex/rond.css';
 import '@fontsource/roboto-mono/latin-500.css';
 import '@fontsource/roboto-mono/latin-600.css';
 import '@fontsource/noto-sans-devanagari/devanagari-500.css';
@@ -64,6 +64,7 @@ let tracker: TrackerState = createTrackerState();
 let gpsError: string | null = null;
 let gpsPerm: 'prompt' | 'granted' | 'denied' | 'unknown' = 'unknown';
 let gpsRetriedLowAcc = false;
+let gpsEpoch = 0;
 let geoPermStatus: PermissionStatus | null = null;
 let singleFired = false;
 let mapRoute: RoutePlan | null = null;
@@ -490,63 +491,91 @@ function startGps(fromUserGesture = false, forceLowAcc = false): void {
   }
   stopDemo();
   clearGpsWatchOnly();
+  const epoch = ++gpsEpoch;
   gpsError = null;
   if (!forceLowAcc) gpsRetriedLowAcc = false;
   const useHighAcc = !store.batterySaver && !forceLowAcc;
-  const geoOpts: PositionOptions = {
+  const watchOpts: PositionOptions = {
     enableHighAccuracy: useHighAcc,
-    maximumAge: useHighAcc ? 2_000 : 30_000,
-    timeout: useHighAcc ? 15_000 : 20_000,
+    maximumAge: useHighAcc ? 15_000 : 60_000,
+    timeout: useHighAcc ? 30_000 : 45_000,
   };
   tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
 
-  const onErr = (err: GeolocationPositionError): void => {
-    if (err.code === 1) {
-      // PERMISSION_DENIED — stop spinner/locating state immediately so UI never hangs.
-      clearGpsWatchOnly();
-      tracker = stopGps(tracker);
-      gpsPerm = 'denied';
-      gpsError = 'Location blocked';
-      toast('Location blocked · tap GPS pill to allow');
-      if (fromUserGesture) openLocHelp();
-      renderAll();
-      return;
-    }
-    if (err.code === 3 && useHighAcc && !gpsRetriedLowAcc) {
-      // Auto-retry once with network/cell location (much more reliable indoors/under flyovers).
-      gpsRetriedLowAcc = true;
-      startGps(false, true);
-      return;
-    }
-    if (err.code === 2) {
-      if (!tracker.fix) {
-        clearGpsWatchOnly();
-        tracker = stopGps(tracker);
-      }
-      gpsError = 'No GPS signal';
-      toast('No GPS signal · tap Retry');
-    } else {
-      if (!tracker.fix) {
-        clearGpsWatchOnly();
-        tracker = stopGps(tracker);
-      }
-      gpsError = 'GPS timed out';
-      toast('GPS timed out · tap Retry');
-    }
+  const onFix = (pos: GeolocationPosition): void => {
+    if (epoch !== gpsEpoch) return;
+    handleGpsFix(pos);
+  };
+
+  const onDenied = (): void => {
+    if (epoch !== gpsEpoch) return;
+    clearGpsWatchOnly();
+    tracker = stopGps(tracker);
+    gpsPerm = 'denied';
+    gpsError = 'Location blocked';
+    toast('Location blocked · tap GPS pill to allow');
+    if (fromUserGesture) openLocHelp();
     renderAll();
   };
 
-  // Trigger an immediate fix alongside watchPosition so mobile browsers always surface the permission dialog on tap.
+  const onWatchErr = (err: GeolocationPositionError): void => {
+    if (epoch !== gpsEpoch) return;
+    if (err.code === 1) {
+      onDenied();
+      return;
+    }
+    if (err.code === 3) {
+      // If high-accuracy timed out before any first lock, fall back silently to cell/Wi-Fi.
+      if (useHighAcc && !gpsRetriedLowAcc && !tracker.fix) {
+        gpsRetriedLowAcc = true;
+        startGps(false, true);
+        return;
+      }
+      // If we already have a live fix, keep watchPosition alive through tunnels/buildings!
+      if (tracker.fix) {
+        gpsError = null;
+        renderAll();
+        return;
+      }
+      clearGpsWatchOnly();
+      tracker = stopGps(tracker);
+      gpsError = 'GPS timed out';
+      toast('GPS timed out · tap Retry');
+      renderAll();
+      return;
+    }
+    if (err.code === 2) {
+      if (tracker.fix) {
+        // Keep watching after transient signal drops (underground/flyovers).
+        renderAll();
+        return;
+      }
+      clearGpsWatchOnly();
+      tracker = stopGps(tracker);
+      gpsError = 'No GPS signal';
+      toast('No GPS signal · tap Retry');
+      renderAll();
+    }
+  };
+
+  // Warm-up call on user tap: surfaces permission prompt immediately and grabs any recent cached fix
+  // without ever aborting the long-running watchPosition if the warm-up times out.
   if (fromUserGesture && typeof navigator.geolocation.getCurrentPosition === 'function') {
     try {
-      navigator.geolocation.getCurrentPosition(handleGpsFix, onErr, geoOpts);
+      navigator.geolocation.getCurrentPosition(
+        onFix,
+        (err) => {
+          if (epoch === gpsEpoch && err.code === 1) onDenied();
+        },
+        { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
+      );
     } catch {
       // Fall through to watchPosition.
     }
   }
 
   try {
-    watchId = navigator.geolocation.watchPosition(handleGpsFix, onErr, geoOpts);
+    watchId = navigator.geolocation.watchPosition(onFix, onWatchErr, watchOpts);
   } catch {
     tracker = stopGps(tracker);
     gpsError = 'GPS error';
@@ -556,6 +585,7 @@ function startGps(fromUserGesture = false, forceLowAcc = false): void {
 }
 
 function stopGpsWatch(): void {
+  gpsEpoch++;
   clearGpsWatchOnly();
   gpsError = null;
   gpsRetriedLowAcc = false;

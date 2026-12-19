@@ -4921,6 +4921,17 @@ input:focus {
   color: var(--hi-ink, var(--fixed-ink));
 }
 
+/* Pixel Launcher rounded expressive headlines only (body & lists stay crisp standard Google Sans Flex) */
+.top .brand,
+.hero .big,
+.sheet .hd .big,
+.boom .big,
+.splash-title,
+.sec h2,
+.loc-help-hd h3 {
+  font-variation-settings: "ROND" 100;
+}
+
 /* Solid, lightweight M3 draggable segmented control (zero blur overhead on Android) */
 .ride-switch {
   touch-action: pan-y;
