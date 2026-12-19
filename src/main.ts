@@ -9,6 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import network from './data/network.json';
 import type { NetworkData } from './data/types';
 import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
+import { createGpsController, type GpsPermissionState } from './core/gpsController';
 import { buildIndex, isLineEnabled } from './core/networkIndex';
 import { planRoute, type RoutePlan } from './core/router';
 import {
@@ -62,14 +63,10 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 let store: StoreData = loadStore(idx);
 let tracker: TrackerState = createTrackerState();
 let gpsError: string | null = null;
-let gpsPerm: 'prompt' | 'granted' | 'denied' | 'unknown' = 'unknown';
-let gpsRetriedLowAcc = false;
-let gpsEpoch = 0;
-let geoPermStatus: PermissionStatus | null = null;
+let gpsPerm: GpsPermissionState = 'unknown';
 let singleFired = false;
 let mapRoute: RoutePlan | null = null;
 let tab: Tab = 'here';
-let watchId: number | null = null;
 let demoTimer: ReturnType<typeof setInterval> | null = null;
 let walkTimer: { targetName: string; endMs: number } | null = null;
 let walkTick: ReturnType<typeof setInterval> | null = null;
@@ -184,9 +181,8 @@ const settings = mountSettings($('settings'), {
   onPatch: (patch) => {
     const prevBattery = store.batterySaver;
     setStore(patch);
-    if (patch.batterySaver !== undefined && patch.batterySaver !== prevBattery && watchId !== null) {
-      stopGpsWatch();
-      startGps();
+    if (patch.batterySaver !== undefined && patch.batterySaver !== prevBattery) {
+      gps.restartIfWatching();
     }
   },
   onTestAlarm: runTestAlarm,
@@ -246,7 +242,7 @@ function openLocHelp(): void {
       locHelpDlg.close?.();
     } else if (act === 'retry') {
       locHelpDlg.close?.();
-      startGps(true);
+      gps.start(true);
     }
   };
   if (typeof locHelpDlg.showModal === 'function' && !locHelpDlg.open) {
@@ -256,17 +252,40 @@ function openLocHelp(): void {
   }
 }
 
+const gps = createGpsController({
+  isSecureContext: () => typeof window === 'undefined' || window.isSecureContext !== false,
+  getGeolocation: () => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? navigator.geolocation : undefined),
+  getPermissions: () => (typeof navigator !== 'undefined' ? (navigator as Navigator & { permissions?: Permissions }).permissions : undefined),
+  isBatterySaver: () => store.batterySaver,
+  hasActiveFix: () => Boolean(tracker.fix),
+  isActive: () => tracker.gpsActive,
+  isDemoMode: () => tracker.mode === 'demo',
+  getLastFixTime: () => tracker.lastFixTime,
+  now: () => Date.now(),
+  onStart: () => {
+    stopDemo();
+    tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
+  },
+  onFix: (fix) => {
+    tracker = onGpsFix(tracker, idx, fix, locOpts());
+    renderAll();
+  },
+  onStop: () => {
+    tracker = stopGps(tracker);
+  },
+  onStateChange: (err, perm) => {
+    gpsError = err;
+    gpsPerm = perm;
+    renderAll();
+  },
+  onBlocked: (fromUserGesture) => {
+    if (fromUserGesture) openLocHelp();
+  },
+  onToast: toast,
+});
+
 function handleGpsAction(): void {
-  if (tracker.gpsActive && !gpsError) {
-    stopGpsWatch();
-    toast('GPS stopped');
-    return;
-  }
-  if (gpsPerm === 'denied' || gpsError === 'Location blocked') {
-    openLocHelp();
-    return;
-  }
-  startGps(true);
+  gps.handleAction();
 }
 
 const header = mountHeader($('hdr'), {
@@ -444,184 +463,9 @@ function stopDemo(): void {
   demoTimer = null;
 }
 
-function handleGpsFix(pos: GeolocationPosition): void {
-  gpsError = null;
-  gpsPerm = 'granted';
-  gpsRetriedLowAcc = false;
-  tracker = onGpsFix(
-    tracker,
-    idx,
-    {
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-      acc: pos.coords.accuracy ?? null,
-      spd: pos.coords.speed,
-      time: Date.now(),
-    },
-    locOpts(),
-  );
-  renderAll();
-}
-
-function clearGpsWatchOnly(): void {
-  if (watchId !== null) {
-    try {
-      navigator.geolocation.clearWatch(watchId);
-    } catch {
-      // Ignore cleanup errors.
-    }
-    watchId = null;
-  }
-}
-
-function startGps(fromUserGesture = false, forceLowAcc = false): void {
-  if (typeof window !== 'undefined' && window.isSecureContext === false) {
-    gpsError = 'HTTPS required';
-    tracker = stopGps(tracker);
-    toast('Live location requires HTTPS');
-    renderAll();
-    return;
-  }
-  if (!('geolocation' in navigator)) {
-    gpsError = 'GPS unsupported';
-    tracker = stopGps(tracker);
-    toast('GPS not supported on this device');
-    renderAll();
-    return;
-  }
-  stopDemo();
-  clearGpsWatchOnly();
-  const epoch = ++gpsEpoch;
-  gpsError = null;
-  if (!forceLowAcc) gpsRetriedLowAcc = false;
-  const useHighAcc = !store.batterySaver && !forceLowAcc;
-  const watchOpts: PositionOptions = {
-    enableHighAccuracy: useHighAcc,
-    maximumAge: useHighAcc ? 15_000 : 60_000,
-    timeout: useHighAcc ? 30_000 : 45_000,
-  };
-  tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
-
-  const onFix = (pos: GeolocationPosition): void => {
-    if (epoch !== gpsEpoch) return;
-    handleGpsFix(pos);
-  };
-
-  const onDenied = (): void => {
-    if (epoch !== gpsEpoch) return;
-    clearGpsWatchOnly();
-    tracker = stopGps(tracker);
-    gpsPerm = 'denied';
-    gpsError = 'Location blocked';
-    toast('Location blocked · tap GPS pill to allow');
-    if (fromUserGesture) openLocHelp();
-    renderAll();
-  };
-
-  const onWatchErr = (err: GeolocationPositionError): void => {
-    if (epoch !== gpsEpoch) return;
-    if (err.code === 1) {
-      onDenied();
-      return;
-    }
-    if (err.code === 3) {
-      // If high-accuracy timed out before any first lock, fall back silently to cell/Wi-Fi.
-      if (useHighAcc && !gpsRetriedLowAcc && !tracker.fix) {
-        gpsRetriedLowAcc = true;
-        startGps(false, true);
-        return;
-      }
-      // If we already have a live fix, keep watchPosition alive through tunnels/buildings!
-      if (tracker.fix) {
-        gpsError = null;
-        renderAll();
-        return;
-      }
-      clearGpsWatchOnly();
-      tracker = stopGps(tracker);
-      gpsError = 'GPS timed out';
-      toast('GPS timed out · tap Retry');
-      renderAll();
-      return;
-    }
-    if (err.code === 2) {
-      if (tracker.fix) {
-        // Keep watching after transient signal drops (underground/flyovers).
-        renderAll();
-        return;
-      }
-      clearGpsWatchOnly();
-      tracker = stopGps(tracker);
-      gpsError = 'No GPS signal';
-      toast('No GPS signal · tap Retry');
-      renderAll();
-    }
-  };
-
-  // Warm-up call on user tap: surfaces permission prompt immediately and grabs any recent cached fix
-  // without ever aborting the long-running watchPosition if the warm-up times out.
-  if (fromUserGesture && typeof navigator.geolocation.getCurrentPosition === 'function') {
-    try {
-      navigator.geolocation.getCurrentPosition(
-        onFix,
-        (err) => {
-          if (epoch === gpsEpoch && err.code === 1) onDenied();
-        },
-        { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
-      );
-    } catch {
-      // Fall through to watchPosition.
-    }
-  }
-
-  try {
-    watchId = navigator.geolocation.watchPosition(onFix, onWatchErr, watchOpts);
-  } catch {
-    tracker = stopGps(tracker);
-    gpsError = 'GPS error';
-    toast('Could not start GPS');
-  }
-  renderAll();
-}
-
 function stopGpsWatch(): void {
-  gpsEpoch++;
-  clearGpsWatchOnly();
-  gpsError = null;
-  gpsRetriedLowAcc = false;
-  tracker = stopGps(tracker);
-  renderAll();
+  gps.stop();
 }
-
-function initLocationPermissionMonitor(): void {
-  const perms = (navigator as Navigator & { permissions?: Permissions }).permissions;
-  if (!perms || typeof perms.query !== 'function') return;
-  void perms
-    .query({ name: 'geolocation' as PermissionName })
-    .then((status) => {
-      geoPermStatus = status;
-      gpsPerm = status.state;
-      if (status.state === 'granted' && !tracker.gpsActive && tracker.mode !== 'demo') {
-        startGps(false);
-      }
-      status.onchange = () => {
-        gpsPerm = status.state;
-        if (status.state === 'granted') {
-          gpsError = null;
-          if (!tracker.gpsActive && tracker.mode !== 'demo') startGps(false);
-        } else if (status.state === 'denied') {
-          clearGpsWatchOnly();
-          tracker = stopGps(tracker);
-          gpsError = 'Location blocked';
-          renderAll();
-        }
-      };
-    })
-    .catch(() => {
-      // Ignore unsupported Permissions API implementations (e.g. older Safari).
-    });
-}
-void geoPermStatus;
 
 function toggleDemo(): void {
   if (tracker.mode === 'demo') {
@@ -630,7 +474,7 @@ function toggleDemo(): void {
     renderAll();
     return;
   }
-  if (watchId !== null) stopGpsWatch();
+  if (gps.isWatching()) stopGpsWatch();
   const currentLine = tracker.line ? idx.lineMap.get(tracker.line) : undefined;
   const fallbackLine = store.rideMode === 'metro' ? 'L1' : 'WR';
   demoLineId =
@@ -758,10 +602,7 @@ const here = mountHere($('v-here'), idx, {
   onToggleBattery: () => {
     const next = !store.batterySaver;
     setStore({ batterySaver: next });
-    if (watchId !== null) {
-      stopGpsWatch();
-      startGps();
-    }
+    gps.restartIfWatching();
     toast(next ? 'Battery saver on (lower GPS polling)' : 'Battery saver off (high accuracy GPS)');
   },
   onLang: (lang) => {
@@ -1060,8 +901,12 @@ $('installHide').addEventListener('click', () => {
   $('installBar').classList.remove('on');
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') gps.onVisibilityVisible();
+});
+
 initMaterialWeb(document.body);
-initLocationPermissionMonitor();
+gps.initPermissionMonitor();
 applyHashState();
 
 // Dismiss opening splash smoothly on the compositor (instant under reduced motion)

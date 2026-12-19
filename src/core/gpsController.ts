@@ -1,0 +1,293 @@
+export type GpsPermissionState = 'prompt' | 'granted' | 'denied' | 'unknown';
+
+export interface GpsFixPayload {
+  lat: number;
+  lng: number;
+  acc: number | null;
+  spd: number | null;
+  time: number;
+}
+
+export interface GpsControllerDeps {
+  isSecureContext: () => boolean;
+  getGeolocation: () => Geolocation | undefined;
+  getPermissions: () => Permissions | undefined;
+  isBatterySaver: () => boolean;
+  hasActiveFix: () => boolean;
+  isActive: () => boolean;
+  isDemoMode: () => boolean;
+  getLastFixTime: () => number | null;
+  now: () => number;
+  onStart: () => void;
+  onFix: (fix: GpsFixPayload) => void;
+  onStop: () => void;
+  onStateChange: (error: string | null, perm: GpsPermissionState) => void;
+  onBlocked: (fromUserGesture: boolean) => void;
+  onToast: (msg: string) => void;
+}
+
+export interface GpsController {
+  start: (fromUserGesture?: boolean, forceLowAcc?: boolean) => void;
+  stop: () => void;
+  handleAction: () => void;
+  restartIfWatching: () => void;
+  onVisibilityVisible: () => void;
+  initPermissionMonitor: () => void;
+  getError: () => string | null;
+  getPermission: () => GpsPermissionState;
+  isWatching: () => boolean;
+  destroy: () => void;
+}
+
+const STALE_FIX_MS = 20_000;
+
+/**
+ * Pure, framework-free GPS lifecycle manager handling permission monitoring,
+ * instant cached warm-up, high-to-low accuracy fallback, tunnel-safe transient errors,
+ * and epoch guards against stale browser callbacks.
+ */
+export function createGpsController(deps: GpsControllerDeps): GpsController {
+  let watchId: number | null = null;
+  let gpsError: string | null = null;
+  let gpsPerm: GpsPermissionState = 'unknown';
+  let retriedLowAcc = false;
+  let epoch = 0;
+  let permStatus: PermissionStatus | null = null;
+
+  const setError = (err: string | null): void => {
+    gpsError = err;
+    deps.onStateChange(gpsError, gpsPerm);
+  };
+
+  const clearWatchOnly = (): void => {
+    if (watchId === null) return;
+    const geo = deps.getGeolocation();
+    if (geo) {
+      try {
+        geo.clearWatch(watchId);
+      } catch {
+        // Ignore cleanup errors from detached WebViews.
+      }
+    }
+    watchId = null;
+  };
+
+  const emitFix = (pos: GeolocationPosition, callEpoch: number): void => {
+    if (callEpoch !== epoch) return;
+    gpsError = null;
+    gpsPerm = 'granted';
+    retriedLowAcc = false;
+    deps.onStateChange(null, gpsPerm);
+    deps.onFix({
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      acc: pos.coords.accuracy ?? null,
+      spd: pos.coords.speed,
+      time: deps.now(),
+    });
+  };
+
+  const handleDenied = (callEpoch: number, fromUserGesture: boolean): void => {
+    if (callEpoch !== epoch) return;
+    clearWatchOnly();
+    gpsPerm = 'denied';
+    gpsError = 'Location blocked';
+    deps.onStop();
+    deps.onStateChange(gpsError, gpsPerm);
+    deps.onToast('Location blocked · tap GPS pill to allow');
+    deps.onBlocked(fromUserGesture);
+  };
+
+  const start = (fromUserGesture = false, forceLowAcc = false): void => {
+    if (!deps.isSecureContext()) {
+      clearWatchOnly();
+      deps.onStop();
+      setError('HTTPS required');
+      deps.onToast('Live location requires HTTPS');
+      return;
+    }
+    const geo = deps.getGeolocation();
+    if (!geo) {
+      clearWatchOnly();
+      deps.onStop();
+      setError('GPS unsupported');
+      deps.onToast('GPS not supported on this device');
+      return;
+    }
+
+    clearWatchOnly();
+    const callEpoch = ++epoch;
+    gpsError = null;
+    if (!forceLowAcc) retriedLowAcc = false;
+    const useHighAcc = !deps.isBatterySaver() && !forceLowAcc;
+    const watchOpts: PositionOptions = {
+      enableHighAccuracy: useHighAcc,
+      maximumAge: useHighAcc ? 15_000 : 60_000,
+      timeout: useHighAcc ? 30_000 : 45_000,
+    };
+
+    deps.onStart();
+    deps.onStateChange(null, gpsPerm);
+
+    const onWatchErr = (err: GeolocationPositionError): void => {
+      if (callEpoch !== epoch) return;
+      if (err.code === 1) {
+        handleDenied(callEpoch, fromUserGesture);
+        return;
+      }
+      if (err.code === 3) {
+        if (useHighAcc && !retriedLowAcc && !deps.hasActiveFix()) {
+          retriedLowAcc = true;
+          start(false, true);
+          return;
+        }
+        if (deps.hasActiveFix()) {
+          // Keep watchPosition alive through tunnels/underpasses/buildings.
+          setError(null);
+          return;
+        }
+        clearWatchOnly();
+        deps.onStop();
+        setError('GPS timed out');
+        deps.onToast('GPS timed out · tap Retry');
+        return;
+      }
+      if (err.code === 2) {
+        if (deps.hasActiveFix()) {
+          return;
+        }
+        clearWatchOnly();
+        deps.onStop();
+        setError('No GPS signal');
+        deps.onToast('No GPS signal · tap Retry');
+      }
+    };
+
+    if (fromUserGesture && typeof geo.getCurrentPosition === 'function') {
+      try {
+        geo.getCurrentPosition(
+          (pos) => emitFix(pos, callEpoch),
+          (err) => {
+            if (callEpoch === epoch && err.code === 1) {
+              handleDenied(callEpoch, true);
+            }
+          },
+          { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
+        );
+      } catch {
+        // Fall through to watchPosition.
+      }
+    }
+
+    try {
+      watchId = geo.watchPosition((pos) => emitFix(pos, callEpoch), onWatchErr, watchOpts);
+    } catch {
+      deps.onStop();
+      setError('GPS error');
+      deps.onToast('Could not start GPS');
+    }
+  };
+
+  const stop = (): void => {
+    epoch++;
+    clearWatchOnly();
+    gpsError = null;
+    retriedLowAcc = false;
+    deps.onStop();
+    deps.onStateChange(null, gpsPerm);
+  };
+
+  const handleAction = (): void => {
+    if (deps.isActive() && !gpsError) {
+      stop();
+      deps.onToast('GPS stopped');
+      return;
+    }
+    if (gpsPerm === 'denied' || gpsError === 'Location blocked') {
+      deps.onBlocked(true);
+      return;
+    }
+    start(true);
+  };
+
+  const restartIfWatching = (): void => {
+    if (watchId === null) return;
+    start(false);
+  };
+
+  const onVisibilityVisible = (): void => {
+    if (!deps.isActive() || watchId === null) return;
+    const geo = deps.getGeolocation();
+    if (!geo || typeof geo.getCurrentPosition !== 'function') return;
+    const lastFix = deps.getLastFixTime();
+    if (lastFix !== null && deps.now() - lastFix < STALE_FIX_MS) return;
+    const callEpoch = epoch;
+    try {
+      geo.getCurrentPosition(
+        (pos) => emitFix(pos, callEpoch),
+        (err) => {
+          if (callEpoch === epoch && err.code === 1) {
+            handleDenied(callEpoch, false);
+          }
+        },
+        { enableHighAccuracy: false, maximumAge: 30_000, timeout: 10_000 },
+      );
+    } catch {
+      // Ignore refresh errors on wake.
+    }
+  };
+
+  const initPermissionMonitor = (): void => {
+    const perms = deps.getPermissions();
+    if (!perms || typeof perms.query !== 'function') return;
+    void perms
+      .query({ name: 'geolocation' as PermissionName })
+      .then((status) => {
+        permStatus = status;
+        gpsPerm = status.state;
+        deps.onStateChange(gpsError, gpsPerm);
+        if (status.state === 'granted' && !deps.isActive() && !deps.isDemoMode()) {
+          start(false);
+        }
+        status.onchange = () => {
+          gpsPerm = status.state;
+          if (status.state === 'granted') {
+            gpsError = null;
+            deps.onStateChange(null, gpsPerm);
+            if (!deps.isActive() && !deps.isDemoMode()) start(false);
+          } else if (status.state === 'denied') {
+            clearWatchOnly();
+            deps.onStop();
+            setError('Location blocked');
+          } else {
+            deps.onStateChange(gpsError, gpsPerm);
+          }
+        };
+      })
+      .catch(() => {
+        // Ignore unsupported Permissions API implementations.
+      });
+  };
+
+  const destroy = (): void => {
+    epoch++;
+    clearWatchOnly();
+    if (permStatus) {
+      permStatus.onchange = null;
+      permStatus = null;
+    }
+  };
+
+  return {
+    start,
+    stop,
+    handleAction,
+    restartIfWatching,
+    onVisibilityVisible,
+    initPermissionMonitor,
+    getError: () => gpsError,
+    getPermission: () => gpsPerm,
+    isWatching: () => watchId !== null,
+    destroy,
+  };
+}
