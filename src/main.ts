@@ -458,6 +458,44 @@ const map = mountMap($('v-map'), idx, {
     mapRoute = null;
     setStore({ routeFrom: null, routeTo: null });
   },
+  onStartTrip: startTrip,
+  onOpenTicket: (plan) => openTicket(plan),
+  onOpenRouteTab: (plan) => {
+    setStore({ routeFrom: plan.fromId, routeTo: plan.toId });
+    navigate('route');
+  },
+  onSwapRoute: (fromId, toId) => {
+    const plan = planRoute(idx, fromId, toId, {
+      trainSpeed: store.trainSpeed,
+      includeUpcoming: store.includeUpcoming,
+      includeSuspended: store.includeSuspended,
+    });
+    mapRoute = plan;
+    setStore({ routeFrom: fromId, routeTo: toId });
+  },
+  onPatchStore: (patch) => {
+    const next = patchStore(idx, store, patch);
+    store = next;
+    if (mapRoute && (patch.trainSpeed !== undefined || patch.includeUpcoming !== undefined || patch.includeSuspended !== undefined)) {
+      mapRoute = planRoute(idx, mapRoute.fromId, mapRoute.toId, {
+        trainSpeed: store.trainSpeed,
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+      });
+    }
+    renderAll();
+  },
+  onOpenSearch: () => {
+    route.openStationJump('Jump to station on map', (stationId) => {
+      map.focusStation(stationId);
+      const name = idx.stationMap.get(stationId)?.name;
+      if (name) toast(`Centered · ${name}`);
+    });
+  },
+  onShareRoute: (text) => {
+    void copyText(text);
+  },
+  onToast: toast,
 });
 
 const lines = mountLines($('v-lines'), idx, {
@@ -503,11 +541,67 @@ setInterval(() => {
 
 document.addEventListener('pointerdown', () => overlay.unlockAudio(), { once: true });
 
-function tabFromHash(): Tab {
-  const h = location.hash.replace('#', '') as Tab;
-  return TABS.includes(h) ? h : 'here';
+function parseHashRoute(): { tab: Tab; fromId: string | null; toId: string | null } {
+  const raw = location.hash.replace(/^#/, '');
+  const [tabPart, queryPart] = raw.split('?');
+  const parsedTab = TABS.includes(tabPart as Tab) ? (tabPart as Tab) : 'here';
+  if (!queryPart) return { tab: parsedTab, fromId: null, toId: null };
+  const params = new URLSearchParams(queryPart);
+  const f = params.get('from');
+  const t = params.get('to');
+  return {
+    tab: parsedTab,
+    fromId: f && idx.stationMap.has(f) ? f : null,
+    toId: t && idx.stationMap.has(t) ? t : null,
+  };
 }
-window.addEventListener('hashchange', () => applyTab(tabFromHash()));
+
+function applyHashState(): void {
+  const { tab: nextTab, fromId, toId } = parseHashRoute();
+  if (fromId && toId && fromId !== toId) {
+    const plan = planRoute(idx, fromId, toId, {
+      trainSpeed: store.trainSpeed,
+      includeUpcoming: store.includeUpcoming,
+      includeSuspended: store.includeSuspended,
+    });
+    store = patchStore(idx, store, { routeFrom: fromId, routeTo: toId });
+    mapRoute = nextTab === 'map' ? plan : null;
+  }
+  applyTab(nextTab);
+}
+
+window.addEventListener('hashchange', applyHashState);
+
+// Desktop keyboard shortcuts (ignored while typing inside inputs/dialogs).
+document.addEventListener('keydown', (ev) => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const target = ev.target as HTMLElement | null;
+  if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (ev.key === '1') navigate('here');
+  else if (ev.key === '2') navigate('route');
+  else if (ev.key === '3') navigate('map');
+  else if (ev.key === '4') navigate('lines');
+  else if (ev.key === '/') {
+    ev.preventDefault();
+    if (tab === 'map') {
+      route.openStationJump('Jump to station on map', (stationId) => {
+        map.focusStation(stationId);
+      });
+    } else {
+      navigate('route');
+      route.openPicker('to');
+    }
+  } else if (ev.key === 't' || ev.key === 'T') {
+    setStore({ theme: effectiveTheme(store.theme) === 'dark' ? 'light' : 'dark' });
+    applyTheme(store.theme);
+  } else if (tab === 'map') {
+    if (ev.key === '+' || ev.key === '=') map.zoomBy(1.5);
+    else if (ev.key === '-') map.zoomBy(1 / 1.5);
+    else if (ev.key === '0') map.centerOnMe();
+    else if (ev.key === 'm' || ev.key === 'M') map.toggleFrame();
+  }
+});
 
 // ---- PWA update banner (non-blocking) ------------------------------------
 // The new service worker activates immediately (skipWaiting + clientsClaim), which also evicts the
@@ -569,4 +663,4 @@ $('installHide').addEventListener('click', () => {
   $('installBar').classList.remove('on');
 });
 
-applyTab(tabFromHash());
+applyHashState();

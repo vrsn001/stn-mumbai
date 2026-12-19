@@ -1,12 +1,23 @@
 import type { Station } from '../data/types';
 import { renderGeoBackdropMarkup } from '../data/mapBackdrop';
+import {
+  crowdBand,
+  fareBreakdown,
+  fastDecision,
+  localLabel,
+  nightNote,
+  routeShareText,
+  routeShareUrl,
+  shortLoopTrap,
+  sundayBlockNote,
+} from '../core/everyday';
 import { fmtDist, hav, lumContrast } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { esc, shortLineName, stationPrimaryLine } from './dom';
-import { iconLocate } from './icons';
+import { iconLocate, iconSearch, iconSwap } from './icons';
 
 export interface MapRenderInput {
   tracker: TrackerState;
@@ -18,12 +29,22 @@ export interface MapCallbacks {
   onSelectStation: (stationId: string) => void;
   onPlanRoute?: (fromId: string, toId: string) => void;
   onClearRoute?: () => void;
+  onStartTrip?: (plan: RoutePlan) => void;
+  onOpenTicket?: (plan: RoutePlan) => void;
+  onOpenRouteTab?: (plan: RoutePlan) => void;
+  onSwapRoute?: (fromId: string, toId: string) => void;
+  onPatchStore?: (patch: Partial<StoreData>) => void;
+  onOpenSearch?: () => void;
+  onShareRoute?: (text: string) => void;
+  onToast?: (msg: string) => void;
 }
 
 export interface MapController {
   render: (input: MapRenderInput) => void;
   zoomBy: (factor: number) => void;
   centerOnMe: () => void;
+  focusStation: (stationId: string) => void;
+  toggleFrame: () => void;
   destroy: () => void;
 }
 
@@ -248,11 +269,22 @@ function renderKeySymbols(): string {
         <span>Interchange</span>
       </div>
       <div class="map-key-sym">
+        <span class="map-key-swatch sw-tunnel" aria-hidden="true"></span>
+        <span>Underground (L3)</span>
+      </div>
+      <div class="map-key-sym">
         <span class="map-key-swatch sw-upcoming" aria-hidden="true"></span>
         <span>Upcoming / suspended</span>
       </div>
     </div>
   `;
+}
+
+function compactLocalName(stationId: string): string | null {
+  const full = localLabel(stationId);
+  if (!full) return null;
+  const parts = full.split(' · ');
+  return parts[parts.length - 1] ?? full;
 }
 
 /**
@@ -268,6 +300,8 @@ export function mountMap(
   let mapMode: 'route' | 'inspect' = supportsRoutePick ? 'route' : 'inspect';
   let pickFrom: string | null = null;
   let pickTo: string | null = null;
+  let routeCardCollapsed = false;
+  let focusedStationId: string | null = null;
 
   container.innerHTML = `
     <div id="mapBox">
@@ -276,8 +310,10 @@ export function mountMap(
         <g class="layer-pick"></g>
         <g class="layer-me"></g>
       </svg>
+      <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
+        ${callbacks.onOpenSearch ? `<button type="button" data-map="search" aria-label="Search stations">${iconSearch(18)}</button>` : ''}
         <button type="button" data-map="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" data-map="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" data-map="me" aria-label="Centre on my position">${iconLocate(20)}</button>
@@ -297,6 +333,7 @@ export function mountMap(
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
   const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
   const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
+  const routeCardEl = container.querySelector<HTMLElement>('.map-route-card')!;
   const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
   const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
   const keyCardEl = container.querySelector<HTMLElement>('.map-key')!;
@@ -402,12 +439,15 @@ export function mountMap(
       return { x0: left, y0: top, x1: left + width, y1: top + height };
     };
     const blockers = [
-      relRect(mctlEl, { left: bw - 58, top: bh - 220, width: 48, height: 150 }),
+      relRect(mctlEl, { left: bw - 58, top: bh - 260, width: 48, height: 190 }),
       relRect(keyToggleEl, { left: bw - 96, top: 10, width: 86, height: 46 }),
       relRect(pickPillEl, { left: Math.max(10, (bw - 340) / 2), top: bh - 112, width: Math.min(340, bw - 20), height: 44 }),
     ];
     if (keyOpen) {
       blockers.push(relRect(keyCardEl, { left: bw - 320, top: 62, width: 310, height: 260 }));
+    }
+    if (!routeCardEl.hidden) {
+      blockers.push(relRect(routeCardEl, { left: 10, top: bh - 260, width: Math.min(360, bw - 20), height: 140 }));
     }
     const nearbyBox = relRect(nearbyEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
     const pillBox = blockers[2];
@@ -590,6 +630,26 @@ export function mountMap(
     animateTo({ x: mePt.x - targetW / 2, y: mePt.y - h / 2, w: targetW, h });
   };
 
+  const focusStation = (stationId: string): void => {
+    const st = idx.stationMap.get(stationId);
+    if (!st) return;
+    focusedStationId = stationId;
+    const targetW = Math.min(view.w, fitViewFor(CORE_BOUNDS).w / 2.6);
+    const f = targetW / view.w;
+    const h = view.h * f;
+    userMoved = true;
+    renderPickMarker();
+    animateTo({ x: st.mx - targetW / 2, y: st.my - h / 2, w: targetW, h });
+  };
+
+  const toggleFrame = (): void => {
+    frameMode = frameMode === 'core' ? 'all' : 'core';
+    userToggledFrame = true;
+    userMoved = false;
+    syncFrameButton();
+    animateTo(activeFit());
+  };
+
   const enabledLines = (store: StoreData): IndexedLine[] =>
     [...idx.lineMap.values()].filter((l) =>
       isLineEnabled(l, {
@@ -650,6 +710,13 @@ export function mountMap(
             `<polyline data-fast-line="${esc(l.id)}" class="track-fast${dimCls}" points="${pointsAttr(fastPts)}" fill="none" stroke="${esc(l.color)}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"${dash}/>`
           );
         }
+        if (l.underground) {
+          return (
+            `<polyline class="line-casing tunnel-casing${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="var(--fixed-ink)" stroke-width="8.4" stroke-linejoin="round" stroke-linecap="round"/>` +
+            `<polyline class="line-casing${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="var(--geo-land)" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>` +
+            `<polyline data-line="${esc(l.id)}" class="track-tunnel${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 4"/>`
+          );
+        }
         return (
           `<polyline class="line-casing${dimCls}" points="${pointsAttr(pts)}" fill="none" stroke="var(--geo-land)" stroke-width="7.8" stroke-linejoin="round" stroke-linecap="round"/>` +
           `<polyline data-line="${esc(l.id)}" class="${lineDim(l) ? 'dim' : ''}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(l.color)}" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"${dash}/>`
@@ -677,20 +744,22 @@ export function mountMap(
         const b = idx.stationMap.get(t.to)!;
         if (a.mx === b.mx && a.my === b.my) return null;
         const dim = activeRoute !== null && !(routeStationIds.has(t.from) && routeStationIds.has(t.to));
-        return { a, b, dim };
+        return { a, b, dim, walkMin: Math.max(1, Math.round(t.walkMin)), note: t.note ?? '' };
       })
-      .filter((x): x is { a: Station; b: Station; dim: boolean } => x !== null);
+      .filter(
+        (x): x is { a: Station; b: Station; dim: boolean; walkMin: number; note: string } => x !== null,
+      );
     const xfers =
       visibleXfers
         .map(
-          ({ a, b, dim }) =>
-            `<line class="xfer xfer-pill-casing${dim ? ' dim' : ''}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--fixed-ink)" stroke-width="17.4" stroke-linecap="round"/>`,
+          ({ a, b, dim, walkMin, note }) =>
+            `<line class="xfer xfer-pill-casing${dim ? ' dim' : ''}" data-xfer-from="${esc(a.id)}" data-xfer-to="${esc(b.id)}" data-xfer-min="${walkMin}" data-xfer-note="${esc(note)}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--fixed-ink)" stroke-width="17.4" stroke-linecap="round"/>`,
         )
         .join('') +
       visibleXfers
         .map(
-          ({ a, b, dim }) =>
-            `<line class="xfer xfer-pill-core${dim ? ' dim' : ''}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--map-node-fill)" stroke-width="12.2" stroke-linecap="round"/>`,
+          ({ a, b, dim, walkMin, note }) =>
+            `<line class="xfer xfer-pill-core${dim ? ' dim' : ''}" data-xfer-from="${esc(a.id)}" data-xfer-to="${esc(b.id)}" data-xfer-min="${walkMin}" data-xfer-note="${esc(note)}" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--map-node-fill)" stroke-width="12.2" stroke-linecap="round"/>`,
         )
         .join('');
 
@@ -723,8 +792,10 @@ export function mountMap(
         );
       }
       const la = labelAttrs(st.lp);
+      const localSuffix =
+        store.showLocalNames && compactLocalName(st.id) ? ` · ${compactLocalName(st.id)}` : '';
       labelHtml.push(
-        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}</text>`,
+        `<text class="lbl ${major ? 'major' : 'minor'}${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-prio="${families.size * 10 + (major ? 5 : 0)}" x="${st.mx + la.dx}" y="${st.my + la.dy}" text-anchor="${la.anchor}">${esc(st.name)}${esc(localSuffix)}</text>`,
       );
     }
 
@@ -747,16 +818,23 @@ export function mountMap(
             .filter((s): s is Station => s !== undefined)
             .map((s) => ({ x: s.mx, y: s.my }));
           const color = idx.lineMap.get(leg.lineId)?.color ?? 'var(--ink)';
+          const flowInk = lumContrast(color);
           parts.push(
             `<polyline points="${pointsAttr(pts)}" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>`,
             `<polyline class="hi-route" data-route-line="${esc(leg.lineId)}" points="${pointsAttr(pts)}" fill="none" stroke="${esc(color)}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`,
+            `<polyline class="hi-route-flow" points="${pointsAttr(pts)}" fill="none" stroke="${flowInk}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 14" opacity="0.65"/>`,
           );
         } else {
           const a = idx.stationMap.get(leg.fromId);
           const b = idx.stationMap.get(leg.toId);
           if (a && b) {
+            const mx = (a.mx + b.mx) / 2;
+            const my = (a.my + b.my) / 2;
+            const wMin = Math.max(1, Math.round(leg.minutes));
+            const label = `${wMin}m walk`;
             parts.push(
               `<line class="hi-route" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="10 8"/>`,
+              `<g class="route-walk-badge"><rect x="${mx - 28}" y="${my - 26}" width="56" height="18" rx="9" fill="var(--map-pill-bg)" stroke="var(--map-pill-ink)" stroke-width="1.2"/><text x="${mx}" y="${my - 17}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:10px;font-weight:700">${esc(label)}</text></g>`,
             );
           }
         }
@@ -795,13 +873,84 @@ export function mountMap(
       `;
     }).join('');
 
+    const now = new Date();
+    const crowd = crowdBand(now, null, 0, store.rideMode === 'metro' ? 'metro' : 'rail');
+    const sunday = sundayBlockNote(now);
+    const night = nightNote(now, null);
+    const pulseText = sunday
+      ? 'Sunday mega block watch — check boards'
+      : night
+        ? 'Late/first-train window'
+        : `${crowd.band} · ${crowd.detail}`;
+
+    const filtersHtml = callbacks.onPatchStore
+      ? `<div class="map-key-filters" role="group" aria-label="Map layers">
+          <button type="button" data-map-toggle="upcoming" aria-pressed="${store.includeUpcoming}" class="${store.includeUpcoming ? 'on' : ''}">Upcoming</button>
+          <button type="button" data-map-toggle="suspended" aria-pressed="${store.includeSuspended}" class="${store.includeSuspended ? 'on' : ''}">Monorail</button>
+          <button type="button" data-map-toggle="local" aria-pressed="${store.showLocalNames}" class="${store.showLocalNames ? 'on' : ''}">मराठी/हिंदी</button>
+          ${hiddenFamilies.size > 0 ? '<button type="button" data-map-toggle="reset-lines">Show all</button>' : ''}
+        </div>`
+      : hiddenFamilies.size > 0
+        ? `<div class="map-key-filters"><button type="button" data-map-toggle="reset-lines">Show all lines</button></div>`
+        : '';
+
     keyCardEl.dataset.open = String(keyOpen);
     keyToggleEl.setAttribute('aria-expanded', String(keyOpen));
     keyToggleEl.textContent = keyOpen ? 'Hide key' : 'Map key';
     keyCardEl.innerHTML = `
-      <div class="map-key-hd">Map key</div>
+      <div class="map-key-hd"><span>Map key</span><span class="map-key-pulse">${esc(pulseText)}</span></div>
+      ${filtersHtml}
       <div class="map-key-groups">${groupsHtml}</div>
       ${renderKeySymbols()}
+    `;
+  };
+
+  const renderRouteCard = (input: MapRenderInput): void => {
+    const plan = input.activeRoute;
+    if (!plan || !supportsRoutePick) {
+      routeCardEl.hidden = true;
+      routeCardEl.innerHTML = '';
+      return;
+    }
+    const fromName = idx.stationMap.get(plan.fromId)?.name ?? plan.fromId;
+    const toName = idx.stationMap.get(plan.toId)?.name ?? plan.toId;
+    const mins = Math.max(1, Math.round(plan.totalMinutes));
+    const fare = fareBreakdown(idx, plan);
+    const verdict = fastDecision(idx, plan.fromId, plan.toId, new Date(), {
+      includeUpcoming: input.store.includeUpcoming,
+      includeSuspended: input.store.includeSuspended,
+    });
+    const trap = shortLoopTrap(plan.fromId);
+    routeCardEl.hidden = false;
+    routeCardEl.dataset.collapsed = String(routeCardCollapsed);
+
+    const bodyHtml = routeCardCollapsed
+      ? ''
+      : `
+        <div class="map-route-stats">
+          <span><b>${mins} min</b></span>
+          <span>${plan.totalStops} stops</span>
+          <span>${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}</span>
+          <span>${esc(fare.summary)}</span>
+        </div>
+        ${verdict ? `<div class="map-route-note"><b>${esc(verdict.verdict)}</b> · ${esc(verdict.detail)}</div>` : ''}
+        ${trap ? `<div class="map-route-note">${esc(trap)}</div>` : ''}
+        <div class="map-route-acts">
+          ${callbacks.onStartTrip ? `<button type="button" class="inv" data-route-act="start">Start alarm</button>` : ''}
+          ${callbacks.onOpenTicket ? `<button type="button" data-route-act="ticket">Ticket</button>` : ''}
+          ${callbacks.onPatchStore ? `<button type="button" data-route-act="speed">${plan.trainSpeed === 'fast' ? 'Fast' : 'Slow'}</button>` : ''}
+          ${callbacks.onSwapRoute ? `<button type="button" data-route-act="swap" aria-label="Swap stations">${iconSwap(16)}</button>` : ''}
+          ${callbacks.onShareRoute ? `<button type="button" data-route-act="share">Share</button>` : ''}
+          ${callbacks.onOpenRouteTab ? `<button type="button" data-route-act="details">Details</button>` : ''}
+        </div>
+      `;
+
+    routeCardEl.innerHTML = `
+      <div class="map-route-hd">
+        <span class="map-route-title">${esc(fromName)} → ${esc(toName)}</span>
+        <button type="button" class="map-route-fold" data-route-act="fold" aria-expanded="${!routeCardCollapsed}">${routeCardCollapsed ? 'More' : 'Hide'}</button>
+      </div>
+      ${bodyHtml}
     `;
   };
 
@@ -841,14 +990,24 @@ export function mountMap(
   };
 
   const renderPickMarker = (): void => {
-    if (!supportsRoutePick || !pickFrom || pickTo !== null) {
-      pickLayerEl.innerHTML = '';
-      return;
+    const parts: string[] = [];
+    if (supportsRoutePick && pickFrom && pickTo === null) {
+      const st = idx.stationMap.get(pickFrom);
+      if (st) {
+        parts.push(
+          `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="14" fill="var(--hi)" stroke="var(--ink)" stroke-width="4"/>`,
+        );
+      }
     }
-    const st = idx.stationMap.get(pickFrom);
-    pickLayerEl.innerHTML = st
-      ? `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="14" fill="var(--hi)" stroke="var(--ink)" stroke-width="4"/>`
-      : '';
+    if (focusedStationId) {
+      const st = idx.stationMap.get(focusedStationId);
+      if (st) {
+        parts.push(
+          `<circle class="map-focus-ring" cx="${st.mx}" cy="${st.my}" r="22" fill="none" stroke="var(--hi)" stroke-width="4"/>`,
+        );
+      }
+    }
+    pickLayerEl.innerHTML = parts.join('');
   };
 
   const renderNearby = (input: MapRenderInput): void => {
@@ -887,9 +1046,19 @@ export function mountMap(
 
   const renderMe = (tracker: TrackerState): void => {
     mePt = meSchematicPoint(idx, tracker);
-    meLayerEl.innerHTML = mePt
-      ? `<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`
-      : '';
+    if (!mePt) {
+      meLayerEl.innerHTML = '';
+      return;
+    }
+    let arrow = '';
+    if (tracker.line && tracker.t !== null && tracker.dir !== 0) {
+      const ahead = schematicPoint(idx, tracker.line, tracker.t + tracker.dir * 250);
+      if (ahead && (ahead.x !== mePt.x || ahead.y !== mePt.y)) {
+        const deg = (Math.atan2(ahead.y - mePt.y, ahead.x - mePt.x) * 180) / Math.PI;
+        arrow = `<path class="me-arrow" d="M 16 0 L 8 -7 L 10 0 L 8 7 Z" transform="translate(${mePt.x} ${mePt.y}) rotate(${deg.toFixed(1)})" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.2"/>`;
+      }
+    }
+    meLayerEl.innerHTML = `${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`;
   };
 
   const render = (input: MapRenderInput): void => {
@@ -905,6 +1074,7 @@ export function mountMap(
     const key = JSON.stringify([
       store.includeUpcoming,
       store.includeSuspended,
+      store.showLocalNames,
       activeRoute ? [activeRoute.fromId, activeRoute.toId, activeRoute.trainSpeed, activeRoute.totalMinutes] : null,
       [...hiddenFamilies].sort(),
     ]);
@@ -913,6 +1083,7 @@ export function mountMap(
       staticEl.innerHTML = buildStatic(input);
       renderKey(store);
     }
+    renderRouteCard(input);
     renderPickPill(input);
     renderPickMarker();
     renderNearby(input);
@@ -942,7 +1113,7 @@ export function mountMap(
 
   const onPointerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    if ((ev.target as Element | null)?.closest('.mctl, .map-key-wrap, .map-pick-pill, .map-nearby')) return;
+    if ((ev.target as Element | null)?.closest('.mctl, .map-key-wrap, .map-route-card, .map-pick-pill, .map-nearby')) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 1) {
       downTarget = ev.target as Element | null;
@@ -1041,9 +1212,18 @@ export function mountMap(
     const wasTracked = pointers.delete(ev.pointerId);
     if (!wasTracked) return;
     if (pointers.size === 0 && ev.type !== 'pointercancel' && travel < 8) {
-      const directId = downTarget?.closest<SVGElement>('[data-station]')?.dataset.station;
-      const stationId = directId ?? nearestStationAt(ev.clientX, ev.clientY);
-      if (stationId) handleStationTap(stationId);
+      const xferEl = downTarget?.closest<SVGElement>('[data-xfer-from]');
+      if (xferEl && callbacks.onToast) {
+        const aName = idx.stationMap.get(xferEl.dataset.xferFrom ?? '')?.name ?? xferEl.dataset.xferFrom;
+        const bName = idx.stationMap.get(xferEl.dataset.xferTo ?? '')?.name ?? xferEl.dataset.xferTo;
+        const min = xferEl.dataset.xferMin;
+        const note = xferEl.dataset.xferNote;
+        callbacks.onToast(`${aName} ↔ ${bName} · ~${min} min walk${note ? ` · ${note}` : ''}`);
+      } else {
+        const directId = downTarget?.closest<SVGElement>('[data-station]')?.dataset.station;
+        const stationId = directId ?? nearestStationAt(ev.clientX, ev.clientY);
+        if (stationId) handleStationTap(stationId);
+      }
     }
     if (pointers.size < 2) pinchDist = 0;
   };
@@ -1058,17 +1238,54 @@ export function mountMap(
     const target = ev.target as HTMLElement | null;
     if (!target) return;
     const ctl = target.closest<HTMLElement>('[data-map]')?.dataset.map;
-    if (ctl === 'zoom-in') zoomBy(1.5);
+    if (ctl === 'search') callbacks.onOpenSearch?.();
+    else if (ctl === 'zoom-in') zoomBy(1.5);
     else if (ctl === 'zoom-out') zoomBy(1 / 1.5);
     else if (ctl === 'me') centerOnMe();
-    else if (ctl === 'frame') {
-      frameMode = frameMode === 'core' ? 'all' : 'core';
-      userToggledFrame = true;
-      userMoved = false;
-      syncFrameButton();
-      animateTo(activeFit());
-    }
+    else if (ctl === 'frame') toggleFrame();
     if (ctl) return;
+
+    const mapToggle = target.closest<HTMLElement>('[data-map-toggle]')?.dataset.mapToggle;
+    if (mapToggle && last) {
+      if (mapToggle === 'upcoming') {
+        callbacks.onPatchStore?.({ includeUpcoming: !last.store.includeUpcoming });
+      } else if (mapToggle === 'suspended') {
+        callbacks.onPatchStore?.({ includeSuspended: !last.store.includeSuspended });
+      } else if (mapToggle === 'local') {
+        callbacks.onPatchStore?.({ showLocalNames: !last.store.showLocalNames });
+      } else if (mapToggle === 'reset-lines') {
+        hiddenFamilies.clear();
+        render(last);
+      }
+      return;
+    }
+
+    const routeAct = target.closest<HTMLElement>('[data-route-act]')?.dataset.routeAct;
+    if (routeAct && last?.activeRoute) {
+      const plan = last.activeRoute;
+      if (routeAct === 'fold') {
+        routeCardCollapsed = !routeCardCollapsed;
+        renderRouteCard(last);
+        declutterLabels();
+      } else if (routeAct === 'start') {
+        callbacks.onStartTrip?.(plan);
+      } else if (routeAct === 'ticket') {
+        callbacks.onOpenTicket?.(plan);
+      } else if (routeAct === 'speed') {
+        const nextSpeed = plan.trainSpeed === 'fast' ? 'slow' : 'fast';
+        callbacks.onPatchStore?.({ trainSpeed: nextSpeed });
+      } else if (routeAct === 'swap') {
+        callbacks.onSwapRoute?.(plan.toId, plan.fromId);
+      } else if (routeAct === 'details') {
+        callbacks.onOpenRouteTab?.(plan);
+      } else if (routeAct === 'share') {
+        const fromName = idx.stationMap.get(plan.fromId)?.name ?? plan.fromId;
+        const toName = idx.stationMap.get(plan.toId)?.name ?? plan.toId;
+        const text = `${routeShareText(fromName, toName, plan)} ${routeShareUrl('map', plan.fromId, plan.toId)}`;
+        callbacks.onShareRoute?.(text);
+      }
+      return;
+    }
 
     if (target.closest('[data-map-key-toggle]')) {
       keyOpen = !keyOpen;
@@ -1142,6 +1359,8 @@ export function mountMap(
     render,
     zoomBy,
     centerOnMe,
+    focusStation,
+    toggleFrame,
     destroy: () => {
       svgEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);

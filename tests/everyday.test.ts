@@ -4,13 +4,18 @@ import type { NetworkData } from '../src/data/types';
 import {
   crowdBand,
   fareBand,
+  fareBreakdown,
   fastDecision,
   leaveByText,
+  lineTimetable,
   localLabel,
   missedStop,
   nightNote,
+  routeShareUrl,
+  shortLoopTrap,
   stationMatchesQuery,
   sundayBlockNote,
+  transferMeta,
 } from '../src/core/everyday';
 import { buildIndex } from '../src/core/networkIndex';
 import { planRoute } from '../src/core/router';
@@ -96,5 +101,24 @@ describe('everyday Mumbai tools', () => {
       pins: [{ id: 'x', label: 'NOPE', stationId: 'missing' }],
     });
     expect(dropped.pins).toEqual([]);
+  });
+
+  it('provides timetables, short-loop warnings, expanded fares, share links, and transfer meta', () => {
+    expect(lineTimetable('WR')?.firstTrain).toBe('04:15');
+    expect(lineTimetable('L3')?.note).toMatch(/Underground/i);
+    expect(shortLoopTrap('r_andheri')).toMatch(/Andheri/i);
+    expect(shortLoopTrap('r_not_a_hub')).toBeNull();
+
+    const plan = planRoute(idx, 'r_andheri', 'r_churchgate', { trainSpeed: 'fast' });
+    expect(plan).not.toBeNull();
+    const fares = fareBreakdown(idx, plan!);
+    expect(fares.railSecond).toBeGreaterThan(0);
+    expect(fares.railReturn).toBe(fares.railSecond! * 2);
+    expect(fares.railAc).toBeGreaterThan(fares.railSecond!);
+    expect(fares.railPassMonthly).toBeGreaterThan(fares.railSecond!);
+
+    expect(routeShareUrl('map', 'r_dadar', 'r_andheri')).toContain('#map?from=r_dadar&to=r_andheri');
+    const xfer = transferMeta(idx, 'r_dadar', 'm3_dadar');
+    if (xfer) expect(xfer.minutes).toBeGreaterThanOrEqual(1);
   });
 });

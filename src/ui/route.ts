@@ -1,11 +1,13 @@
 import type { Station } from '../data/types';
 import {
   branchNote,
-  fareBand,
+  fareBreakdown,
   fastDecision,
   leaveByText,
   localLabel,
   routeShareText,
+  routeShareUrl,
+  shortLoopTrap,
   stationMatchesQuery,
   stationQueryRank,
 } from '../core/everyday';
@@ -52,6 +54,7 @@ export interface RouteController {
   render: (input: RouteRenderInput) => void;
   getPlan: () => RoutePlan | null;
   openPicker: (which: 'from' | 'to') => void;
+  openStationJump: (label: string, onPick: (stationId: string) => void) => void;
   closePicker: () => void;
   destroy: () => void;
 }
@@ -153,6 +156,7 @@ export function mountRoute(
   let last: RouteRenderInput | null = null;
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
+  let customPickCb: ((stationId: string) => void) | null = null;
   let arriveBy = '';
   let arriveTouched = false;
   const expanded = new Set<number>();
@@ -230,7 +234,19 @@ export function mountRoute(
         arriveBy = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       }
       const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
-      const fare = fareBand(idx, plan);
+      const fares = fareBreakdown(idx, plan);
+      const trap = shortLoopTrap(plan.fromId);
+      const fareCells: string[] = [];
+      if (fares.railSecond !== null) {
+        fareCells.push(`<span>Rail 2nd <b>₹${fares.railSecond}</b> (ret ₹${fares.railReturn})</span>`);
+        fareCells.push(`<span>1st <b>₹${fares.railFirst}</b></span>`);
+        fareCells.push(`<span>AC <b>₹${fares.railAc}</b></span>`);
+        fareCells.push(`<span>Pass/mo ~<b>₹${fares.railPassMonthly}</b></span>`);
+      }
+      if (fares.metroSingle !== null) {
+        fareCells.push(`<span>Metro <b>₹${fares.metroSingle}</b> (ret ₹${fares.metroReturn})</span>`);
+      }
+      const fareHtml = `<div class="fare-matrix">${fareCells.join('')}</div><div class="fare-note">Estimated slab fare. Confirm real tariff in Mumbai One.</div>`;
       const leave = leaveByText(plan.totalMinutes, arriveBy, new Date());
       results = `
         <div class="sum">
@@ -239,7 +255,8 @@ export function mountRoute(
           <div><div class="lab">Changes</div><div class="val">${plan.changes}</div></div>
         </div>
         ${decision ? `<div class="day-note"><span class="lab">${esc(plainLabel(decision.verdict))}</span>${esc(decision.detail)}</div>` : ''}
-        <div class="day-note"><span class="lab">${esc(plainLabel(fare.title))}</span>${esc(fare.detail)}</div>
+        ${trap ? `<div class="day-note"><span class="lab">Watch the board</span>${esc(trap)}</div>` : ''}
+        <div class="day-note"><span class="lab">Fare estimate</span>${fareHtml}</div>
         <div class="leave-row">
           <label class="lab" for="arriveBy">Arrive by</label>
           <input id="arriveBy" type="time" data-arrive value="${esc(arriveBy)}" aria-label="Arrive by">
@@ -295,12 +312,18 @@ export function mountRoute(
   };
 
   const renderList = (): void => {
-    const entries = filterStations(idx, inputEl.value, locOpts());
+    const searchOpts = customPickCb
+      ? {
+          includeUpcoming: last?.store.includeUpcoming ?? false,
+          includeSuspended: last?.store.includeSuspended ?? false,
+        }
+      : locOpts();
+    const entries = filterStations(idx, inputEl.value, searchOpts);
     if (entries.length === 0) {
       listEl.innerHTML = '<div class="note">No station matches.</div>';
       return;
     }
-    const selectedId = pickerFor === 'from' ? last?.store.routeFrom : last?.store.routeTo;
+    const selectedId = customPickCb ? null : pickerFor === 'from' ? last?.store.routeFrom : last?.store.routeTo;
     listEl.innerHTML = entries
       .slice(0, MAX_PICKER_ROWS)
       .map(
@@ -316,9 +339,13 @@ export function mountRoute(
       .join('');
   };
 
-  const closePicker = (): void => closeDialogSafe(pickerEl);
+  const closePicker = (): void => {
+    customPickCb = null;
+    closeDialogSafe(pickerEl);
+  };
 
   const openPicker = (which: 'from' | 'to'): void => {
+    customPickCb = null;
     pickerFor = which;
     pickerContextEl.textContent = which === 'from' ? 'Pick from' : 'Pick to';
     pickerEl.setAttribute('aria-label', which === 'from' ? 'Pick start station' : 'Pick destination station');
@@ -330,9 +357,26 @@ export function mountRoute(
     inputEl.focus?.();
   };
 
+  const openStationJump = (label: string, onPick: (stationId: string) => void): void => {
+    customPickCb = onPick;
+    pickerContextEl.textContent = label;
+    pickerEl.setAttribute('aria-label', label);
+    inputEl.value = '';
+    renderQuick();
+    renderList();
+    listEl.scrollTop = 0;
+    openDialogSafe(pickerEl);
+    inputEl.focus?.();
+  };
+
   const choose = (stationId: string): void => {
+    const cb = customPickCb;
     const which = pickerFor;
     closePicker();
+    if (cb) {
+      cb(stationId);
+      return;
+    }
     callbacks.onPatch(which === 'from' ? { routeFrom: stationId } : { routeTo: stationId });
     const trigger = Array.from(container.querySelectorAll<HTMLElement>('[data-pick]')).find(
       (el) => el.dataset.pick === which,
@@ -378,7 +422,7 @@ export function mountRoute(
       else if (action === 'ticket') callbacks.onOpenTicket(plan);
       else if (action === 'share') {
         callbacks.onShare?.(
-          routeShareText(stationName(plan.fromId), stationName(plan.toId), plan),
+          `${routeShareText(stationName(plan.fromId), stationName(plan.toId), plan)} ${routeShareUrl('route', plan.fromId, plan.toId)}`,
         );
       }
     }
@@ -461,6 +505,7 @@ export function mountRoute(
     render,
     getPlan: () => plan,
     openPicker,
+    openStationJump,
     closePicker,
     destroy: () => {
       container.removeEventListener('click', onContainerClick);

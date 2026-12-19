@@ -1,5 +1,12 @@
 import type { Station } from '../data/types';
-import { coachCard, localLabel, stationGuide, stepFreeNote } from '../core/everyday';
+import {
+  coachCard,
+  lineTimetable,
+  localLabel,
+  shortLoopTrap,
+  stationGuide,
+  stepFreeNote,
+} from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
@@ -232,8 +239,18 @@ export function mountSheet(
     const guideBits: string[] = [];
     const local = ctx.showLocalNames ? localLabel(stationId) : null;
     if (local) guideBits.push(`<div class="local-name">${esc(local)}</div>`);
+    const trap = shortLoopTrap(stationId);
+    if (trap) guideBits.push(`<div><span class="lab">Watch the board</span>${esc(trap)}</div>`);
     const guide = stationGuide(stationId);
     if (guide) guideBits.push(`<div>${esc(guide)}</div>`);
+    if (primaryLine) {
+      const tt = lineTimetable(primaryLine.id);
+      if (tt && tt.firstTrain !== '—') {
+        guideBits.push(
+          `<div><span class="lab">Typical hours (${esc(primaryLine.code)})</span>First ~${esc(tt.firstTrain)} · Last ~${esc(tt.lastTrain)} · Peak ${esc(tt.peakEveryMin)} · Off-peak ${esc(tt.offPeakEveryMin)}</div>`,
+        );
+      }
+    }
     const railLine = candidateLines.find((line) => line.kind === 'rail') ?? null;
     if (railLine) {
       const cityEnd = idx.stationMap.get(railLine.stations[0])?.name ?? 'the city end';

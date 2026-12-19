@@ -82,33 +82,79 @@ const LOCAL: Record<string, LocalName> = {
   r_charniroad: { hi: 'चर्नी रोड', mr: 'चर्नी रोड' },
   r_grantroad: { hi: 'ग्रांट रोड', mr: 'ग्रँट रोड' },
   r_mumbaicentral: { hi: 'मुंबई सेंट्रल', mr: 'मुंबई सेंट्रल' },
+  r_mahalaxmi: { hi: 'महालक्ष्मी', mr: 'महालक्ष्मी' },
   r_lowerparel: { hi: 'लोअर परेल', mr: 'लोअर परळ' },
   r_prabhadevi: { hi: 'प्रभादेवी', mr: 'प्रभादेवी' },
   r_dadar: { hi: 'दादर', mr: 'दादर' },
-  r_bandra: { hi: 'वांद्रे', mr: 'बांद्रा' },
+  r_matungaroad: { hi: 'माटुंगा रोड', mr: 'माटुंगा रोड' },
+  r_mahim: { hi: 'माहिम', mr: 'माहीम' },
+  r_bandra: { hi: 'बांद्रा', mr: 'वांद्रे' },
+  r_kharroad: { hi: 'खार रोड', mr: 'खार रोड' },
+  r_santacruz: { hi: 'सांताक्रूज़', mr: 'सांताक्रुझ' },
+  r_vileparle: { hi: 'विले पार्ले', mr: 'विलेपार्ले' },
   r_andheri: { hi: 'अंधेरी', mr: 'अंधेरी' },
+  r_jogeshwari: { hi: 'जोगेश्वरी', mr: 'जोगेश्वरी' },
   r_rammandir: { hi: 'राम मंदिर', mr: 'राम मंदिर' },
+  r_goregaon: { hi: 'गोरेगांव', mr: 'गोरेगाव' },
+  r_malad: { hi: 'मलाड', mr: 'मालाड' },
+  r_kandivali: { hi: 'कांदिवली', mr: 'कांदिवली' },
   r_borivali: { hi: 'बोरीवली', mr: 'बोरिवली' },
+  r_dahisar: { hi: 'दहिसर', mr: 'दहिसर' },
+  r_miraroad: { hi: 'मीरा रोड', mr: 'मीरा रोड' },
+  r_bhayandar: { hi: 'भायंदर', mr: 'भाईंदर' },
+  r_vasairoad: { hi: 'वसई रोड', mr: 'वसई रोड' },
   r_virar: { hi: 'विरार', mr: 'विरार' },
+  r_dahanuroad: { hi: 'डहाणू रोड', mr: 'डहाणू रोड' },
   r_csmt: { hi: 'छत्रपति शिवाजी महाराज टर्मिनस', mr: 'छत्रपती शिवाजी महाराज टर्मिनस' },
+  r_byculla: { hi: 'भायखला', mr: 'भायखळा' },
   r_sandhurstroad: { hi: 'सैंडहर्स्ट रोड', mr: 'सँडहर्स्ट रोड' },
   r_curreyroad: { hi: 'करी रोड', mr: 'करी रोड' },
   r_parel: { hi: 'परेल', mr: 'परळ' },
   r_matunga: { hi: 'माटुंगा', mr: 'माटुंगा' },
   r_sion: { hi: 'सायन', mr: 'शीव' },
   r_kurla: { hi: 'कुर्ला', mr: 'कुर्ला' },
+  r_vidyavihar: { hi: 'विद्याविहार', mr: 'विद्याविहार' },
   r_ghatkopar: { hi: 'घाटकोपर', mr: 'घाटकोपर' },
+  r_vikhroli: { hi: 'विक्रोली', mr: 'विक्रोळी' },
+  r_kanjurmarg: { hi: 'कांजुरमार्ग', mr: 'कांजुरमार्ग' },
+  r_bhandup: { hi: 'भांडुप', mr: 'भांडुप' },
+  r_mulund: { hi: 'मुलुंड', mr: 'मुलुंड' },
   r_thane: { hi: 'ठाणे', mr: 'ठाणे' },
+  r_diva: { hi: 'दिवा', mr: 'दिवा' },
+  r_dombivli: { hi: 'डोंबिवली', mr: 'डोंबिवली' },
   r_kalyan: { hi: 'कल्याण', mr: 'कल्याण' },
-  r_nerul: { hi: 'नेरुल', mr: 'नेरुळ' },
-  r_panvel: { hi: 'पनवेल', mr: 'पनवेल' },
+  r_titwala: { hi: 'टिटवाला', mr: 'टिटवाळा' },
+  r_kasara: { hi: 'कसारा', mr: 'कसारा' },
+  r_ambernath: { hi: 'अंबरनाथ', mr: 'अंबरनाथ' },
+  r_badlapur: { hi: 'बदलापुर', mr: 'बदलापूर' },
+  r_karjat: { hi: 'कर्जत', mr: 'कर्जत' },
+  r_wadalaroad: { hi: 'वडाला रोड', mr: 'वडाळा रोड' },
   r_kingscircle: { hi: 'किंग्स सर्कल', mr: 'किंग्ज सर्कल' },
   r_gtbnagar: { hi: 'जीटीबी नगर', mr: 'जीटीबी नगर' },
   r_chembur: { hi: 'चेंबूर', mr: 'चेंबूर' },
+  r_govandi: { hi: 'गोवंडी', mr: 'गोवंडी' },
+  r_mankhurd: { hi: 'मानखुर्द', mr: 'मानखुर्द' },
   r_vashi: { hi: 'वाशी', mr: 'वाशी' },
+  r_nerul: { hi: 'नेरुल', mr: 'नेरुळ' },
+  r_seawoods: { hi: 'सीवुड्स', mr: 'सीवूड्स' },
+  r_belapur: { hi: 'बेलापुर सीबीडी', mr: 'बेलापूर सीबीडी' },
+  r_kharghar: { hi: 'खारघर', mr: 'खारघर' },
+  r_panvel: { hi: 'पनवेल', mr: 'पनवेल' },
+  r_uran: { hi: 'उरण', mr: 'उरण' },
+  m1_versova: { hi: 'वर्सोवा', mr: 'वर्सोवा' },
   m1_andheri: { hi: 'अंधेरी', mr: 'अंधेरी' },
+  m1_marolnaka: { hi: 'मरोल नाका', mr: 'मरोळ नाका' },
+  m1_sakinaka: { hi: 'साकी नाका', mr: 'साकीनाका' },
   m1_ghatkopar: { hi: 'घाटकोपर', mr: 'घाटकोपर' },
+  m2a_dahisareast: { hi: 'दहिसर पूर्व', mr: 'दहिसर पूर्व' },
+  m2a_andheriwest: { hi: 'अंधेरी पश्चिम', mr: 'अंधेरी पश्चिम' },
+  m3_aareyjvlr: { hi: 'आरे जेव्हीएलआर', mr: 'आरे जेव्हीएलआर' },
+  m3_marolnaka: { hi: 'मरोल नाका', mr: 'मरोळ नाका' },
+  m3_bkc: { hi: 'बीकेसी', mr: 'बीकेसी' },
   m3_dadar: { hi: 'दादर', mr: 'दादर' },
+  m3_cuffeparade: { hi: 'कफ परेड', mr: 'कफ परेड' },
+  m7_gundavali: { hi: 'गुंदवली', mr: 'गुंदवली' },
+  n1_pendhar: { hi: 'पेंढर', mr: 'पेंढर' },
 };
 
 const GUIDES: Record<string, string> = {
@@ -146,6 +192,32 @@ const GUIDES: Record<string, string> = {
     'Most Western locals end here. Some continue to Dahanu Road. Read the board if you are going past Virar.',
   r_kingscircle:
     'Also called Maheshwari Udyan. Harbour line. The walk to Matunga Road on Western is a few minutes outside, not a cross-platform change.',
+  r_wadalaroad:
+    'Harbour splits here towards Panvel and Andheri/Goregaon. Check the front indicator carefully before boarding.',
+  r_vashi:
+    'Gateway to Navi Mumbai. Harbour and Trans-Harbour meet here. Mall and bus depot are right outside the west concourse.',
+  r_belapur:
+    'Interchange between Harbour, Uran branch, and Navi Mumbai Metro (walk across to Belapur Terminal).',
+  r_goregaon:
+    'Harbour terminates here on dedicated platforms. Western fast locals do not always halt here — check the board.',
+  r_sion:
+    'Major Central slow halt for Dharavi and Sion Hospital. Metro/taxi stands sit right outside the west side.',
+  r_lowerparel:
+    'Heavy office-hour exit toward Kamala Mills and Peninsula Corporate Park. Use the north FOB to avoid the main crush.',
+  r_mahalaxmi:
+    'Closest Western rail stop to Racecourse and Dhobi Ghat. Monorail link sits outside the east exit.',
+  m1_marolnaka:
+    'Direct interchange between elevated Metro Line 1 and underground Aqua Line 3. Follow the escalator signs down to L3.',
+  m3_marolnaka:
+    'Underground Aqua Line 3 station. Escalators and lifts connect straight up to elevated Metro Line 1.',
+  m1_versova:
+    'Western terminus of Metro Line 1. Auto stand right outside for Versova beach and Yari Road.',
+  m2a_dahisareast:
+    'Elevated hub joining Metro Line 2A, Line 7, and Line 9. Cross-platform transfer directions are signed on the concourse.',
+  m3_aareyjvlr:
+    'Northern terminus of underground Aqua Line 3 near JVLR. BEST feeder buses run toward Powai and SEEPZ.',
+  m3_cuffeparade:
+    'Southernmost Aqua Line 3 terminus near World Trade Centre, Colaba, and Navy Nagar.',
 };
 
 const aliasById = new Map<string, string[]>();
@@ -553,6 +625,154 @@ export function liveShareText(parts: {
     bits.push(`going to ${parts.dest}${mins}`);
   }
   return `${bits.join('. ')}.`;
+}
+
+export interface LineTimetable {
+  firstTrain: string;
+  lastTrain: string;
+  peakEveryMin: string;
+  offPeakEveryMin: string;
+  note?: string;
+}
+
+const TIMETABLES: Record<string, LineTimetable> = {
+  WR: { firstTrain: '04:15', lastTrain: '00:45', peakEveryMin: '3–4 min', offPeakEveryMin: '7–12 min', note: 'Dahanu trains run far less often past Virar.' },
+  CR: { firstTrain: '04:00', lastTrain: '00:40', peakEveryMin: '3–5 min', offPeakEveryMin: '8–14 min', note: 'Check fast indicator for Kalyan vs Thane.' },
+  CRK: { firstTrain: '04:20', lastTrain: '23:30', peakEveryMin: '15–20 min', offPeakEveryMin: '30–45 min', note: 'Thins out fast before midnight.' },
+  CRX: { firstTrain: '04:25', lastTrain: '23:25', peakEveryMin: '18–25 min', offPeakEveryMin: '35–50 min', note: 'Check Kalyan board for Kasara vs Titwala.' },
+  HR: { firstTrain: '04:10', lastTrain: '00:05', peakEveryMin: '4–6 min', offPeakEveryMin: '10–15 min', note: 'Panvel locals end slightly earlier than Vashi.' },
+  HRW: { firstTrain: '04:30', lastTrain: '23:45', peakEveryMin: '12–15 min', offPeakEveryMin: '18–25 min', note: 'Wadala–Goregaon / Andheri branch.' },
+  THR: { firstTrain: '05:00', lastTrain: '23:40', peakEveryMin: '10–15 min', offPeakEveryMin: '20–30 min' },
+  THR2: { firstTrain: '05:15', lastTrain: '23:30', peakEveryMin: '12–18 min', offPeakEveryMin: '20–30 min' },
+  UR: { firstTrain: '05:45', lastTrain: '22:40', peakEveryMin: '45–60 min', offPeakEveryMin: '60+ min', note: 'Infrequent corridor — confirm board first.' },
+  L1: { firstTrain: '05:30', lastTrain: '23:25', peakEveryMin: '3–4 min', offPeakEveryMin: '6–8 min' },
+  L2A: { firstTrain: '05:55', lastTrain: '23:00', peakEveryMin: '6–8 min', offPeakEveryMin: '9–12 min' },
+  L2B: { firstTrain: '06:00', lastTrain: '22:30', peakEveryMin: '10–15 min', offPeakEveryMin: '15–20 min', note: 'Phase 1 only.' },
+  L3: { firstTrain: '06:30', lastTrain: '22:30', peakEveryMin: '6–8 min', offPeakEveryMin: '9–12 min', note: 'Underground AC corridor (Aqua Line).' },
+  L4: { firstTrain: '—', lastTrain: '—', peakEveryMin: '—', offPeakEveryMin: '—', note: 'Upcoming / trial phase.' },
+  L7: { firstTrain: '05:55', lastTrain: '23:00', peakEveryMin: '6–8 min', offPeakEveryMin: '9–12 min' },
+  L9: { firstTrain: '06:00', lastTrain: '22:30', peakEveryMin: '10–15 min', offPeakEveryMin: '15–20 min', note: 'Phase 1 only.' },
+  NM1: { firstTrain: '06:00', lastTrain: '22:00', peakEveryMin: '15 min', offPeakEveryMin: '15–20 min' },
+  MONO: { firstTrain: '—', lastTrain: '—', peakEveryMin: '—', offPeakEveryMin: '—', note: 'Suspended in routing.' },
+};
+
+/** Typical offline first/last train & headway band (not today's live timetable). */
+export function lineTimetable(lineId: string): LineTimetable | null {
+  return TIMETABLES[lineId] ?? null;
+}
+
+const SHORT_LOOP_TRAPS: Record<string, string> = {
+  r_andheri: 'Many WR locals turn back at Andheri. Read the board if you are going past Andheri.',
+  r_borivali: 'Half of WR fast/slow locals terminate at Borivali. Confirm Virar/Bhayandar if heading north.',
+  r_bandra: 'Some peak-hour WR and Harbour locals terminate at Bandra.',
+  r_dadar: 'Several Central/Western locals start or short-terminate at Dadar during peak hours.',
+  r_kurla: 'Central slow locals frequently terminate at Kurla. Watch for the “K” board.',
+  r_thane: 'Many Central trains terminate at Thane before Kalyan. Check the platform indicator.',
+  r_kalyan: 'Junction split: read the indicator for Karjat, Kasara, Titwala, or Badlapur.',
+  r_wadalaroad: 'Harbour trains split toward Panvel/Vashi vs Andheri/Goregaon here.',
+  r_vashi: 'Not every Harbour train goes past Vashi to Belapur or Panvel.',
+  r_nerul: 'Harbour and Uran branch split here. An Uran train never goes to Panvel or CSMT.',
+  r_goregaon: 'Harbour branch terminates at Goregaon; WR fast locals often skip it.',
+  r_virar: 'Most northern WR locals end at Virar; only select trains continue to Dahanu Road.',
+  r_ghatkopar: 'Check whether your Central train terminates at Ghatkopar or Thane.',
+  r_belapur: 'Uran branch splits just south of Belapur CBD. Confirm destination before boarding.',
+};
+
+/** Short-loop / terminating train trap warning for a station or route endpoint. */
+export function shortLoopTrap(stationId: string | null): string | null {
+  if (!stationId) return null;
+  return SHORT_LOOP_TRAPS[stationId] ?? null;
+}
+
+export interface FareBreakdown {
+  railSecond: number | null;
+  railReturn: number | null;
+  railFirst: number | null;
+  railAc: number | null;
+  railPassMonthly: number | null;
+  metroSingle: number | null;
+  metroReturn: number | null;
+  summary: string;
+}
+
+function railAcBand(stops: number): number {
+  if (stops <= 4) return 35;
+  if (stops <= 9) return 50;
+  if (stops <= 16) return 75;
+  if (stops <= 26) return 95;
+  return 115;
+}
+
+function railFirstBand(stops: number): number {
+  if (stops <= 5) return 50;
+  if (stops <= 12) return 70;
+  if (stops <= 22) return 105;
+  if (stops <= 40) return 145;
+  return 185;
+}
+
+/** Expanded offline fare slab estimate (2nd/1st/AC/Return/Pass + Metro). Not a live tariff. */
+export function fareBreakdown(idx: NetworkIndex, plan: RoutePlan): FareBreakdown {
+  let railStops = 0;
+  let metroStops = 0;
+  for (const leg of plan.legs) {
+    if (leg.kind !== 'ride') continue;
+    const kind = idx.lineMap.get(leg.lineId)?.kind;
+    if (kind === 'metro') metroStops += leg.stops;
+    else if (kind === 'rail') railStops += leg.stops;
+  }
+
+  const railSecond = railStops > 0 ? inrBand(railStops, [5, 12, 22, 40]) : null;
+  const railReturn = railSecond !== null ? railSecond * 2 : null;
+  const railFirst = railStops > 0 ? railFirstBand(railStops) : null;
+  const railAc = railStops > 0 ? railAcBand(railStops) : null;
+  const railPassMonthly = railSecond !== null ? Math.round(railSecond * 22 / 10) * 10 : null;
+  const metroSingle = metroStops > 0 ? inrBand(metroStops, [2, 7, 12, 18]) : null;
+  const metroReturn = metroSingle !== null ? metroSingle * 2 : null;
+
+  const bits: string[] = [];
+  if (railSecond !== null) bits.push(`Rail 2nd ₹${railSecond}`);
+  if (metroSingle !== null) bits.push(`Metro ₹${metroSingle}`);
+  const summary = bits.length > 0 ? `Est. ${bits.join(' + ')}` : 'Est. —';
+
+  return {
+    railSecond,
+    railReturn,
+    railFirst,
+    railAc,
+    railPassMonthly,
+    metroSingle,
+    metroReturn,
+    summary,
+  };
+}
+
+/** Generates a shareable hash route URL path relative to current origin. */
+export function routeShareUrl(tab: 'map' | 'route', fromId: string, toId: string): string {
+  const params = new URLSearchParams({ from: fromId, to: toId });
+  const hash = `#${tab}?${params.toString()}`;
+  if (typeof window !== 'undefined' && window.location) {
+    return `${window.location.origin}${window.location.pathname}${hash}`;
+  }
+  return hash;
+}
+
+/** Looks up transfer metadata (walk minutes, note) between two stations. */
+export function transferMeta(
+  idx: NetworkIndex,
+  fromId: string,
+  toId: string,
+): { minutes: number; note?: string } | null {
+  const found = idx.data.transfers.find(
+    (t) =>
+      (t.from === fromId && t.to === toId) ||
+      (t.from === toId && t.to === fromId),
+  );
+  if (!found) return null;
+  return {
+    minutes: Math.max(1, Math.round(found.walkMin)),
+    ...(found.note ? { note: found.note } : {}),
+  };
 }
 
 export function routeShareText(fromName: string, toName: string, plan: RoutePlan): string {

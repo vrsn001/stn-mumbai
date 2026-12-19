@@ -484,7 +484,7 @@ describe('Octilinear schematic Map', () => {
     expect(card.querySelector('[data-key-group="metro"]')).not.toBeNull();
     expect(card.querySelector('[data-key-group="navi-mumbai"]')).not.toBeNull();
     expect(card.querySelector('[data-key-group="monorail"]')).toBeNull();
-    expect(card.querySelectorAll('.map-key-sym')).toHaveLength(5);
+    expect(card.querySelectorAll('.map-key-sym')).toHaveLength(6);
 
     toggle.click();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -511,6 +511,13 @@ describe('Octilinear schematic Map', () => {
     wrLegendDim.click();
     expect(container.querySelector('[data-legend-line="WR"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.track-fast[data-fast-line="WR"]')?.classList.contains('dim')).toBe(false);
+
+    // Waterway labels & underground L3 tunnel track render properly
+    expect(container.querySelector('[data-geo="label-arabian-sea"]')?.textContent).toContain('Arabian Sea');
+    expect(container.querySelector('[data-geo="label-vasai-creek"]')?.textContent).toContain('Vasai Creek');
+    expect(container.querySelector('[data-geo="label-thane-creek"]')?.textContent).toContain('Thane');
+    expect(container.querySelector('[data-geo="label-mumbai-harbour"]')?.textContent).toContain('Harbour');
+    expect(container.querySelector('polyline.track-tunnel[data-line="L3"]')).not.toBeNull();
 
     // Narrow viewport defaults map key collapsed and shows monorail group when includeSuspended is true
     const prevWidth = window.innerWidth;
@@ -808,6 +815,51 @@ describe('Octilinear schematic Map', () => {
     tapStation(container, 'r_dadar');
     expect(cb.onSelectStation).toHaveBeenCalledWith('r_dadar');
     expect(onPlanRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows inline on-map route command card, flow overlay, quick filters, and focusStation ring', () => {
+    const onPlanRoute = vi.fn();
+    const onStartTrip = vi.fn();
+    const onOpenTicket = vi.fn();
+    const onSwapRoute = vi.fn();
+    const onShareRoute = vi.fn();
+    const onPatchStore = vi.fn();
+    const { container, ctrl } = mountMapHarness({
+      onPlanRoute,
+      onStartTrip,
+      onOpenTicket,
+      onSwapRoute,
+      onShareRoute,
+      onPatchStore,
+    });
+    const plan = planRoute(idx, 'r_andheri', 'r_churchgate', { trainSpeed: 'fast' })!;
+    expect(plan).not.toBeNull();
+    ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: plan });
+
+    const card = container.querySelector<HTMLElement>('.map-route-card')!;
+    expect(card.hidden).toBe(false);
+    expect(card.textContent).toContain('Andheri → Churchgate');
+    expect(card.textContent).toContain('min');
+    expect(card.textContent).toContain('Est. Rail 2nd');
+    expect(container.querySelector('.hi-route-flow')).not.toBeNull();
+
+    card.querySelector<HTMLButtonElement>('[data-route-act="start"]')!.click();
+    expect(onStartTrip).toHaveBeenCalledWith(plan);
+    card.querySelector<HTMLButtonElement>('[data-route-act="ticket"]')!.click();
+    expect(onOpenTicket).toHaveBeenCalledWith(plan);
+    card.querySelector<HTMLButtonElement>('[data-route-act="swap"]')!.click();
+    expect(onSwapRoute).toHaveBeenCalledWith('r_churchgate', 'r_andheri');
+    card.querySelector<HTMLButtonElement>('[data-route-act="share"]')!.click();
+    expect(onShareRoute).toHaveBeenCalled();
+
+    card.querySelector<HTMLButtonElement>('[data-route-act="fold"]')!.click();
+    expect(card.dataset.collapsed).toBe('true');
+
+    container.querySelector<HTMLButtonElement>('[data-map-toggle="local"]')!.click();
+    expect(onPatchStore).toHaveBeenCalledWith({ showLocalNames: true });
+
+    ctrl.focusStation('r_dadar');
+    expect(container.querySelector('.layer-pick .map-focus-ring')).not.toBeNull();
   });
 
   it('updates the Nearby Stop footer bar from tracker position and opens station info on click', () => {

@@ -1,3 +1,4 @@
+import { lineTimetable } from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
@@ -63,8 +64,14 @@ export function mountLines(
           const first = idx.stationMap.get(line.stations[0])?.name ?? '';
           const lastName = idx.stationMap.get(line.stations[line.stations.length - 1])?.name ?? '';
           const listId = `line-list-${line.id}`;
+          const tt = lineTimetable(line.id);
+          const ttRow =
+            isOpen && tt
+              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}</div>`
+              : '';
           const stationRows = isOpen
-            ? line.stations
+            ? ttRow +
+              line.stations
                 .map((sid, i) => {
                   const st = idx.stationMap.get(sid);
                   if (!st) return '';

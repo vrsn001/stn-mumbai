@@ -379,6 +379,16 @@ export const GEO_PARK_LABEL: GeoLabel = {
   lineHeightEm: 1.25,
 };
 
+/** Subtle cartographic labels for Mumbai waterways and bays (rendered below rail lines). */
+export const GEO_WATER_LABELS: readonly GeoLabel[] = [
+  { id: 'label-arabian-sea', lines: ['Arabian Sea'], x: -165, y: 120, lineHeightEm: 1.2 },
+  { id: 'label-vasai-creek', lines: ['Vasai Creek'], x: 205, y: -790, lineHeightEm: 1.2 },
+  { id: 'label-thane-creek', lines: ['Thane', 'Creek'], x: 446, y: -268, lineHeightEm: 1.2 },
+  { id: 'label-mumbai-harbour', lines: ['Mumbai', 'Harbour'], x: 315, y: 242, lineHeightEm: 1.2 },
+  { id: 'label-mahim-bay', lines: ['Mahim Bay'], x: -64, y: -124, lineHeightEm: 1.2 },
+  { id: 'label-back-bay', lines: ['Back Bay'], x: -56, y: 314, lineHeightEm: 1.2 },
+];
+
 /** Formats polygon vertices as an SVG `points` attribute string. */
 export function geoPointsAttr(points: readonly GeoPoint[]): string {
   return points.map(([x, y]) => `${x},${y}`).join(' ');
@@ -425,14 +435,19 @@ export function renderGeoBackdropMarkup(options: GeoBackdropOptions = {}): strin
 
   let label = '';
   if (includeLabels) {
-    const tspans = GEO_PARK_LABEL.lines
-      .map((line, i) =>
-        i === 0
-          ? `<tspan x="${GEO_PARK_LABEL.x}">${escapeXml(line)}</tspan>`
-          : `<tspan x="${GEO_PARK_LABEL.x}" dy="${GEO_PARK_LABEL.lineHeightEm}em">${escapeXml(line)}</tspan>`,
-      )
-      .join('');
-    label = `<text class="geo-label" data-geo="${escapeXml(GEO_PARK_LABEL.id)}" x="${GEO_PARK_LABEL.x}" y="${GEO_PARK_LABEL.y}" text-anchor="middle" style="${GEO_LABEL_STYLE}">${tspans}</text>`;
+    const renderLabel = (item: GeoLabel, cls: string): string => {
+      const tspans = item.lines
+        .map((line, i) =>
+          i === 0
+            ? `<tspan x="${item.x}">${escapeXml(line)}</tspan>`
+            : `<tspan x="${item.x}" dy="${item.lineHeightEm}em">${escapeXml(line)}</tspan>`,
+        )
+        .join('');
+      return `<text class="${cls}" data-geo="${escapeXml(item.id)}" x="${item.x}" y="${item.y}" text-anchor="middle" style="${GEO_LABEL_STYLE}">${tspans}</text>`;
+    };
+    label =
+      renderLabel(GEO_PARK_LABEL, 'geo-label') +
+      GEO_WATER_LABELS.map((w) => renderLabel(w, 'geo-label geo-water-label')).join('');
   }
 
   return `<g class="g-geo" aria-hidden="true">${seaRect}${shapes}${label}</g>`;
