@@ -11,6 +11,7 @@ export interface LinesRenderInput {
 export interface LinesCallbacks {
   onPatch: (patch: Partial<StoreData>) => void;
   onSelectStation: (stationId: string) => void;
+  onOpenCoachGuide?: () => void;
 }
 
 export interface LinesController {
@@ -72,7 +73,11 @@ export function mountLines(
         <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Include suspended (Monorail)</button>
       </div>`
         : '';
+    const coachBtn = callbacks.onOpenCoachGuide
+      ? `<div class="ln-toggles"><button type="button" data-open-coach-guide class="cg-lines-launch">Coach &amp; Ladies guide (Local + Metro)</button></div>`
+      : '';
     container.innerHTML = `
+      ${coachBtn}
       ${metroToggles}
       ${lines
         .map((line) => {
@@ -118,6 +123,11 @@ export function mountLines(
   const onClick = (ev: Event): void => {
     const target = ev.target as HTMLElement | null;
     if (!target) return;
+
+    if (target.closest('[data-open-coach-guide]')) {
+      callbacks.onOpenCoachGuide?.();
+      return;
+    }
 
     const toggle = target.closest<HTMLElement>('[data-toggle]');
     if (toggle && last) {

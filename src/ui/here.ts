@@ -67,6 +67,7 @@ export interface HereCallbacks {
   onLang?: (lang: UiLang) => void;
   onSkipWalkTimer?: () => void;
   onStopWalkTimer?: () => void;
+  onOpenCoachGuide?: (lineId: string | null) => void;
   onSelectStation: (stationId: string) => void;
   onToast?: (msg: string) => void;
 }
@@ -792,8 +793,13 @@ export function mountHere(
     const nextStation = nextId ? idx.stationMap.get(nextId) ?? null : null;
 
     if (!r) {
-      heroPreEl.textContent = 'Standby';
-      heroNameEl.textContent = 'Start tracking';
+      if (tracker.gpsActive && !gpsError) {
+        heroPreEl.textContent = 'Locating';
+        heroNameEl.textContent = 'Finding station';
+      } else {
+        heroPreEl.textContent = 'Standby';
+        heroNameEl.textContent = 'Start tracking';
+      }
       heroLinesEl.innerHTML = '';
       heroSnapEl.innerHTML = '';
     } else if (r.state === 'off') {
@@ -850,7 +856,10 @@ export function mountHere(
     heroLocalEl.textContent = store.showLocalNames && localId ? (localLabel(localId) ?? '') : '';
 
     if (!r) {
-      rideCueEl.textContent = 'Press Start GPS. Then you do not have to tap anything.';
+      rideCueEl.textContent =
+        tracker.gpsActive && !gpsError
+          ? 'Locking onto your nearest stop — takes a few seconds.'
+          : 'Press Start GPS. Then you do not have to tap anything.';
     } else if (alarm.active) {
       rideCueEl.textContent = 'Alarm is set. Leave this screen open.';
     } else if (r.state === 'off') {
@@ -1052,6 +1061,7 @@ export function mountHere(
           ${ordered.map((c) => `<span class="coach-seg ${c.cls}${matchCoach(c.cls) ? '' : ' dim'}">${c.lbl}</span>`).join('')}
         </div>
         <div class="coach-legend">L Ladies · 1st First · D Divyang/Senior · G General · Lug Luggage/Vendors</div>
+        <button type="button" class="cg-open-inline" data-action="open-coach-guide">Open full Coach &amp; Ladies guide</button>
       `;
     } else {
       coachCardEl.hidden = true;
@@ -1254,6 +1264,9 @@ export function mountHere(
         }
         break;
       }
+      case 'open-coach-guide':
+        callbacks.onOpenCoachGuide?.(lastInput?.tracker.line ?? null);
+        break;
       case 'toggle-local':
         callbacks.onToggleLocal?.();
         break;

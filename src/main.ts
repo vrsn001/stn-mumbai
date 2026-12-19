@@ -41,6 +41,7 @@ import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
+import { mountCoachGuide } from './ui/coachGuide';
 import { showToast } from './ui/dom';
 import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
@@ -467,6 +468,7 @@ const sheet = mountSheet($('sheet'), idx, {
 });
 
 const ticket = mountTicket($('ticket'), { onToast: toast });
+const coachGuide = mountCoachGuide($('coachGuide'));
 
 function openTicket(plan?: RoutePlan | null): void {
   const activePlan =
@@ -725,6 +727,7 @@ const here = mountHere($('v-here'), idx, {
     stopWalkTimer();
     renderAll();
   },
+  onOpenCoachGuide: (lineId) => coachGuide.open(lineId),
   onSelectStation: openSheet,
   onToast: toast,
 });
@@ -806,6 +809,7 @@ const map = mountMap($('v-map'), idx, {
 const lines = mountLines($('v-lines'), idx, {
   onPatch: setStore,
   onSelectStation: openSheet,
+  onOpenCoachGuide: () => coachGuide.open(store.rideMode === 'metro' ? 'L1' : 'WR'),
 });
 
 // ---- render loop --------------------------------------------------------

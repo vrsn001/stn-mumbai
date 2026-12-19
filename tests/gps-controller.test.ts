@@ -124,27 +124,32 @@ describe('createGpsController', () => {
     expect(unsupported.onStop).toHaveBeenCalled();
   });
 
-  it('uses a cached warm-up fix on gesture without letting its timeout kill watchPosition', () => {
+  it('starts in fast coarse phase and silently upgrades to fine GPS on first fix', () => {
     const h = createHarness();
     h.ctrl.start(true);
 
     expect(h.getGetOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 600_000, timeout: 8_000 });
-    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 });
+    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 });
 
     h.fireGetErr(3); // warm-up timeout must NOT stop watchPosition
     expect(h.ctrl.isWatching()).toBe(true);
     expect(h.isActive()).toBe(true);
     expect(h.ctrl.getError()).toBeNull();
+
+    // First coarse fix silently upgrades watchPosition to high-accuracy GPS
+    h.fireWatchFix(makePos());
+    expect(h.onFix).toHaveBeenCalledTimes(1);
+    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 });
   });
 
-  it('falls back to low-accuracy once on TIMEOUT before first fix, then surfaces error if that fails too', () => {
+  it('falls back to low-accuracy once on TIMEOUT in fine phase before first fix, then surfaces error if that fails too', () => {
     const h = createHarness();
-    h.ctrl.start(true);
+    h.ctrl.start(true, false, 'fine');
 
     // First high-accuracy timeout triggers silent low-accuracy retry
     h.fireWatchErr(3);
     expect(h.geo.watchPosition).toHaveBeenCalledTimes(2);
-    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 45_000 });
+    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 });
     expect(h.ctrl.isWatching()).toBe(true);
     expect(h.ctrl.getError()).toBeNull();
 
@@ -153,6 +158,21 @@ describe('createGpsController', () => {
     expect(h.ctrl.isWatching()).toBe(false);
     expect(h.isActive()).toBe(false);
     expect(h.ctrl.getError()).toBe('GPS timed out');
+  });
+
+  it('falls back to low-accuracy once on POSITION_UNAVAILABLE before first fix', () => {
+    const h = createHarness();
+    h.ctrl.start(true, false, 'fine');
+
+    h.fireWatchErr(2);
+    expect(h.geo.watchPosition).toHaveBeenCalledTimes(2);
+    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 });
+    expect(h.ctrl.isWatching()).toBe(true);
+    expect(h.ctrl.getError()).toBeNull();
+
+    h.fireWatchErr(2);
+    expect(h.ctrl.isWatching()).toBe(false);
+    expect(h.ctrl.getError()).toBe('No GPS signal');
   });
 
   it('keeps watchPosition alive on transient TIMEOUT / POSITION_UNAVAILABLE after a fix exists', () => {
@@ -199,37 +219,21 @@ describe('createGpsController', () => {
     expect(h.onBlocked).not.toHaveBeenCalled();
   });
 
-  it('falls back to low-accuracy once on POSITION_UNAVAILABLE before first fix', () => {
-    const h = createHarness();
-    h.ctrl.start(true);
-
-    h.fireWatchErr(2);
-    expect(h.geo.watchPosition).toHaveBeenCalledTimes(2);
-    expect(h.getWatchOpts()).toEqual({ enableHighAccuracy: false, maximumAge: 60_000, timeout: 45_000 });
-    expect(h.ctrl.isWatching()).toBe(true);
-    expect(h.ctrl.getError()).toBeNull();
-
-    h.fireWatchErr(2);
-    expect(h.ctrl.isWatching()).toBe(false);
-    expect(h.ctrl.getError()).toBe('No GPS signal');
-  });
-
   it('refreshes stale position when tab becomes visible again', () => {
     const h = createHarness();
     h.ctrl.start(false);
-    const warmUpCalls = (h.geo.getCurrentPosition as ReturnType<typeof vi.fn>).mock.calls.length;
     h.fireWatchFix(makePos());
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls);
+    const afterUpgradeCalls = (h.geo.getCurrentPosition as ReturnType<typeof vi.fn>).mock.calls.length;
 
     // Not stale yet (< 20s)
     h.advanceNow(10_000);
     h.ctrl.onVisibilityVisible();
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls);
+    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(afterUpgradeCalls);
 
     // Now stale (>= 20s)
     h.advanceNow(15_000);
     h.ctrl.onVisibilityVisible();
-    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(warmUpCalls + 1);
+    expect(h.geo.getCurrentPosition).toHaveBeenCalledTimes(afterUpgradeCalls + 1);
   });
 
   it('auto-starts when permissions API reports granted and recovers on permission change', async () => {

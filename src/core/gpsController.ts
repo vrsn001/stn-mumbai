@@ -27,7 +27,7 @@ export interface GpsControllerDeps {
 }
 
 export interface GpsController {
-  start: (fromUserGesture?: boolean, forceLowAcc?: boolean) => void;
+  start: (fromUserGesture?: boolean, forceLowAcc?: boolean, phaseOverride?: 'coarse' | 'fine') => void;
   stop: () => void;
   handleAction: () => void;
   restartIfWatching: () => void;
@@ -51,6 +51,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   let gpsError: string | null = null;
   let gpsPerm: GpsPermissionState = 'unknown';
   let retriedLowAcc = false;
+  let watchPhase: 'coarse' | 'fine' = 'coarse';
   let epoch = 0;
   let permStatus: PermissionStatus | null = null;
 
@@ -74,6 +75,8 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
 
   const emitFix = (pos: GeolocationPosition, callEpoch: number): void => {
     if (callEpoch !== epoch) return;
+    const shouldUpgradeToFine =
+      watchPhase === 'coarse' && !deps.isBatterySaver() && !retriedLowAcc;
     gpsError = null;
     gpsPerm = 'granted';
     retriedLowAcc = false;
@@ -85,6 +88,10 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
       spd: pos.coords.speed,
       time: deps.now(),
     });
+    // Phase 2: once we have a fast cell/Wi-Fi lock, silently upgrade to high-accuracy GPS.
+    if (shouldUpgradeToFine && watchId !== null) {
+      start(false, false, 'fine');
+    }
   };
 
   const handleDenied = (callEpoch: number, fromUserGesture: boolean): void => {
@@ -98,7 +105,11 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     deps.onBlocked(fromUserGesture);
   };
 
-  const start = (fromUserGesture = false, forceLowAcc = false): void => {
+  const start = (
+    fromUserGesture = false,
+    forceLowAcc = false,
+    phaseOverride?: 'coarse' | 'fine',
+  ): void => {
     if (!deps.isSecureContext()) {
       clearWatchOnly();
       deps.onStop();
@@ -119,11 +130,15 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     const callEpoch = ++epoch;
     gpsError = null;
     if (!forceLowAcc) retriedLowAcc = false;
-    const useHighAcc = !deps.isBatterySaver() && !forceLowAcc;
+    const phase: 'coarse' | 'fine' = deps.isBatterySaver() || forceLowAcc
+      ? 'coarse'
+      : phaseOverride ?? (deps.hasActiveFix() ? 'fine' : 'coarse');
+    watchPhase = phase;
+    const useHighAcc = phase === 'fine';
     const watchOpts: PositionOptions = {
       enableHighAccuracy: useHighAcc,
       maximumAge: useHighAcc ? 15_000 : 60_000,
-      timeout: useHighAcc ? 30_000 : 45_000,
+      timeout: useHighAcc ? 30_000 : 15_000,
     };
 
     deps.onStart();

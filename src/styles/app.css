@@ -3110,17 +3110,28 @@ input:focus {
   display: none;
 }
 
-/* GPS lock spinner from @material/web (respect HTML hidden attribute over component display) */
+/* Crisp visible GPS lock spinner (works instantly on light, dark & AMOLED without shadow DOM delay) */
 .gps-spin {
-  --md-circular-progress-size: 16px;
-  --md-circular-progress-active-indicator-width: 14;
-  --md-circular-progress-active-indicator-color: var(--md-sys-color-primary);
+  width: 14px;
+  height: 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 2px solid var(--md-sys-color-outline-variant);
+  border-top-color: var(--hi);
+  animation: gps-ring-spin 0.75s linear infinite;
+  display: inline-block;
   flex: none;
+  --md-circular-progress-size: 0px;
 }
 
 .gps-spin[hidden],
 .dot[hidden] {
   display: none !important;
+}
+
+@keyframes gps-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (hover: none) {
@@ -5116,6 +5127,100 @@ input:focus {
 .pin-dlg-input:focus-visible {
   outline: 4px solid var(--focus);
   outline-offset: 1px;
+}
+
+/* Dedicated 1-tap Coach & Ladies Guide dialog */
+.cg-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cg-pill {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-tonal);
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+
+.cg-pill.on {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+  border-color: var(--hi);
+}
+
+.cg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cg-cars {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cg-flip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+.cg-strip {
+  margin: 8px 0 10px;
+}
+
+.cg-filters {
+  margin-bottom: 12px;
+}
+
+.cg-note {
+  margin: 0 0 8px;
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.cg-foot {
+  margin: 0;
+  font-size: var(--fs-micro);
+  line-height: 1.4;
+  color: var(--mut);
+}
+
+.cg-open-inline {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+  font-size: var(--fs-label);
+}
+
+.cg-lines-launch {
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
 }
 
 /* Pixel Launcher rounded expressive headlines only (body & lists stay crisp standard Google Sans Flex) */
