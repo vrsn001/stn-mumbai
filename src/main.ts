@@ -36,8 +36,9 @@ import {
   toggleEstimating,
   type TrackerState,
 } from './core/tracker';
-import { fareBreakdown, missedStop } from './core/everyday';
+import { fareBreakdown, missedStop, platformExitGuide } from './core/everyday';
 import { t } from './core/i18n';
+import { updateLiveTripNotification } from './core/liveNotification';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { showToast } from './ui/dom';
@@ -366,6 +367,53 @@ const overlay = mountAlarmOverlay($('boom'), {
   },
 });
 
+const pinDlg = $('pinDlg') as HTMLDialogElement;
+function openPinDialog(suggested: string, onSave: (label: string) => void): void {
+  if (!pinDlg) {
+    onSave(suggested.slice(0, 18));
+    return;
+  }
+  const safe = suggested.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  pinDlg.className = 'sheet loc-help-dlg';
+  pinDlg.innerHTML = `
+    <form class="p loc-help pin-dlg" method="dialog">
+      <div class="loc-help-hd">
+        <h3>Save pin</h3>
+        <button type="button" class="loc-help-close" data-pin-act="cancel" aria-label="Close">Close</button>
+      </div>
+      <label class="pin-dlg-label" for="pinNameInput">Name this station pin</label>
+      <input id="pinNameInput" class="pin-dlg-input" type="text" maxlength="18" value="${safe}" placeholder="e.g. Gym, Mom's" autocomplete="off" />
+      <div class="loc-help-acts">
+        <button type="submit" class="inv" data-pin-act="save">Save pin</button>
+        <button type="button" data-pin-act="cancel">Cancel</button>
+      </div>
+    </form>
+  `;
+  const input = pinDlg.querySelector<HTMLInputElement>('#pinNameInput')!;
+  const form = pinDlg.querySelector<HTMLFormElement>('form')!;
+  const closeDlg = () => {
+    if (typeof pinDlg.close === 'function') pinDlg.close();
+    else pinDlg.removeAttribute('open');
+  };
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const label = input.value.trim().slice(0, 18) || suggested.slice(0, 18);
+    closeDlg();
+    onSave(label);
+  };
+  pinDlg.onclick = (ev) => {
+    if (ev.target === pinDlg || (ev.target as HTMLElement | null)?.closest('[data-pin-act="cancel"]')) {
+      closeDlg();
+    }
+  };
+  if (typeof pinDlg.showModal === 'function' && !pinDlg.open) pinDlg.showModal();
+  else pinDlg.setAttribute('open', '');
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 40);
+}
+
 const sheet = mountSheet($('sheet'), idx, {
   onSetHere: (stationId, lineId, dir) => {
     tracker = setManualPosition(tracker, idx, stationId, lineId, dir, Date.now(), locOpts());
@@ -409,12 +457,10 @@ const sheet = mountSheet($('sheet'), idx, {
     }
     const station = idx.stationMap.get(stationId);
     const suggested = station?.name ?? 'Pin';
-    const named =
-      typeof window.prompt === 'function' ? window.prompt('Pin name', suggested) : suggested;
-    if (named === null) return;
-    const label = named.trim().slice(0, 18) || suggested.slice(0, 18);
-    setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
-    toast('Pin saved');
+    openPinDialog(suggested, (label) => {
+      setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
+      toast('Pin saved');
+    });
   },
   onCopyReport: (_text, copied) => toast(copied ? 'Fix report copied' : 'Copy failed'),
   onToast: toast,
@@ -763,6 +809,10 @@ const lines = mountLines($('v-lines'), idx, {
 });
 
 // ---- render loop --------------------------------------------------------
+function resolveAlarmExitGuide(targetId: string | null): string | null {
+  return platformExitGuide(targetId);
+}
+
 function evaluateAlarm(): void {
   alarm = evaluateTripAlarm(
     idx,
@@ -773,7 +823,7 @@ function evaluateAlarm(): void {
     store.alarmLeadStops,
   );
   if (!alarm.hit) return;
-  overlay.trigger(alarm, store.alarmMode);
+  overlay.trigger(alarm, store.alarmMode, resolveAlarmExitGuide(alarm.targetId));
   if (store.activeTrip) {
     const alerted = [...store.activeTrip.alertedLegs];
     alerted[store.activeTrip.activeLegIndex] = true;
@@ -783,8 +833,32 @@ function evaluateAlarm(): void {
   }
 }
 
+function syncLiveTripNotification(): void {
+  if (!alarm.active || !alarm.targetName) {
+    updateLiveTripNotification(null);
+    return;
+  }
+  const stopsPart =
+    alarm.stopsLeft !== null && alarm.stopsLeft > 0
+      ? `${alarm.stopsLeft} ${alarm.stopsLeft === 1 ? 'stop' : 'stops'} away`
+      : 'Approaching now';
+  const distPart =
+    alarm.distM !== null && Number.isFinite(alarm.distM) && alarm.distM > 0
+      ? ` · ${alarm.distM >= 1000 ? `${(alarm.distM / 1000).toFixed(1)} km` : `${Math.round(alarm.distM)} m`}`
+      : '';
+  const etaPart =
+    tracker.speedMps != null && tracker.speedMps > 1 && alarm.distM != null && alarm.distM > 0
+      ? ` · ~${Math.max(1, Math.round(alarm.distM / tracker.speedMps / 60))} min`
+      : '';
+  updateLiveTripNotification({
+    title: alarm.kind === 'interchange' ? `Change at ${alarm.targetName}` : `To ${alarm.targetName}`,
+    body: `${stopsPart}${distPart}${etaPart}`,
+  });
+}
+
 function renderAll(): void {
   evaluateAlarm();
+  syncLiveTripNotification();
   const nowMs = Date.now();
   const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;

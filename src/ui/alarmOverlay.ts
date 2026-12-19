@@ -6,7 +6,7 @@ export interface AlarmOverlayCallbacks {
 }
 
 export interface AlarmOverlayController {
-  trigger: (status: AlarmStatus, mode?: AlarmMode) => void;
+  trigger: (status: AlarmStatus, mode?: AlarmMode, exitGuide?: string | null) => void;
   stop: () => void;
   isOpen: () => boolean;
   unlockAudio: () => void;
@@ -84,11 +84,13 @@ export function mountAlarmOverlay(
   container.innerHTML = `
     <div class="lab" id="boomLabel" style="color:inherit"></div>
     <div class="big" id="boomTitle"></div>
+    <div class="boom-exit" id="boomExit" hidden></div>
     <button type="button"></button>
   `;
 
   const labelEl = container.querySelector<HTMLElement>('.lab')!;
   const titleEl = container.querySelector<HTMLElement>('.big')!;
+  const exitEl = container.querySelector<HTMLElement>('#boomExit')!;
   const dismissBtn = container.querySelector<HTMLButtonElement>('button')!;
 
   let audioCtx: AudioContext | null = null;
@@ -206,7 +208,7 @@ export function mountAlarmOverlay(
     }
   };
 
-  const trigger = (status: AlarmStatus, mode: AlarmMode = 'loud'): void => {
+  const trigger = (status: AlarmStatus, mode: AlarmMode = 'loud', exitGuide?: string | null): void => {
     if (!status.active || !status.targetName) return;
 
     const kind: AlarmKind = status.kind ?? 'final';
@@ -235,6 +237,13 @@ export function mountAlarmOverlay(
       dismissBtn.textContent = 'Get off';
     }
     titleEl.textContent = status.targetName;
+    if (exitGuide) {
+      exitEl.textContent = exitGuide;
+      exitEl.hidden = false;
+    } else {
+      exitEl.textContent = '';
+      exitEl.hidden = true;
+    }
 
     activeKey = nextKey;
     container.classList.add('on');

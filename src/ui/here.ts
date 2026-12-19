@@ -11,6 +11,13 @@ import {
   weekdayArmReady,
   type TravelDir,
 } from '../core/everyday';
+import {
+  corridorTagLabel,
+  formatNoteAge,
+  getCorridorNote,
+  setCorridorNote,
+  type CorridorTag,
+} from '../core/corridorStatus';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
@@ -332,6 +339,7 @@ export function mountHere(
 
   let lastInput: HereRenderInput | null = null;
   let lastHeroKey = '';
+  let coachFilter: 'all' | 'ladies' | 'senior' | 'divyang' = 'all';
   let lastNearbyKey = '';
   const replay = (el: HTMLElement, cls: string): void => {
     el.classList.remove(cls);
@@ -700,6 +708,18 @@ export function mountHere(
     if (r && r.state !== 'off' && dir !== 0) {
       acts.push('<button type="button" data-action="missed">I passed this stop</button>');
       acts.push('<button type="button" data-action="share-live">Share where I am</button>');
+      acts.push('<button type="button" data-action="share-wa">WhatsApp ETA</button>');
+    }
+    if (line) {
+      const note = getCorridorNote(line.id, input.nowMs ?? Date.now());
+      const tagBtn = (tag: CorridorTag) =>
+        `<button type="button" class="corridor-tag${note?.tag === tag ? ' on' : ''}" data-corridor-tag="${tag}" data-corridor-line="${esc(line.id)}" aria-pressed="${note?.tag === tag}">${corridorTagLabel(tag)}</button>`;
+      const meta = note
+        ? `Your note · ${formatNoteAge(note.updatedAt, input.nowMs ?? Date.now())}`
+        : 'Tag live status (saved locally for 1 hr)';
+      notes.push(
+        `<div class="day-note corridor-note"><span class="lab">Line status</span><div class="corridor-tags">${tagBtn('smooth')}${tagBtn('delayed')}${tagBtn('block')}</div><span class="corridor-meta">${esc(meta)}</span></div>`,
+      );
     }
     if (line && corridorEl.hidden) {
       acts.push('<button type="button" data-action="flip-dir">Wrong direction</button>');
@@ -1011,14 +1031,27 @@ export function mountHere(
       ];
       const ordered = headCity ? coaches : [...coaches].reverse();
       const arrowText = headCity ? `← Front (${strings.towardsTown} · ${cityName})` : `Front (${strings.awayFromTown}) →`;
+      const matchCoach = (cls: string): boolean => {
+        if (coachFilter === 'all') return true;
+        if (coachFilter === 'ladies') return cls === 'c-l';
+        if (coachFilter === 'senior') return cls === 'c-l' || cls === 'c-d';
+        return cls === 'c-d';
+      };
+      const filterBtn = (id: typeof coachFilter, label: string) =>
+        `<button type="button" class="coach-fbtn${coachFilter === id ? ' on' : ''}" data-coach-filter="${id}" aria-pressed="${coachFilter === id}">${label}</button>`;
       coachCardEl.hidden = false;
       coachCardEl.innerHTML = `
-        <div class="lab">${esc(strings.coachGuide)}</div>
+        <div class="coach-hd">
+          <div class="lab">${esc(strings.coachGuide)}</div>
+          <div class="coach-filters" role="group" aria-label="Highlight coach">
+            ${filterBtn('all', 'All')}${filterBtn('ladies', 'Ladies')}${filterBtn('senior', 'Senior')}${filterBtn('divyang', 'Divyang')}
+          </div>
+        </div>
         <div class="coach-dir">${esc(arrowText)}</div>
         <div class="coach-strip" role="img" aria-label="Typical coach order: Ladies, First Class, Divyang at city end, General middle, Luggage and Ladies at outer end">
-          ${ordered.map((c) => `<span class="coach-seg ${c.cls}">${c.lbl}</span>`).join('')}
+          ${ordered.map((c) => `<span class="coach-seg ${c.cls}${matchCoach(c.cls) ? '' : ' dim'}">${c.lbl}</span>`).join('')}
         </div>
-        <div class="coach-legend">L Ladies · 1st First · D Divyang · G General · Lug Luggage/Vendors</div>
+        <div class="coach-legend">L Ladies · 1st First · D Divyang/Senior · G General · Lug Luggage/Vendors</div>
       `;
     } else {
       coachCardEl.hidden = true;
@@ -1146,6 +1179,30 @@ export function mountHere(
       return;
     }
 
+    const corridorTagBtn = target.closest<HTMLElement>('[data-corridor-tag]');
+    if (corridorTagBtn && lastInput) {
+      const lineId = corridorTagBtn.dataset.corridorLine ?? '';
+      const tag = corridorTagBtn.dataset.corridorTag as CorridorTag;
+      if (lineId && (tag === 'smooth' || tag === 'delayed' || tag === 'block')) {
+        const existing = getCorridorNote(lineId);
+        const next = existing?.tag === tag ? null : tag;
+        setCorridorNote(lineId, next);
+        callbacks.onToast?.(next ? `Marked ${corridorTagLabel(next)}` : 'Note cleared');
+        render(lastInput);
+      }
+      return;
+    }
+
+    const coachBtn = target.closest<HTMLElement>('[data-coach-filter]');
+    if (coachBtn && lastInput) {
+      const next = coachBtn.dataset.coachFilter as typeof coachFilter;
+      if (next === 'all' || next === 'ladies' || next === 'senior' || next === 'divyang') {
+        coachFilter = next;
+        render(lastInput);
+      }
+      return;
+    }
+
     const actionBtn = target.closest<HTMLButtonElement>('[data-action]');
     if (!actionBtn) return;
 
@@ -1189,6 +1246,14 @@ export function mountHere(
       case 'share-live':
         callbacks.onShare?.(shareWhereIAm());
         break;
+      case 'share-wa': {
+        const text = shareWhereIAm();
+        callbacks.onShare?.(text);
+        if (typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+        }
+        break;
+      }
       case 'toggle-local':
         callbacks.onToggleLocal?.();
         break;
