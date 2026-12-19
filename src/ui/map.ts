@@ -1481,7 +1481,8 @@ export function mountMap(
     }
   };
 
-  // Smooth continuous pointer-drag scrubbing across All <-> Local <-> Metro pill
+  // Clean M3 sliding pill with 6px drag threshold (zero jump on tap or hold)
+  let layerStartX: number | null = null;
   let layerDrag = false;
   const setLayer = (next: 'all' | 'local' | 'metro'): void => {
     layerFilter = next;
@@ -1495,11 +1496,16 @@ export function mountMap(
   };
   const onLayerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    layerDrag = true;
-    layerPillEl.classList.add('dragging');
+    layerStartX = ev.clientX;
+    layerDrag = false;
   };
   const onLayerMove = (ev: PointerEvent): void => {
-    if (!layerDrag) return;
+    if (layerStartX === null) return;
+    if (!layerDrag) {
+      if (Math.abs(ev.clientX - layerStartX) < 6) return;
+      layerDrag = true;
+      layerPillEl.classList.add('dragging');
+    }
     const r = layerPillEl.getBoundingClientRect();
     if (r.width <= 0) return;
     const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
@@ -1507,9 +1513,12 @@ export function mountMap(
     layerPillEl.dataset.layerIdx = String(idxVal);
   };
   const onLayerUp = (ev: PointerEvent): void => {
-    if (!layerDrag) return;
+    if (layerStartX === null) return;
+    const wasDragging = layerDrag;
+    layerStartX = null;
     layerDrag = false;
     layerPillEl.classList.remove('dragging');
+    if (!wasDragging) return;
     const r = layerPillEl.getBoundingClientRect();
     if (r.width > 0) {
       const frac = Math.max(0, Math.min(0.999, (ev.clientX - r.left) / r.width));

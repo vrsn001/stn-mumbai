@@ -4799,10 +4799,10 @@ input:focus {
 }
 
 /* ==========================================================================
-   Fixed World-Space Map Labels + iOS Liquid-Glass Draggable Pills
+   Fixed World-Space Map Labels + Solid Lightweight Android Material 3 Pills
    ========================================================================== */
 
-/* Labels stay permanently pinned to station world coords — zero swimming/shifting on zoom! */
+/* Labels stay permanently pinned to station world coords — zero shifting/swimming on zoom! */
 #svg .geo-label {
   font-size: var(--fs-body);
   letter-spacing: 0.04em;
@@ -4824,7 +4824,7 @@ input:focus {
   stroke-width: 1.5px;
 }
 
-/* Smooth continuous pointer-drag scrubbing on Local | Metro pill */
+/* Solid, lightweight M3 draggable segmented control (zero blur overhead on Android) */
 .ride-switch {
   touch-action: pan-y;
   user-select: none;
@@ -4832,26 +4832,22 @@ input:focus {
 }
 
 .ride-switch::before {
-  transition: left 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: left 220ms var(--md-sys-motion-easing-emphasized-decel);
   will-change: left;
 }
 
 .ride-switch.dragging::before {
   transition: none;
-  left: clamp(3px, calc(var(--drag-pos, 25%) - 25%), calc(50% - 3px));
+  left: var(--drag-left, 3px);
 }
 
-/* Smooth iOS-style frosted translucent top bar & navigation bar */
+/* Pure solid Android Material 3 tonal surfaces (fast, battery-friendly, crisp contrast) */
 .top {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 84%, transparent);
-  backdrop-filter: blur(20px) saturate(1.45);
-  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .tabs {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 84%, transparent);
-  backdrop-filter: blur(20px) saturate(1.45);
-  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 /* Smooth sliding thumb inside All | Local | Metro map layer pill */
@@ -4861,9 +4857,7 @@ input:focus {
   grid-template-columns: repeat(3, minmax(56px, 1fr));
   gap: 0;
   padding: 3px;
-  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
-  backdrop-filter: blur(18px) saturate(1.45);
-  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  background: var(--card-bg);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -4878,7 +4872,7 @@ input:focus {
   background: var(--md-sys-color-secondary-container);
   box-shadow: var(--md-sys-elevation-1);
   transform: translateX(0%);
-  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 220ms var(--md-sys-motion-easing-emphasized-decel);
   will-change: transform;
   pointer-events: none;
 }
@@ -4895,7 +4889,7 @@ input:focus {
   position: relative;
   z-index: 1;
   background: transparent;
-  transition: color 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: color 180ms var(--md-sys-motion-easing-standard);
 }
 
 .map-layer-pill button.on {
@@ -4916,9 +4910,7 @@ a:focus:not(:focus-visible) {
 .map-nearby,
 .map-nearby-split-btn,
 .mctl button {
-  background: color-mix(in srgb, var(--card-bg) 86%, transparent);
-  backdrop-filter: blur(16px) saturate(1.35);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  background: var(--card-bg);
 }
 
 /* ==========================================================================

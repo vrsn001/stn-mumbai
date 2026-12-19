@@ -113,25 +113,35 @@ export function mountHeader(
     callbacks.onRideMode?.(btn.dataset.ride === 'metro' ? 'metro' : 'local');
   };
 
-  // Liquid iOS-style pointer drag scrubbing across Local <-> Metro pill
-  let dragActive = false;
+  // Clean M3 sliding pill with 6px drag threshold (zero jump on tap or hold)
+  let dragStartX: number | null = null;
+  let dragging = false;
   const onSwitchDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    dragActive = true;
-    switchEl.classList.add('dragging');
+    dragStartX = ev.clientX;
+    dragging = false;
   };
   const onSwitchMove = (ev: PointerEvent): void => {
-    if (!dragActive) return;
+    if (dragStartX === null) return;
+    if (!dragging) {
+      if (Math.abs(ev.clientX - dragStartX) < 6) return;
+      dragging = true;
+      switchEl.classList.add('dragging');
+    }
     const r = switchEl.getBoundingClientRect();
     if (r.width <= 0) return;
-    const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
-    switchEl.style.setProperty('--drag-pos', `${(frac * 100).toFixed(2)}%`);
+    const half = r.width / 2;
+    const x = Math.max(0, Math.min(half, ev.clientX - r.left - half / 2));
+    switchEl.style.setProperty('--drag-left', `${x.toFixed(1)}px`);
   };
   const onSwitchUp = (ev: PointerEvent): void => {
-    if (!dragActive) return;
-    dragActive = false;
+    if (dragStartX === null) return;
+    const wasDragging = dragging;
+    dragStartX = null;
+    dragging = false;
     switchEl.classList.remove('dragging');
-    switchEl.style.removeProperty('--drag-pos');
+    switchEl.style.removeProperty('--drag-left');
+    if (!wasDragging) return;
     const r = switchEl.getBoundingClientRect();
     if (r.width > 0) {
       const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'metro' : 'local';
