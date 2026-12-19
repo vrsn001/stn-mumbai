@@ -634,22 +634,22 @@ describe('Octilinear schematic Map', () => {
 
       const svg = container.querySelector<SVGSVGElement>('svg')!;
       const frameBtn = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
-      expect(frameBtn.textContent).toBe('All');
+      expect(frameBtn.textContent).toBe('MMR');
       expect(frameBtn.getAttribute('aria-pressed')).toBe('false');
       const coreBox = parseBox(svg);
 
-      // Click [All] -> full MMR framing
+      // Click [MMR] -> full MMR framing
       frameBtn.click();
-      expect(frameBtn.textContent).toBe('Mumbai');
+      expect(frameBtn.textContent).toBe('Core');
       expect(frameBtn.getAttribute('aria-pressed')).toBe('true');
       const allBox = parseBox(svg);
       expect(coreBox.w).toBeLessThan(allBox.w);
       expect(containsStation(allBox, 'r_dahanuroad')).toBe(true);
       expect(containsStation(allBox, 'r_kasara')).toBe(true);
 
-      // Click [Mumbai] -> returns to 'core'
+      // Click [Core] -> returns to 'core'
       frameBtn.click();
-      expect(frameBtn.textContent).toBe('All');
+      expect(frameBtn.textContent).toBe('MMR');
       expect(frameBtn.getAttribute('aria-pressed')).toBe('false');
       expect(parseBox(svg).w).toBeCloseTo(coreBox.w, 3);
 
@@ -668,7 +668,7 @@ describe('Octilinear schematic Map', () => {
         const desktop = mountMapHarness();
         desktop.ctrl.render({ tracker: createTrackerState(), store: defaultStore(), activeRoute: null });
         const desktopFrameBtn = desktop.container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
-        expect(desktopFrameBtn.textContent).toBe('Mumbai');
+        expect(desktopFrameBtn.textContent).toBe('Core');
         expect(desktopFrameBtn.getAttribute('aria-pressed')).toBe('true');
       } finally {
         widthSpy.mockRestore();
@@ -924,6 +924,27 @@ describe('Octilinear schematic Map', () => {
     // GPS on but no fix yet reads as locating
     ctrl.render({ tracker: { ...createTrackerState(), gpsActive: true }, store: defaultStore(), activeRoute: null });
     expect(nearbyBtn.textContent).toContain('Locating nearby stop…');
+  });
+
+  it('requests GPS on nearby/locate tap when off or blocked and shows actionable error copy', () => {
+    const onRequestGps = vi.fn();
+    const { container, ctrl } = mountMapHarness({ onRequestGps });
+    ctrl.render({
+      tracker: createTrackerState(),
+      store: defaultStore(),
+      activeRoute: null,
+      gpsError: 'Location blocked',
+    });
+
+    const nearbyBtn = container.querySelector<HTMLButtonElement>('.map-nearby')!;
+    expect(nearbyBtn.disabled).toBe(false);
+    expect(nearbyBtn.classList.contains('is-err')).toBe(true);
+    expect(nearbyBtn.textContent).toContain('Location blocked');
+    nearbyBtn.click();
+    expect(onRequestGps).toHaveBeenCalledTimes(1);
+
+    ctrl.centerOnMe();
+    expect(onRequestGps).toHaveBeenCalledTimes(2);
   });
 });
 

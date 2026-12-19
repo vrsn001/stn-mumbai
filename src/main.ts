@@ -62,6 +62,9 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 let store: StoreData = loadStore(idx);
 let tracker: TrackerState = createTrackerState();
 let gpsError: string | null = null;
+let gpsPerm: 'prompt' | 'granted' | 'denied' | 'unknown' = 'unknown';
+let gpsRetriedLowAcc = false;
+let geoPermStatus: PermissionStatus | null = null;
 let singleFired = false;
 let mapRoute: RoutePlan | null = null;
 let tab: Tab = 'here';
@@ -206,6 +209,65 @@ const settings = mountSettings($('settings'), {
 });
 
 // ---- UI mounts ----------------------------------------------------------
+const locHelpDlg = $('locHelp') as HTMLDialogElement;
+function openLocHelp(): void {
+  if (!locHelpDlg) return;
+  const blocked = gpsPerm === 'denied' || gpsError === 'Location blocked';
+  const title = blocked ? 'Allow live location' : 'Enable live location';
+  const lead = blocked
+    ? 'Location is blocked for this site. Turn it back on in your browser or phone settings:'
+    : 'STN. uses your phone GPS on-device to track stops and alert you before you arrive. Nothing is uploaded.';
+  locHelpDlg.className = 'sheet loc-help-dlg';
+  locHelpDlg.innerHTML = `
+    <div class="p loc-help">
+      <div class="loc-help-hd">
+        <h3>${title}</h3>
+        <button type="button" class="loc-help-close" data-loc-act="close" aria-label="Close">Close</button>
+      </div>
+      <p class="loc-help-lead">${lead}</p>
+      <ul class="loc-help-steps">
+        <li><b>Android / Chrome:</b> Tap the lock or tune icon beside the URL → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li>
+        <li><b>iPhone / Safari:</b> Settings → Apps → Safari → <b>Location</b> → <b>Allow</b> (and turn on Location Services).</li>
+      </ul>
+      <div class="loc-help-acts">
+        <button type="button" class="inv" data-loc-act="retry">${blocked ? 'Try again' : 'Allow location'}</button>
+        <button type="button" data-loc-act="close">Not now</button>
+      </div>
+    </div>
+  `;
+  locHelpDlg.onclick = (ev) => {
+    if (ev.target === locHelpDlg) {
+      locHelpDlg.close?.();
+      return;
+    }
+    const act = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-loc-act]')?.dataset.locAct;
+    if (act === 'close') {
+      locHelpDlg.close?.();
+    } else if (act === 'retry') {
+      locHelpDlg.close?.();
+      startGps(true);
+    }
+  };
+  if (typeof locHelpDlg.showModal === 'function' && !locHelpDlg.open) {
+    locHelpDlg.showModal();
+  } else {
+    locHelpDlg.setAttribute('open', '');
+  }
+}
+
+function handleGpsAction(): void {
+  if (tracker.gpsActive && !gpsError) {
+    stopGpsWatch();
+    toast('GPS stopped');
+    return;
+  }
+  if (gpsPerm === 'denied' || gpsError === 'Location blocked') {
+    openLocHelp();
+    return;
+  }
+  startGps(true);
+}
+
 const header = mountHeader($('hdr'), {
   onToggleTheme: () => {
     const cur = effectiveTheme(store.theme);
@@ -213,6 +275,7 @@ const header = mountHeader($('hdr'), {
   },
   onOpenSettings: () => settings.open(store),
   onOpenTicket: () => openTicket(),
+  onGpsAction: handleGpsAction,
   onRideMode: (rideMode) => {
     const wasDemo = tracker.mode === 'demo';
     if (wasDemo) {
@@ -380,53 +443,155 @@ function stopDemo(): void {
   demoTimer = null;
 }
 
-function startGps(): void {
+function handleGpsFix(pos: GeolocationPosition): void {
+  gpsError = null;
+  gpsPerm = 'granted';
+  gpsRetriedLowAcc = false;
+  tracker = onGpsFix(
+    tracker,
+    idx,
+    {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      acc: pos.coords.accuracy ?? null,
+      spd: pos.coords.speed,
+      time: Date.now(),
+    },
+    locOpts(),
+  );
+  renderAll();
+}
+
+function clearGpsWatchOnly(): void {
+  if (watchId !== null) {
+    try {
+      navigator.geolocation.clearWatch(watchId);
+    } catch {
+      // Ignore cleanup errors.
+    }
+    watchId = null;
+  }
+}
+
+function startGps(fromUserGesture = false, forceLowAcc = false): void {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    gpsError = 'HTTPS required';
+    tracker = stopGps(tracker);
+    toast('Live location requires HTTPS');
+    renderAll();
+    return;
+  }
   if (!('geolocation' in navigator)) {
     gpsError = 'GPS unsupported';
+    tracker = stopGps(tracker);
     toast('GPS not supported on this device');
     renderAll();
     return;
   }
   stopDemo();
+  clearGpsWatchOnly();
   gpsError = null;
+  if (!forceLowAcc) gpsRetriedLowAcc = false;
+  const useHighAcc = !store.batterySaver && !forceLowAcc;
+  const geoOpts: PositionOptions = {
+    enableHighAccuracy: useHighAcc,
+    maximumAge: useHighAcc ? 2_000 : 30_000,
+    timeout: useHighAcc ? 15_000 : 20_000,
+  };
   tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
-  watchId = navigator.geolocation.watchPosition(
-    (pos) => {
-      gpsError = null;
-      tracker = onGpsFix(
-        tracker,
-        idx,
-        {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          acc: pos.coords.accuracy ?? null,
-          spd: pos.coords.speed,
-          time: Date.now(),
-        },
-        locOpts(),
-      );
+
+  const onErr = (err: GeolocationPositionError): void => {
+    if (err.code === 1) {
+      // PERMISSION_DENIED — stop spinner/locating state immediately so UI never hangs.
+      clearGpsWatchOnly();
+      tracker = stopGps(tracker);
+      gpsPerm = 'denied';
+      gpsError = 'Location blocked';
+      toast('Location blocked · tap GPS pill to allow');
+      if (fromUserGesture) openLocHelp();
       renderAll();
-    },
-    (err) => {
-      gpsError = err.message || 'GPS error';
-      toast(err.code === 1 ? 'Location permission denied' : 'GPS signal lost');
-      renderAll();
-    },
-    {
-      enableHighAccuracy: !store.batterySaver,
-      maximumAge: store.batterySaver ? 15_000 : 2_000,
-      timeout: store.batterySaver ? 30_000 : 20_000,
-    },
-  );
+      return;
+    }
+    if (err.code === 3 && useHighAcc && !gpsRetriedLowAcc) {
+      // Auto-retry once with network/cell location (much more reliable indoors/under flyovers).
+      gpsRetriedLowAcc = true;
+      startGps(false, true);
+      return;
+    }
+    if (err.code === 2) {
+      if (!tracker.fix) {
+        clearGpsWatchOnly();
+        tracker = stopGps(tracker);
+      }
+      gpsError = 'No GPS signal';
+      toast('No GPS signal · tap Retry');
+    } else {
+      if (!tracker.fix) {
+        clearGpsWatchOnly();
+        tracker = stopGps(tracker);
+      }
+      gpsError = 'GPS timed out';
+      toast('GPS timed out · tap Retry');
+    }
+    renderAll();
+  };
+
+  // Trigger an immediate fix alongside watchPosition so mobile browsers always surface the permission dialog on tap.
+  if (fromUserGesture && typeof navigator.geolocation.getCurrentPosition === 'function') {
+    try {
+      navigator.geolocation.getCurrentPosition(handleGpsFix, onErr, geoOpts);
+    } catch {
+      // Fall through to watchPosition.
+    }
+  }
+
+  try {
+    watchId = navigator.geolocation.watchPosition(handleGpsFix, onErr, geoOpts);
+  } catch {
+    tracker = stopGps(tracker);
+    gpsError = 'GPS error';
+    toast('Could not start GPS');
+  }
   renderAll();
 }
 
 function stopGpsWatch(): void {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  watchId = null;
+  clearGpsWatchOnly();
+  gpsError = null;
+  gpsRetriedLowAcc = false;
   tracker = stopGps(tracker);
   renderAll();
 }
+
+function initLocationPermissionMonitor(): void {
+  const perms = (navigator as Navigator & { permissions?: Permissions }).permissions;
+  if (!perms || typeof perms.query !== 'function') return;
+  void perms
+    .query({ name: 'geolocation' as PermissionName })
+    .then((status) => {
+      geoPermStatus = status;
+      gpsPerm = status.state;
+      if (status.state === 'granted' && !tracker.gpsActive && tracker.mode !== 'demo') {
+        startGps(false);
+      }
+      status.onchange = () => {
+        gpsPerm = status.state;
+        if (status.state === 'granted') {
+          gpsError = null;
+          if (!tracker.gpsActive && tracker.mode !== 'demo') startGps(false);
+        } else if (status.state === 'denied') {
+          clearGpsWatchOnly();
+          tracker = stopGps(tracker);
+          gpsError = 'Location blocked';
+          renderAll();
+        }
+      };
+    })
+    .catch(() => {
+      // Ignore unsupported Permissions API implementations (e.g. older Safari).
+    });
+}
+void geoPermStatus;
 
 function toggleDemo(): void {
   if (tracker.mode === 'demo') {
@@ -462,7 +627,7 @@ function toggleDemo(): void {
 }
 
 const here = mountHere($('v-here'), idx, {
-  onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : startGps()),
+  onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : handleGpsAction()),
   onToggleDemo: toggleDemo,
   onToggleEst: () => {
     tracker = toggleEstimating(tracker);
@@ -478,7 +643,7 @@ const here = mountHere($('v-here'), idx, {
   },
   onUseLiveGps: () => {
     tracker = reclaimLiveGps(tracker);
-    if (!tracker.gpsActive) startGps();
+    if (!tracker.gpsActive) handleGpsAction();
     else renderAll();
   },
   onSnapStation: (stationId) => {
@@ -675,6 +840,7 @@ const map = mountMap($('v-map'), idx, {
   onShareRoute: (text) => {
     void copyText(text);
   },
+  onRequestGps: handleGpsAction,
   onToast: toast,
 });
 
@@ -726,7 +892,7 @@ function renderAll(): void {
   if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
   else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
   else if (tab === 'map') {
-    map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null });
+    map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
   } else lines.render({ store });
 }
 
@@ -865,6 +1031,7 @@ $('installHide').addEventListener('click', () => {
 });
 
 initMaterialWeb(document.body);
+initLocationPermissionMonitor();
 applyHashState();
 
 // Dismiss opening splash smoothly on the compositor (instant under reduced motion)

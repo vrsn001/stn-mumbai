@@ -123,8 +123,9 @@ describe('Sticky Header (header.ts)', () => {
     const headerEl = document.querySelector<HTMLElement>('header.top')!;
     const onToggleTheme = vi.fn();
     const onOpenTicket = vi.fn();
+    const onGpsAction = vi.fn();
 
-    const header = mountHeader(headerEl, { onToggleTheme, onOpenTicket });
+    const header = mountHeader(headerEl, { onToggleTheme, onOpenTicket, onGpsAction });
 
     const base = createTrackerState();
     header.render({ tracker: base, theme: 'light' });
@@ -168,9 +169,11 @@ describe('Sticky Header (header.ts)', () => {
     expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
 
     // GPS ERROR
-    header.render({ tracker: base, gpsError: 'GPS permission denied', theme: 'light' });
-    expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS error');
+    header.render({ tracker: base, gpsError: 'Location blocked', theme: 'light' });
+    expect(headerEl.querySelector('.gps')?.textContent).toContain('Location blocked');
     expect(headerEl.querySelector('.dot')?.classList.contains('err')).toBe(true);
+    headerEl.querySelector<HTMLButtonElement>('.gps')!.click();
+    expect(onGpsAction).toHaveBeenCalledTimes(1);
 
     headerEl.querySelector<HTMLButtonElement>('.theme-btn')!.click();
     headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!.click();

@@ -16,6 +16,7 @@ export interface HeaderCallbacks {
   onToggleTheme: () => void;
   onOpenTicket: () => void;
   onOpenSettings?: () => void;
+  onGpsAction?: () => void;
   onRideMode?: (mode: RideMode) => void;
 }
 
@@ -56,7 +57,7 @@ function resolveGpsPill(tracker: TrackerState, gpsError?: string | null): PillSt
     return { dotClass: 'dot manual', label: 'Manual' };
   }
   if (gpsError) {
-    return { dotClass: 'dot err', label: 'GPS error' };
+    return { dotClass: 'dot err', label: gpsError };
   }
   if (tracker.gpsActive) {
     return { dotClass: 'dot on', label: 'GPS live' };
@@ -75,11 +76,11 @@ export function mountHeader(
   headerEl.innerHTML = `
     <div class="top-row">
       <div class="brand">STN.</div>
-      <div class="gps" role="status" aria-live="polite">
+      <button type="button" class="gps" aria-label="Start live location" title="Tap to start or check live location">
         <span class="dot"></span>
         <md-circular-progress class="gps-spin" indeterminate hidden aria-hidden="true"></md-circular-progress>
         <span class="gps-text">GPS off</span>
-      </div>
+      </button>
       <button type="button" class="theme-btn" aria-label="Switch theme"></button>
       <button type="button" class="settings-btn" aria-label="Open Settings" title="Settings">
         ${msr('settings')}
@@ -95,6 +96,7 @@ export function mountHeader(
     <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
 
+  const gpsBtn = headerEl.querySelector<HTMLButtonElement>('.gps')!;
   const dotEl = headerEl.querySelector<HTMLElement>('.dot')!;
   const spinEl = headerEl.querySelector<HTMLElement>('.gps-spin')!;
   const gpsTextEl = headerEl.querySelector<HTMLElement>('.gps-text')!;
@@ -104,6 +106,7 @@ export function mountHeader(
   const switchEl = headerEl.querySelector<HTMLElement>('.ride-switch')!;
   const noteEl = headerEl.querySelector<HTMLElement>('.ride-note')!;
 
+  const onGpsClick = () => callbacks.onGpsAction?.();
   const onThemeClick = () => callbacks.onToggleTheme();
   const onSettingsClick = () => callbacks.onOpenSettings?.();
   const onTicketClick = () => callbacks.onOpenTicket();
@@ -151,6 +154,7 @@ export function mountHeader(
     }
   };
 
+  gpsBtn.addEventListener('click', onGpsClick);
   themeBtn.addEventListener('click', onThemeClick);
   settingsBtn.addEventListener('click', onSettingsClick);
   ticketBtn.addEventListener('click', onTicketClick);
@@ -200,6 +204,15 @@ export function mountHeader(
         : pill.label === 'GPS live'
           ? `${s.gpsLive}${accQuality}`
           : pill.label;
+    gpsBtn.setAttribute(
+      'aria-label',
+      input.gpsError
+        ? `${input.gpsError}. Tap to retry or allow location`
+        : input.tracker.gpsActive
+          ? `${gpsTextEl.textContent}. Tap to stop or refresh GPS`
+          : 'Enable live location permission',
+    );
+    gpsBtn.classList.toggle('is-err', Boolean(input.gpsError));
 
     const effective = resolveEffectiveTheme(input.theme);
     if (effective === 'dark') {
@@ -212,6 +225,7 @@ export function mountHeader(
   };
 
   const destroy = (): void => {
+    gpsBtn.removeEventListener('click', onGpsClick);
     themeBtn.removeEventListener('click', onThemeClick);
     settingsBtn.removeEventListener('click', onSettingsClick);
     ticketBtn.removeEventListener('click', onTicketClick);

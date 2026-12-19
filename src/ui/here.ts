@@ -892,7 +892,11 @@ export function mountHere(
     }
 
     // 6. Action buttons + WakeLock warning
-    gpsBtn.textContent = tracker.gpsActive ? strings.stopGps : strings.startGps;
+    gpsBtn.textContent = tracker.gpsActive
+      ? strings.stopGps
+      : gpsError
+        ? 'Retry GPS'
+        : strings.startGps;
     gpsBtn.classList.toggle('inv', !tracker.gpsActive);
 
     const canToggleEst =

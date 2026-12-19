@@ -204,6 +204,7 @@
   --fixed-paper: #f1efe8;
   --white: #ffffff;
   --hi: #ffd400;
+  --hi-ink: #0b0b0b;
   --ok: #00c853;
   --warn: #ff9100;
   --err: #f2262e;
@@ -318,6 +319,7 @@
 /* ---- Dynamic Material 3 Accent Palettes (Gold / Blue / Red / Pink / Green / Violet) ---- */
 :root[data-accent="blue"] {
   --hi: #1a73e8;
+  --hi-ink: #ffffff;
   --accent: #4f9cf9;
   --on-accent: #07192f;
   --accent-container-dark: #10325a;
@@ -335,6 +337,7 @@
 
 :root[data-accent="red"] {
   --hi: #e11d48;
+  --hi-ink: #ffffff;
   --accent: #fb7185;
   --on-accent: #2e0712;
   --accent-container-dark: #4f1224;
@@ -352,6 +355,7 @@
 
 :root[data-accent="pink"] {
   --hi: #db2777;
+  --hi-ink: #ffffff;
   --accent: #f472b6;
   --on-accent: #31081d;
   --accent-container-dark: #4e1030;
@@ -369,6 +373,7 @@
 
 :root[data-accent="green"] {
   --hi: #059669;
+  --hi-ink: #ffffff;
   --accent: #34d399;
   --on-accent: #042419;
   --accent-container-dark: #0a3c2a;
@@ -386,6 +391,7 @@
 
 :root[data-accent="violet"] {
   --hi: #7c3aed;
+  --hi-ink: #ffffff;
   --accent: #a78bfa;
   --on-accent: #1d0c3d;
   --accent-container-dark: #2f1a5b;

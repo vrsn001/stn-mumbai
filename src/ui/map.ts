@@ -25,6 +25,7 @@ export interface MapRenderInput {
   tracker: TrackerState;
   store: StoreData;
   activeRoute: RoutePlan | null;
+  gpsError?: string | null;
 }
 
 export interface MapCallbacks {
@@ -38,6 +39,7 @@ export interface MapCallbacks {
   onPatchStore?: (patch: Partial<StoreData>) => void;
   onOpenSearch?: () => void;
   onShareRoute?: (text: string) => void;
+  onRequestGps?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -326,7 +328,7 @@ export function mountMap(
         <button type="button" data-map="zoom-in" aria-label="Zoom in">${msr('add')}</button>
         <button type="button" data-map="zoom-out" aria-label="Zoom out">${msr('remove')}</button>
         <button type="button" data-map="me" aria-label="Centre on my position">${msr('my_location')}</button>
-        <button type="button" data-map="frame" aria-label="Show full MMR network" aria-pressed="false">All</button>
+        <button type="button" data-map="frame" aria-label="Show full MMR network" aria-pressed="false">MMR</button>
       </div>
       <div class="map-key-wrap">
         <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
@@ -377,17 +379,17 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   })();
 
-  const CORE_BOUNDS = { minX: -140, minY: -765, maxX: 580, maxY: 450 };
+  const CORE_BOUNDS = { minX: -180, minY: -805, maxX: 600, maxY: 475 };
   type FrameMode = 'core' | 'all';
 
   const fitViewFor = (b: { minX: number; minY: number; maxX: number; maxY: number }): View => {
     const { w: bw, h: bh } = boxSize();
-    // Fit the network inside the usable map area above the bottom pill and nearby bar.
+    // Fit the network cleanly between top layer pill/key button and bottom pill + nearby bar.
     const nearbyH = Math.max(46, nearbyEl.offsetHeight || 46);
-    const pillH = Math.max(40, pickPillEl.offsetHeight || 40);
-    const topPad = 24;
-    const bottomPad = nearbyH + pillH + 28;
-    const sidePad = bw < 480 ? 22 : 32;
+    const pillH = Math.max(44, pickPillEl.offsetHeight || 44);
+    const topPad = 60;
+    const bottomPad = nearbyH + pillH + 46;
+    const sidePad = bw < 480 ? 18 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
     const contentW = b.maxX - b.minX;
@@ -419,11 +421,11 @@ export function mountMap(
 
   const syncFrameButton = (): void => {
     if (frameMode === 'core') {
-      frameBtnEl.textContent = 'All';
+      frameBtnEl.textContent = 'MMR';
       frameBtnEl.setAttribute('aria-pressed', 'false');
       frameBtnEl.setAttribute('aria-label', 'Show full MMR network');
     } else {
-      frameBtnEl.textContent = 'Mumbai';
+      frameBtnEl.textContent = 'Core';
       frameBtnEl.setAttribute('aria-pressed', 'true');
       frameBtnEl.setAttribute('aria-label', 'Frame Greater Mumbai core');
     }
@@ -451,6 +453,11 @@ export function mountMap(
       }))
       .sort((a, b) => b.prio - a.prio);
 
+    const k = view.w / Math.max(1, boxSize().w);
+    const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+    const majorFontW = 13 * clamp(k * 0.92, 0.85, 2.2);
+    const minorFontW = 11 * clamp(k * 0.88, 0.85, 1.85);
+
     for (const it of items) {
       const interchange = it.prio >= 15;
       if (
@@ -465,14 +472,14 @@ export function mountMap(
       const base = labelAttrs(it.st.lp);
       const wx = it.st.mx + base.dx;
       const wy = it.st.my + base.dy;
-      const fontWorld = it.major ? 13 : 10.5;
-      const widthW = Math.max(14, it.len * 0.56 * fontWorld);
+      const fontWorld = it.major ? majorFontW : minorFontW;
+      const widthW = Math.max(16, it.len * 0.56 * fontWorld);
       const x0 = base.anchor === 'end' ? wx - widthW : base.anchor === 'middle' ? wx - widthW / 2 : wx;
       const x1 = x0 + widthW;
       const y0 = wy - fontWorld * 0.9;
       const y1 = wy + fontWorld * 0.25;
-      const gapX = it.major ? 4 : 3;
-      const gapY = it.major ? 4 : 3;
+      const gapX = it.major ? 4 * clamp(k * 0.7, 0.8, 1.6) : 3 * clamp(k * 0.7, 0.8, 1.4);
+      const gapY = it.major ? 3 * clamp(k * 0.7, 0.8, 1.5) : 2 * clamp(k * 0.7, 0.8, 1.3);
       const clash = placed.some(
         (p) => x0 < p.x1 + gapX && x1 > p.x0 - gapX && y0 < p.y1 + gapY && y1 > p.y0 - gapY,
       );
@@ -568,7 +575,10 @@ export function mountMap(
   };
 
   const centerOnMe = (): void => {
-    if (!mePt) return;
+    if (!mePt) {
+      callbacks.onRequestGps?.();
+      return;
+    }
     const targetW = Math.min(view.w, fit.w / 3);
     const f = targetW / view.w;
     const h = view.h * f;
@@ -1029,12 +1039,26 @@ export function mountMap(
     const st = nearest ? idx.stationMap.get(nearest.stationId) : undefined;
     if (!nearest || !st) {
       nearbyEl.classList.add('empty');
-      nearbyEl.disabled = true;
+      nearbyEl.classList.toggle('is-err', Boolean(input.gpsError));
       nearbyEl.removeAttribute('data-nearby-station');
-      const hint = tracker.gpsActive ? 'Locating nearby stop…' : 'Start GPS to see your nearest stop';
-      nearbyEl.innerHTML = `<span class="map-nearby-empty">${hint}</span>`;
+      const hasGpsCb = typeof callbacks.onRequestGps === 'function';
+      if (input.gpsError) {
+        nearbyEl.disabled = !hasGpsCb;
+        const msg =
+          input.gpsError === 'Location blocked'
+            ? 'Location blocked · Tap to allow'
+            : `${esc(input.gpsError)} · Tap to retry`;
+        nearbyEl.innerHTML = `<span class="map-nearby-empty">${msg}</span>`;
+      } else if (tracker.gpsActive) {
+        nearbyEl.disabled = true;
+        nearbyEl.innerHTML = '<span class="map-nearby-empty">Locating nearby stop…</span>';
+      } else {
+        nearbyEl.disabled = !hasGpsCb;
+        nearbyEl.innerHTML = '<span class="map-nearby-empty">Start GPS to see your nearest stop</span>';
+      }
       return;
     }
+    nearbyEl.classList.remove('is-err');
 
     const line = stationPrimaryLine(idx, st.id, tracker.line, {
       rideMode: store.rideMode,
@@ -1469,6 +1493,10 @@ export function mountMap(
     const nearbyBtn = target.closest<HTMLElement>('[data-nearby-station]');
     if (nearbyBtn?.dataset.nearbyStation) {
       callbacks.onSelectStation(nearbyBtn.dataset.nearbyStation);
+      return;
+    }
+    if (target.closest('.map-nearby.empty') && callbacks.onRequestGps) {
+      callbacks.onRequestGps();
       return;
     }
 
