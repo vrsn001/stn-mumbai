@@ -1,62 +1,194 @@
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f1efe8;
-  --surface-2: #e5e2d8;
-  --ink: #0b0b0b;
-  --mut: #5b5a55;
-  --rule: #c8c4b8;
+
+  /* ---- Material 3 Color Roles (Brand-matched STN Mumbai: warm paper, ink, transit yellow) ---- */
+  --md-sys-color-primary: #161614;
+  --md-sys-color-on-primary: #f6f4ed;
+  --md-sys-color-primary-container: #ffd400;
+  --md-sys-color-on-primary-container: #0b0b0b;
+  --md-sys-color-secondary: #5a5547;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #ebe5d3;
+  --md-sys-color-on-secondary-container: #1d1b16;
+  --md-sys-color-tertiary: #0b7a3e;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #cdebd7;
+  --md-sys-color-on-tertiary-container: #062111;
+  --md-sys-color-error: #d92d20;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-surface: #f4f2eb;
+  --md-sys-color-on-surface: #141311;
+  --md-sys-color-surface-variant: #e5e1d5;
+  --md-sys-color-on-surface-variant: #59554c;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f7f5ef;
+  --md-sys-color-surface-container: #efece3;
+  --md-sys-color-surface-container-high: #e8e4d8;
+  --md-sys-color-surface-container-highest: #e0dbcd;
+  --md-sys-color-outline: #797468;
+  --md-sys-color-outline-variant: #d2cdc0;
+  --md-sys-color-inverse-surface: #252420;
+  --md-sys-color-inverse-on-surface: #f4f2eb;
+  --md-sys-color-scrim: rgb(0 0 0 / 0.42);
+
+  /* ---- Material 3 Elevation Shadows ---- */
+  --md-sys-elevation-1: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --md-sys-elevation-2: 0 4px 10px -2px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+  --md-sys-elevation-3: 0 10px 24px -6px rgb(0 0 0 / 0.14), 0 4px 8px -4px rgb(0 0 0 / 0.08);
+  --md-sys-elevation-4: 0 18px 36px -8px rgb(0 0 0 / 0.18), 0 6px 12px -4px rgb(0 0 0 / 0.1);
+
+  /* ---- App semantic aliases mapped cleanly onto M3 roles ---- */
+  --bg: var(--md-sys-color-surface);
+  --surface-2: var(--md-sys-color-surface-container-high);
+  --ink: var(--md-sys-color-on-surface);
+  --mut: var(--md-sys-color-on-surface-variant);
+  --rule: var(--md-sys-color-outline-variant);
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
-  --b: 1px solid var(--rule);
-  --b2: 1px solid var(--rule);
-  --geo-water: #d7e3ea;
-  --geo-land: #f6f4ed;
-  --geo-park: #d9e7d6;
-  --geo-shore: #b5c4cd;
-  --map-card-bg: #f6f4ed;
+  --b: 1px solid var(--md-sys-color-outline-variant);
+  --b2: 1px solid var(--md-sys-color-outline-variant);
+
+  /* ---- Cartographic Map Layers ---- */
+  --geo-water: #d4e2ec;
+  --geo-land: #faf8f2;
+  --geo-park: #d7e7d3;
+  --geo-shore: #adc0cc;
+  --map-card-bg: #faf8f2;
   --map-node-fill: #ffffff;
-  --map-pill-bg: #16181c;
-  --map-pill-ink: #f6f4ed;
+  --map-pill-bg: #1c1d20;
+  --map-pill-ink: #f7f5ef;
+
+  /* ---- @material/web Ripple tuning ---- */
+  --md-ripple-hover-color: var(--md-sys-color-on-surface);
+  --md-ripple-pressed-color: var(--md-sys-color-on-surface);
+  --md-ripple-hover-opacity: 0.07;
+  --md-ripple-pressed-opacity: 0.12;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0b0b;
-  --surface-2: #161614;
-  --ink: #f1efe8;
-  --mut: #a3a199;
-  --rule: #3f3c36;
+
+  --md-sys-color-primary: #ffd400;
+  --md-sys-color-on-primary: #141200;
+  --md-sys-color-primary-container: #4d4000;
+  --md-sys-color-on-primary-container: #ffe670;
+  --md-sys-color-secondary: #ccc6b4;
+  --md-sys-color-on-secondary: #222019;
+  --md-sys-color-secondary-container: #312e25;
+  --md-sys-color-on-secondary-container: #f0ebe0;
+  --md-sys-color-tertiary: #4ade80;
+  --md-sys-color-on-tertiary: #062111;
+  --md-sys-color-tertiary-container: #133b22;
+  --md-sys-color-on-tertiary-container: #bbf7d0;
+  --md-sys-color-error: #f97066;
+  --md-sys-color-on-error: #2b0907;
+  --md-sys-color-surface: #0f1012;
+  --md-sys-color-on-surface: #f2f0e8;
+  --md-sys-color-surface-variant: #25272b;
+  --md-sys-color-on-surface-variant: #b0ada3;
+  --md-sys-color-surface-container-lowest: #090a0b;
+  --md-sys-color-surface-container-low: #15171a;
+  --md-sys-color-surface-container: #1a1c20;
+  --md-sys-color-surface-container-high: #23262b;
+  --md-sys-color-surface-container-highest: #2c3036;
+  --md-sys-color-outline: #8d897c;
+  --md-sys-color-outline-variant: #34363a;
+  --md-sys-color-inverse-surface: #ebe8e0;
+  --md-sys-color-inverse-on-surface: #1b1b18;
+  --md-sys-color-scrim: rgb(0 0 0 / 0.62);
+
+  --md-sys-elevation-1: 0 1px 4px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.32);
+  --md-sys-elevation-2: 0 4px 12px -2px rgb(0 0 0 / 0.48), 0 2px 6px -2px rgb(0 0 0 / 0.34);
+  --md-sys-elevation-3: 0 12px 28px -6px rgb(0 0 0 / 0.56), 0 4px 10px -4px rgb(0 0 0 / 0.38);
+  --md-sys-elevation-4: 0 20px 40px -8px rgb(0 0 0 / 0.64), 0 8px 16px -4px rgb(0 0 0 / 0.42);
+
+  --bg: var(--md-sys-color-surface);
+  --surface-2: var(--md-sys-color-surface-container-high);
+  --ink: var(--md-sys-color-on-surface);
+  --mut: var(--md-sys-color-on-surface-variant);
+  --rule: var(--md-sys-color-outline-variant);
   --focus: var(--hi);
   --focus-inv: var(--fixed-ink);
-  --geo-water: #19222d;
-  --geo-land: #111316;
-  --geo-park: #172a21;
-  --geo-shore: #293646;
-  --map-card-bg: #181b20;
+  --b: 1px solid var(--md-sys-color-outline-variant);
+  --b2: 1px solid var(--md-sys-color-outline-variant);
+
+  --geo-water: #172330;
+  --geo-land: #111418;
+  --geo-park: #152b20;
+  --geo-shore: #28384a;
+  --map-card-bg: #1a1c20;
   --map-node-fill: #ffffff;
-  --map-pill-bg: #0e1013;
-  --map-pill-ink: #f1efe8;
+  --map-pill-bg: #0c0e11;
+  --map-pill-ink: #f2f0e8;
+
+  --md-ripple-hover-color: var(--md-sys-color-on-surface);
+  --md-ripple-pressed-color: var(--md-sys-color-on-surface);
+  --md-ripple-hover-opacity: 0.08;
+  --md-ripple-pressed-opacity: 0.14;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
     color-scheme: dark;
-    --bg: #0b0b0b;
-    --surface-2: #161614;
-    --ink: #f1efe8;
-    --mut: #a3a199;
-    --rule: #3f3c36;
+
+    --md-sys-color-primary: #ffd400;
+    --md-sys-color-on-primary: #141200;
+    --md-sys-color-primary-container: #4d4000;
+    --md-sys-color-on-primary-container: #ffe670;
+    --md-sys-color-secondary: #ccc6b4;
+    --md-sys-color-on-secondary: #222019;
+    --md-sys-color-secondary-container: #312e25;
+    --md-sys-color-on-secondary-container: #f0ebe0;
+    --md-sys-color-tertiary: #4ade80;
+    --md-sys-color-on-tertiary: #062111;
+    --md-sys-color-tertiary-container: #133b22;
+    --md-sys-color-on-tertiary-container: #bbf7d0;
+    --md-sys-color-error: #f97066;
+    --md-sys-color-on-error: #2b0907;
+    --md-sys-color-surface: #0f1012;
+    --md-sys-color-on-surface: #f2f0e8;
+    --md-sys-color-surface-variant: #25272b;
+    --md-sys-color-on-surface-variant: #b0ada3;
+    --md-sys-color-surface-container-lowest: #090a0b;
+    --md-sys-color-surface-container-low: #15171a;
+    --md-sys-color-surface-container: #1a1c20;
+    --md-sys-color-surface-container-high: #23262b;
+    --md-sys-color-surface-container-highest: #2c3036;
+    --md-sys-color-outline: #8d897c;
+    --md-sys-color-outline-variant: #34363a;
+    --md-sys-color-inverse-surface: #ebe8e0;
+    --md-sys-color-inverse-on-surface: #1b1b18;
+    --md-sys-color-scrim: rgb(0 0 0 / 0.62);
+
+    --md-sys-elevation-1: 0 1px 4px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.32);
+    --md-sys-elevation-2: 0 4px 12px -2px rgb(0 0 0 / 0.48), 0 2px 6px -2px rgb(0 0 0 / 0.34);
+    --md-sys-elevation-3: 0 12px 28px -6px rgb(0 0 0 / 0.56), 0 4px 10px -4px rgb(0 0 0 / 0.38);
+    --md-sys-elevation-4: 0 20px 40px -8px rgb(0 0 0 / 0.64), 0 8px 16px -4px rgb(0 0 0 / 0.42);
+
+    --bg: var(--md-sys-color-surface);
+    --surface-2: var(--md-sys-color-surface-container-high);
+    --ink: var(--md-sys-color-on-surface);
+    --mut: var(--md-sys-color-on-surface-variant);
+    --rule: var(--md-sys-color-outline-variant);
     --focus: var(--hi);
     --focus-inv: var(--fixed-ink);
-    --geo-water: #19222d;
-    --geo-land: #111316;
-    --geo-park: #172a21;
-    --geo-shore: #293646;
-    --map-card-bg: #181b20;
+    --b: 1px solid var(--md-sys-color-outline-variant);
+    --b2: 1px solid var(--md-sys-color-outline-variant);
+
+    --geo-water: #172330;
+    --geo-land: #111418;
+    --geo-park: #152b20;
+    --geo-shore: #28384a;
+    --map-card-bg: #1a1c20;
     --map-node-fill: #ffffff;
-    --map-pill-bg: #0e1013;
-    --map-pill-ink: #f1efe8;
+    --map-pill-bg: #0c0e11;
+    --map-pill-ink: #f2f0e8;
+
+    --md-ripple-hover-color: var(--md-sys-color-on-surface);
+    --md-ripple-pressed-color: var(--md-sys-color-on-surface);
+    --md-ripple-hover-opacity: 0.08;
+    --md-ripple-pressed-opacity: 0.14;
   }
 }
 
@@ -69,18 +201,29 @@
   --ok: #00c853;
   --warn: #ff9100;
   --err: #f2262e;
-  --lc: var(--ink);
-  --lcText: var(--bg);
-  --t-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --lc: var(--md-sys-color-primary);
+  --lcText: var(--md-sys-color-on-primary);
 
-  /* Motion system: shared durations and easings. Decelerate in, accelerate out, soft settle for sheets. */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  /* ---- Material 3 Shape Scale ---- */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* ---- Material 3 Motion Easing & Durations ---- */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --t-fast: 150ms var(--md-sys-motion-easing-standard);
+  --ease-out: var(--md-sys-motion-easing-emphasized-decel);
+  --ease-in: var(--md-sys-motion-easing-emphasized-accel);
+  --ease-settle: var(--md-sys-motion-easing-emphasized-decel);
   --dur-instant: 90ms;
   --dur-fast: 150ms;
-  --dur-base: 220ms;
-  --dur-slow: 320ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
 
@@ -103,7 +246,7 @@
   --fs-alarm-title: 40px;
   --fs-alarm-compact: 32px;
 
-  /* Sticky header: brand row, Local/Metro switch, and the one-line note. */
-  --header-h: 132px;
-  --tab-h: 55px;
+  /* Sticky header & navigation bar height */
+  --header-h: 136px;
+  --tab-h: 68px;
 }

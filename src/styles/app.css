@@ -2885,6 +2885,566 @@ button.map-nearby-main {
 }
 
 /* ==========================================================================
+   Material 3 Expressive Layer (@material/web + M3 color/shape/elevation roles)
+   ========================================================================== */
+
+/* Ripple host containment for genuine @material/web <md-ripple> elements */
+button,
+.tabs a,
+.row[role="option"],
+.row[role="button"] {
+  position: relative;
+  overflow: hidden;
+}
+
+md-ripple {
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* M3 Pill Buttons */
+button {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-weight: 600;
+  transition:
+    background var(--dur-fast) var(--md-sys-motion-easing-standard),
+    color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    box-shadow var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+button.inv {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-color: transparent;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.inv:hover:not(:disabled) {
+    box-shadow: var(--md-sys-elevation-2);
+    opacity: 0.94;
+  }
+}
+
+input {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid transparent;
+  color: var(--md-sys-color-on-surface);
+  transition: border-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+input:focus {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+/* M3 Top App Bar & Segmented Mode Switch */
+.top {
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.top .brand {
+  background: transparent;
+  border-right: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.top .theme-btn,
+.top .ticket-btn {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  margin: 4px 4px 4px 0;
+  padding: 6px 14px;
+  min-height: 40px;
+}
+
+.top .theme-btn {
+  background: transparent;
+}
+
+.top .ticket-btn {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ride-switch {
+  margin: 4px 12px 2px;
+  padding: 3px;
+  border-top: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.ride-switch::before {
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.ride-switch[data-mode="metro"]::before {
+  left: 50%;
+}
+
+.ride-switch button {
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: transparent;
+}
+
+.ride-note {
+  padding: 4px 14px 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* M3 Bottom Navigation Bar (Mobile) & Navigation Rail (Desktop) */
+.tabs {
+  background: var(--md-sys-color-surface-container-low);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+  gap: 4px;
+  padding-top: 6px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+
+.tabs a,
+.tabs button {
+  border-right: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  min-height: 48px;
+  margin: 0 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  transition: background var(--dur-base) var(--md-sys-motion-easing-emphasized-decel),
+    color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs a.on,
+.tabs button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 700;
+}
+
+.tabs a.on::before,
+.tabs button.on::before {
+  display: none;
+}
+
+/* M3 Elevated Tonal Cards across HERE, ROUTE, LINES */
+.status {
+  border-bottom: 0;
+}
+
+.hero {
+  background: var(--md-sys-color-surface-container-lowest);
+  border-bottom: 0;
+  border-left: 8px solid var(--lc);
+  border-radius: var(--md-sys-shape-corner-large);
+  margin: 10px 12px 0;
+  padding: 16px 18px;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.cells {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.cells > div {
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  padding: 12px 14px;
+}
+
+.strip {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.acts,
+.commute-bar,
+.day-board,
+.alarm,
+.corridor-bar {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--md-sys-elevation-1);
+  padding: 10px 12px;
+}
+
+.alarm.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.commute-bar button {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.more-tools,
+.nearby-fold {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.more-acts,
+.day-acts {
+  border-top: 0;
+  background: transparent;
+  padding: 8px 12px 12px;
+}
+
+.row {
+  background: transparent;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+/* M3 ROUTE Cards & Inputs */
+.form {
+  margin: 10px 12px;
+  padding: 16px;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.form .r .picker-trigger {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid transparent;
+  padding: 12px 14px;
+}
+
+.speed-toggle {
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  padding: 3px;
+}
+
+.speed-toggle button {
+  border-right: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  min-height: 42px;
+  background: transparent;
+}
+
+.speed-toggle button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.sum,
+.day-note,
+.leg,
+.leave-row,
+.res-empty {
+  margin: 10px 12px 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  border-bottom: 0;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.route-acts {
+  margin: 12px 12px 0;
+  gap: 8px;
+}
+
+/* M3 LINES Cards */
+.ln-toggles {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.ln {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.ln > button {
+  border-radius: 0;
+  background: transparent;
+}
+
+/* M3 Line Code Chips */
+.chip {
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 0;
+  padding: 2px 8px;
+}
+
+/* M3 Floating Map Chrome */
+.mctl button {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.mctl [data-map="frame"] {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.map-key-toggle {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-2);
+  padding: 8px 16px;
+}
+
+.map-key {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 14px 16px;
+}
+
+.map-key [data-legend-line] {
+  border-radius: var(--md-sys-shape-corner-medium);
+  border: 0;
+}
+
+.map-key-filters button {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 0;
+}
+
+.map-key-filters button.on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.map-route-card {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 14px 16px;
+}
+
+.map-route-note {
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.map-route-acts button {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.map-route-acts button.inv {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.map-pick-pill {
+  border: 0;
+  box-shadow: var(--md-sys-elevation-3);
+}
+
+.map-nearby {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 0;
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.map-nearby-dist {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* M3 Modal Bottom Sheet with drag handle pill */
+.sheet {
+  background: var(--md-sys-color-scrim);
+}
+
+.sheet::backdrop {
+  background: var(--md-sys-color-scrim);
+}
+
+.sheet .p {
+  background: var(--md-sys-color-surface-container-low);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+  box-shadow: var(--md-sys-elevation-4);
+}
+
+.sheet .p::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 12px auto 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline-variant);
+}
+
+.sheet .hd {
+  border-left: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: 12px 20px 16px;
+}
+
+.sheet .g {
+  background: transparent;
+  padding: 12px 16px 18px;
+}
+
+/* M3 Modal Dialog (Ticket) */
+.ticket-modal {
+  background: var(--md-sys-color-scrim);
+}
+
+.ticket-modal .ticket-card {
+  background: var(--md-sys-color-surface-container-high);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 24px;
+}
+
+.ticket-modal .ticket-route {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.ticket-modal .ticket-link {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.ticket-modal .ticket-link.secondary {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  box-shadow: none;
+}
+
+/* M3 Full-screen Search Picker */
+.picker-modal .picker-hd {
+  border-bottom: 0;
+  background: var(--md-sys-color-surface);
+}
+
+.picker-modal .picker-hd input {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 0;
+  padding: 10px 18px;
+}
+
+.picker-modal .picker-quick {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+}
+
+/* M3 Snackbar / Toast */
+.toast {
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 14px 18px;
+}
+
+.sw-toast {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-bottom: 0;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Desktop M3 Navigation Rail polish */
+@media (min-width: 1024px) {
+  .top {
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .tabs {
+    border-top: 0;
+    border-right: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: none;
+    padding: 12px 10px env(safe-area-inset-bottom);
+  }
+  .tabs a,
+  .tabs button {
+    border-bottom: 0;
+    margin: 2px 0;
+    padding: 0 18px;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+  .ride-switch {
+    margin: 6px 12px;
+    border-right: 0;
+  }
+  .ride-note {
+    border-top: 0;
+  }
+  #v-route .form {
+    border-right: 0;
+    margin: 12px;
+  }
+  .sheet .p {
+    border-radius: var(--md-sys-shape-corner-extra-large);
+  }
+}
+
+/* ==========================================================================
    Reduced Motion & Print
    ========================================================================== */
 

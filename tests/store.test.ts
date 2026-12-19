@@ -305,12 +305,12 @@ describe('SVG signal-box icons', () => {
 describe('operate-mode CSS token system', () => {
   it('defines light/dark/auto/semantic tokens in tokens.css', () => {
     const tokens = readFileSync('src/styles/tokens.css', 'utf8');
-    expect(tokens).toContain('#f1efe8');
-    expect(tokens).toContain('#e5e2d8');
+    expect(tokens).toContain('--md-sys-color-surface: #f4f2eb');
+    expect(tokens).toContain('--md-sys-color-surface-container-high: #e8e4d8');
     expect(tokens).toContain('#0b0b0b');
-    expect(tokens).toContain('#161614');
-    expect(tokens).toContain('#5b5a55');
-    expect(tokens).toContain('#a3a199');
+    expect(tokens).toContain('--md-sys-color-primary: #161614');
+    expect(tokens).toContain('--md-sys-color-on-surface-variant: #59554c');
+    expect(tokens).toContain('--md-sys-color-on-surface-variant: #b0ada3');
     expect(tokens).toContain('#ffd400');
     expect(tokens).toContain('#00c853');
     expect(tokens).toContain('#ff9100');
@@ -351,11 +351,21 @@ describe('operate-mode CSS token system', () => {
     expect(appCss).toContain('.empty-title');
   });
 
-  it('enforces operate-mode geometry, zero box-shadow, and Figtree/Fraunces in app.css', () => {
+  it('enforces Material 3 Expressive tokens, shapes, elevation, and Figtree/Fraunces in app.css', () => {
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(tokens).toContain('--md-sys-color-primary');
+    expect(tokens).toContain('--md-sys-color-surface-container-low');
+    expect(tokens).toContain('--md-sys-color-secondary-container');
+    expect(tokens).toContain('--md-sys-shape-corner-full');
+    expect(tokens).toContain('--md-sys-shape-corner-extra-large');
+    expect(tokens).toContain('--md-sys-elevation-1');
+    expect(tokens).toContain('--md-sys-elevation-3');
+
     const appCss = readFileSync('src/styles/app.css', 'utf8');
-    expect(appCss).toContain('border-radius: 0');
-    expect(appCss).toContain('border-radius: 8px');
-    expect(appCss).not.toMatch(/box-shadow\s*:/i);
+    expect(appCss).toContain('md-ripple');
+    expect(appCss).toContain('var(--md-sys-shape-corner-full)');
+    expect(appCss).toContain('var(--md-sys-elevation-1)');
+    expect(appCss).toContain('var(--md-sys-color-secondary-container)');
     expect(appCss).toContain('::selection');
     expect(appCss).toContain('caret-color: var(--ink)');
     expect(appCss).toContain(':focus-visible');

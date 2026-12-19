@@ -40,6 +40,7 @@ import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
 import { mountLines } from './ui/lines';
 import { mountMap } from './ui/map';
+import { initMaterialWeb } from './ui/material';
 import { mountRoute } from './ui/route';
 import { mountSheet } from './ui/sheet';
 import { mountTicket } from './ui/ticket';
@@ -663,4 +664,5 @@ $('installHide').addEventListener('click', () => {
   $('installBar').classList.remove('on');
 });
 
+initMaterialWeb(document.body);
 applyHashState();
