@@ -603,14 +603,18 @@ button.inv:focus-visible,
 
 .strip {
   display: flex;
+  align-items: stretch;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   border-bottom: var(--b);
   scroll-snap-type: x proximity;
-  padding: 10px 0 6px;
+  padding: 12px 0 10px;
   background: var(--bg);
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
 }
 
 .strip .s {
@@ -619,21 +623,26 @@ button.inv:focus-visible,
   text-align: center;
   font-size: var(--fs-micro);
   font-weight: 600;
+  line-height: 1.25;
   position: relative;
   scroll-snap-align: center;
-  padding: 0 4px;
+  padding: 0 4px 2px;
   cursor: pointer;
   background: transparent;
   border: 0;
   border-radius: 0;
   min-height: 46px;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
 }
 
 .strip .s::before {
   content: "";
   position: absolute;
-  top: 8px;
+  top: 7px;
   left: 0;
   right: 0;
   height: 6px;
@@ -650,13 +659,15 @@ button.inv:focus-visible,
 
 .strip .s i {
   display: block;
+  flex: none;
   width: 20px;
   height: 20px;
-  margin: 0 auto 4px;
+  margin: 0;
   background: var(--bg);
   border: 2px solid var(--ink);
   border-radius: 50%;
   position: relative;
+  z-index: 1;
 }
 
 .strip .s.me i {
@@ -3007,6 +3018,12 @@ input:focus {
   background: var(--md-sys-color-surface-container-highest);
 }
 
+:root[data-theme="dark"] .ride-switch,
+:root[data-theme="amoled"] .ride-switch {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
 .ride-switch::before {
   top: 3px;
   bottom: 3px;
@@ -3015,6 +3032,12 @@ input:focus {
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
+}
+
+:root[data-theme="dark"] .ride-switch::before,
+:root[data-theme="amoled"] .ride-switch::before {
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .ride-switch[data-mode="metro"]::before {

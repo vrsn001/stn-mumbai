@@ -797,7 +797,11 @@ export function mountHere(
         const aheadName = nextStation?.name || toName || fromName || '—';
         const behindName =
           nextStation && nextStation.name === fromName ? toName : nextStation && nextStation.name === toName ? fromName : '';
-        heroPreEl.textContent = isEst ? 'Next stop · estimated' : 'Next stop';
+        heroPreEl.textContent = !nextStation
+          ? 'Nearest stop'
+          : isEst
+            ? 'Next stop · estimated'
+            : 'Next stop';
         heroNameEl.textContent = aheadName;
         const passed = behindName ? `<span class="passed-lab">Passed ${esc(behindName)}</span>` : '';
         const snap =
@@ -836,7 +840,11 @@ export function mountHere(
     }
 
     // 4. Metric cells
-    cellNextEl.textContent = nextStation ? nextStation.name : '—';
+    cellNextEl.textContent = nextStation
+      ? nextStation.name
+      : r?.state === 'between' && r.toId
+        ? 'Set dir'
+        : '—';
 
     if (!r) {
       cellDistLabEl.textContent = 'Distance';
