@@ -11,7 +11,8 @@ import {
   shortLoopTrap,
   sundayBlockNote,
 } from '../core/everyday';
-import { fmtDist, hav, lumContrast } from '../core/geo';
+import { fmtDist, hav, lumContrast, walkMinutes } from '../core/geo';
+import { nearestStations } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
@@ -316,6 +317,7 @@ export function mountMap(
         <button type="button" data-map-layer="local" aria-pressed="false">Local</button>
         <button type="button" data-map-layer="metro" aria-pressed="false">Metro</button>
       </div>
+      <div class="map-live-hud" role="status" aria-live="polite" hidden></div>
       <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
@@ -329,6 +331,7 @@ export function mountMap(
         <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
         <div id="map-key-card" class="map-key" data-open="${keyOpen}"></div>
       </div>
+      <div class="map-nearby-split" role="group" aria-label="Nearest local and metro" hidden></div>
       <button type="button" class="map-nearby empty" disabled aria-live="polite">Start GPS to see your nearest stop</button>
     </div>
   `;
@@ -340,10 +343,12 @@ export function mountMap(
   const mctlEl = container.querySelector<HTMLElement>('.mctl')!;
   const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
   const layerPillEl = container.querySelector<HTMLElement>('.map-layer-pill')!;
+  const liveHudEl = container.querySelector<HTMLElement>('.map-live-hud')!;
   const routeCardEl = container.querySelector<HTMLElement>('.map-route-card')!;
   const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
   const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
   const keyCardEl = container.querySelector<HTMLElement>('.map-key')!;
+  const nearbySplitEl = container.querySelector<HTMLElement>('.map-nearby-split')!;
   const nearbyEl = container.querySelector<HTMLButtonElement>('.map-nearby')!;
 
   const hiddenFamilies = new Set<string>();
@@ -351,6 +356,7 @@ export function mountMap(
   let staticKey = '';
   let mePt: Pt | null = null;
   let userMoved = false;
+  let followMe = false;
 
   const boxSize = (): { w: number; h: number } => ({
     w: boxEl.clientWidth || FALLBACK_BOX_W,
@@ -454,12 +460,20 @@ export function mountMap(
     if (keyOpen) {
       blockers.push(relRect(keyCardEl, { left: bw - 320, top: 62, width: 310, height: 260 }));
     }
+    if (!liveHudEl.hidden) {
+      blockers.push(relRect(liveHudEl, { left: 10, top: 62, width: Math.min(300, bw - 20), height: 42 }));
+    }
     if (!routeCardEl.hidden) {
       blockers.push(relRect(routeCardEl, { left: 10, top: bh - 260, width: Math.min(360, bw - 20), height: 140 }));
     }
     const nearbyBox = relRect(nearbyEl, { left: 10, top: bh - 56, width: bw - 20, height: 46 });
     const pillBox = blockers[2];
-    const bottomBarrier = Math.min(nearbyBox.y0, pillBox.y0);
+    let bottomBarrier = Math.min(nearbyBox.y0, pillBox.y0);
+    if (!nearbySplitEl.hidden) {
+      const splitBox = relRect(nearbySplitEl, { left: 10, top: bh - 154, width: Math.min(340, bw - 20), height: 34 });
+      blockers.push(splitBox);
+      bottomBarrier = Math.min(bottomBarrier, splitBox.y0);
+    }
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const items = [...staticEl.querySelectorAll<SVGTextElement>('.lbl')]
       .map((el) => ({
@@ -638,9 +652,20 @@ export function mountMap(
     animateTo({ x: mePt.x - targetW / 2, y: mePt.y - h / 2, w: targetW, h });
   };
 
+  const disableFollow = (): void => {
+    if (!followMe) return;
+    followMe = false;
+    const btn = liveHudEl.querySelector<HTMLButtonElement>('[data-map-follow]');
+    if (btn) {
+      btn.classList.remove('on');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  };
+
   const focusStation = (stationId: string): void => {
     const st = idx.stationMap.get(stationId);
     if (!st) return;
+    disableFollow();
     focusedStationId = stationId;
     const targetW = Math.min(view.w, fitViewFor(CORE_BOUNDS).w / 2.6);
     const f = targetW / view.w;
@@ -651,6 +676,7 @@ export function mountMap(
   };
 
   const toggleFrame = (): void => {
+    disableFollow();
     frameMode = frameMode === 'core' ? 'all' : 'core';
     userToggledFrame = true;
     userMoved = false;
@@ -1041,26 +1067,61 @@ export function mountMap(
   };
 
   const renderNearby = (input: MapRenderInput): void => {
-    const nearest = input.tracker.state?.nearby[0];
+    const { tracker, store } = input;
+    const coord = tracker.estCoord ?? tracker.fix;
+    if (coord) {
+      const optsBase = {
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+      };
+      const nearestLocal = nearestStations(idx, coord.lat, coord.lng, 1, {
+        ...optsBase,
+        rideMode: 'local',
+      })[0];
+      const nearestMetro = nearestStations(idx, coord.lat, coord.lng, 1, {
+        ...optsBase,
+        rideMode: 'metro',
+      })[0];
+      const localSt = nearestLocal ? idx.stationMap.get(nearestLocal.stationId) : undefined;
+      const metroSt = nearestMetro ? idx.stationMap.get(nearestMetro.stationId) : undefined;
+      if (nearestLocal && nearestMetro && localSt && metroSt && localSt.id !== metroSt.id) {
+        const localWalk = walkMinutes(nearestLocal.distM);
+        const metroWalk = walkMinutes(nearestMetro.distM);
+        nearbySplitEl.hidden = false;
+        nearbySplitEl.innerHTML = `
+          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(localSt.id)}" title="${localWalk} min walk" aria-label="Local: ${esc(localSt.name)}, ${esc(fmtDist(nearestLocal.distM))}, about ${localWalk} min walk">Local · ${esc(localSt.name)} · ${esc(fmtDist(nearestLocal.distM))}</button>
+          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(metroSt.id)}" title="${metroWalk} min walk" aria-label="Metro: ${esc(metroSt.name)}, ${esc(fmtDist(nearestMetro.distM))}, about ${metroWalk} min walk">Metro · ${esc(metroSt.name)} · ${esc(fmtDist(nearestMetro.distM))}</button>
+        `;
+      } else {
+        nearbySplitEl.hidden = true;
+        nearbySplitEl.innerHTML = '';
+      }
+    } else {
+      nearbySplitEl.hidden = true;
+      nearbySplitEl.innerHTML = '';
+    }
+
+    const nearest = tracker.state?.nearby[0];
     const st = nearest ? idx.stationMap.get(nearest.stationId) : undefined;
     if (!nearest || !st) {
       nearbyEl.classList.add('empty');
       nearbyEl.disabled = true;
       nearbyEl.removeAttribute('data-nearby-station');
-      const hint = input.tracker.gpsActive ? 'Locating nearby stop…' : 'Start GPS to see your nearest stop';
+      const hint = tracker.gpsActive ? 'Locating nearby stop…' : 'Start GPS to see your nearest stop';
       nearbyEl.innerHTML = `<span class="map-nearby-empty">${hint}</span>`;
       return;
     }
 
-    const line = stationPrimaryLine(idx, st.id, input.tracker.line, {
-      rideMode: input.store.rideMode,
-      includeUpcoming: input.store.includeUpcoming,
-      includeSuspended: input.store.includeSuspended,
+    const line = stationPrimaryLine(idx, st.id, tracker.line, {
+      rideMode: store.rideMode,
+      includeUpcoming: store.includeUpcoming,
+      includeSuspended: store.includeSuspended,
     });
     const chipHtml = line
       ? `<span class="chip" style="background:${esc(line.color)};color:${lumContrast(line.color)};border-color:${esc(line.color)}">${esc(line.code)}</span>`
       : '';
     const lineMeta = line ? `${chipHtml}${esc(shortLineName(line.name))}` : 'Nearest station';
+    const walkMin = walkMinutes(nearest.distM);
 
     nearbyEl.classList.remove('empty');
     nearbyEl.disabled = false;
@@ -1068,9 +1129,104 @@ export function mountMap(
     nearbyEl.innerHTML = `
       <span class="map-nearby-main">
         <span class="map-nearby-name">${esc(st.name)}</span>
-        <span class="map-nearby-meta">${lineMeta}</span>
+        <span class="map-nearby-meta">${lineMeta} · ${walkMin} min walk</span>
       </span>
       <span class="map-nearby-dist">${esc(fmtDist(nearest.distM))} away</span>
+    `;
+  };
+
+  const renderLiveHud = (tracker: TrackerState): void => {
+    const active =
+      (tracker.gpsActive || tracker.mode === 'demo' || tracker.mode === 'manual') &&
+      Boolean(tracker.state && tracker.state.state !== 'off');
+    if (!active || !tracker.state) {
+      liveHudEl.hidden = true;
+      liveHudEl.innerHTML = '';
+      followMe = false;
+      return;
+    }
+
+    const isDemo = tracker.mode === 'demo';
+    const isEst = Boolean(!isDemo && (tracker.estimating || tracker.state.est));
+    const badgeLabel = isDemo ? 'Demo' : isEst ? 'Estimated' : 'Live';
+    const badgeMode = isDemo ? 'demo' : isEst ? 'est' : 'live';
+    const line = tracker.line ? idx.lineMap.get(tracker.line) : undefined;
+    const st = tracker.state;
+
+    let statusPrefix = 'Next';
+    let targetName = '';
+    let nextDistM: number | null = null;
+
+    if (line && st.state === 'at' && st.stationId) {
+      const i = line.stations.indexOf(st.stationId);
+      if (tracker.dir !== 0 && i >= 0) {
+        const nextIdx = i + tracker.dir;
+        if (nextIdx >= 0 && nextIdx < line.stations.length) {
+          const nextId = line.stations[nextIdx];
+          targetName = idx.stationMap.get(nextId)?.name ?? nextId;
+          nextDistM = Math.abs(line.cumDist[nextIdx] - line.cumDist[i]);
+        } else {
+          statusPrefix = 'At';
+          targetName = idx.stationMap.get(st.stationId)?.name ?? st.stationId;
+          nextDistM = 0;
+        }
+      } else {
+        statusPrefix = 'At';
+        targetName = idx.stationMap.get(st.stationId)?.name ?? st.stationId;
+        nextDistM = st.distM;
+      }
+    } else if (line && st.state === 'between' && st.fromId && st.toId) {
+      const fromIdx = line.stations.indexOf(st.fromId);
+      const toIdx = line.stations.indexOf(st.toId);
+      const segLen =
+        fromIdx >= 0 && toIdx >= 0 ? Math.abs(line.cumDist[toIdx] - line.cumDist[fromIdx]) : 0;
+      const u = Math.max(0, Math.min(1, st.t));
+      const targetId = tracker.dir < 0 ? st.fromId : st.toId;
+      targetName = idx.stationMap.get(targetId)?.name ?? targetId;
+      nextDistM = segLen > 0 ? (tracker.dir < 0 ? u * segLen : (1 - u) * segLen) : st.distM;
+    } else {
+      const fallbackId = st.stationId ?? st.toId ?? st.fromId ?? st.nearby[0]?.stationId;
+      targetName = fallbackId ? (idx.stationMap.get(fallbackId)?.name ?? fallbackId) : '';
+      nextDistM = Number.isFinite(st.distM) ? st.distM : null;
+    }
+
+    const speedMps =
+      tracker.speedMps != null && Number.isFinite(tracker.speedMps) && tracker.speedMps >= 0
+        ? tracker.speedMps
+        : null;
+    const speedLabel =
+      speedMps != null && speedMps >= 0.5
+        ? `${Math.round(speedMps * 3.6)} km/h`
+        : isEst && line?.avgSpeedKmh
+          ? `~${Math.round(line.avgSpeedKmh)} km/h`
+          : '';
+
+    let etaLabel = '';
+    if (nextDistM != null && nextDistM > 0) {
+      if (speedMps != null && speedMps > 1) {
+        etaLabel = `~${Math.max(1, Math.round(nextDistM / speedMps / 60))} min`;
+      } else if (isEst && line?.avgSpeedKmh && line.avgSpeedKmh > 0) {
+        const estMps = (line.avgSpeedKmh / 3.6) * 0.8;
+        etaLabel = `~${Math.max(1, Math.round(nextDistM / estMps / 60))} min`;
+      }
+    }
+
+    const metaParts: string[] = [];
+    if (nextDistM != null && Number.isFinite(nextDistM) && nextDistM > 0) {
+      metaParts.push(fmtDist(nextDistM));
+    }
+    if (speedLabel) metaParts.push(speedLabel);
+    if (etaLabel) metaParts.push(etaLabel);
+
+    liveHudEl.hidden = false;
+    liveHudEl.dataset.mode = badgeMode;
+    liveHudEl.innerHTML = `
+      <span class="map-live-badge" data-mode="${badgeMode}">${badgeLabel}</span>
+      <span class="map-live-info">
+        ${targetName ? `<span class="map-live-next">${statusPrefix} <b>${esc(targetName)}</b></span>` : ''}
+        ${metaParts.length > 0 ? `<span class="map-live-meta">${esc(metaParts.join(' · '))}</span>` : ''}
+      </span>
+      <button type="button" class="map-live-follow${followMe ? ' on' : ''}" data-map-follow aria-pressed="${followMe}">Follow</button>
     `;
   };
 
@@ -1080,6 +1236,11 @@ export function mountMap(
       meLayerEl.innerHTML = '';
       return;
     }
+    let halo = '';
+    if (tracker.fix?.acc != null && Number.isFinite(tracker.fix.acc)) {
+      const r = Math.min(42, Math.max(14, Math.round(tracker.fix.acc * 0.35)));
+      halo = `<circle class="me-halo" cx="${mePt.x}" cy="${mePt.y}" r="${r}"/>`;
+    }
     let arrow = '';
     if (tracker.line && tracker.t !== null && tracker.dir !== 0) {
       const ahead = schematicPoint(idx, tracker.line, tracker.t + tracker.dir * 250);
@@ -1088,7 +1249,7 @@ export function mountMap(
         arrow = `<path class="me-arrow" d="M 16 0 L 8 -7 L 10 0 L 8 7 Z" transform="translate(${mePt.x} ${mePt.y}) rotate(${deg.toFixed(1)})" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.2"/>`;
       }
     }
-    meLayerEl.innerHTML = `${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`;
+    meLayerEl.innerHTML = `${halo}${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`;
   };
 
   const render = (input: MapRenderInput): void => {
@@ -1118,7 +1279,19 @@ export function mountMap(
     renderPickPill(input);
     renderPickMarker();
     renderNearby(input);
+    renderLiveHud(input.tracker);
     renderMe(input.tracker);
+    if (followMe && mePt) {
+      userMoved = true;
+      const targetX = mePt.x - view.w / 2;
+      const targetY = mePt.y - view.h / 2;
+      if (Math.hypot(targetX - view.x, targetY - view.y) > 0.5) {
+        animateTo({ x: targetX, y: targetY, w: view.w, h: view.h });
+      } else {
+        applyView();
+      }
+      return;
+    }
     if (!userMoved) {
       fit = fitViewFor(bounds);
       view = { ...activeFit() };
@@ -1144,7 +1317,7 @@ export function mountMap(
 
   const onPointerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    if ((ev.target as Element | null)?.closest('.mctl, .map-layer-pill, .map-key-wrap, .map-route-card, .map-pick-pill, .map-nearby')) return;
+    if ((ev.target as Element | null)?.closest('.mctl, .map-layer-pill, .map-live-hud, .map-key-wrap, .map-route-card, .map-pick-pill, .map-nearby, .map-nearby-split')) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 1) {
       downTarget = ev.target as Element | null;
@@ -1176,6 +1349,7 @@ export function mountMap(
       cancelAnim();
       view = { ...view, x: view.x - dx * k, y: view.y - dy * k };
       userMoved = true;
+      if (travel >= 4) disableFollow();
       applyViewSoon();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
@@ -1286,6 +1460,18 @@ export function mountMap(
         b.setAttribute('aria-pressed', String(on));
       }
       render(last);
+      return;
+    }
+
+    const followBtn = target.closest<HTMLButtonElement>('[data-map-follow]');
+    if (followBtn) {
+      followMe = !followMe;
+      followBtn.classList.toggle('on', followMe);
+      followBtn.setAttribute('aria-pressed', String(followMe));
+      if (followMe && mePt) {
+        userMoved = true;
+        animateTo({ x: mePt.x - view.w / 2, y: mePt.y - view.h / 2, w: view.w, h: view.h });
+      }
       return;
     }
 

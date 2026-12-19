@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/figtree": "^5.3.1",
     "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@material/web": "^2.5.0"
   },
   "devDependencies": {

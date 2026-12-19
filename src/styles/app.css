@@ -38,7 +38,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: Figtree, "Segoe UI", sans-serif;
+  font-family: "Instrument Sans", "Noto Sans Devanagari", "Segoe UI", sans-serif;
   font-size: var(--fs-body);
   font-weight: 400;
   line-height: 1.45;
@@ -76,7 +76,12 @@ p {
 .sum .val,
 .leg-meta,
 .ln .ct,
-.status {
+.status,
+.map-nearby-dist,
+.ln-hours,
+.fare-matrix,
+.walk-timer-time {
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1420,7 +1425,7 @@ button.inv:focus-visible,
 }
 
 #svg text {
-  font-family: Figtree, "Segoe UI", sans-serif;
+  font-family: "Instrument Sans", "Noto Sans Devanagari", "Segoe UI", sans-serif;
   font-weight: 600;
   fill: var(--ink);
   paint-order: stroke;
@@ -3801,6 +3806,271 @@ input:focus {
   .sheet .p {
     border-radius: var(--md-sys-shape-corner-extra-large);
   }
+}
+
+/* ==========================================================================
+   Live Tracking HUD, Nearby Local/Metro Split & Public Safety Helplines
+   ========================================================================== */
+
+#svg .me-halo {
+  fill: var(--hi);
+  fill-opacity: 0.18;
+  stroke: var(--hi);
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.map-live-hud {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top) * 0.25) + 52px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(340px, calc(100% - 110px));
+  padding: 8px 10px 8px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  color: var(--ink);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-3);
+}
+
+.map-live-hud[hidden] {
+  display: none;
+}
+
+.map-live-badge {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  background: var(--ok);
+  color: var(--fixed-ink);
+}
+
+.map-live-badge[data-mode="est"] {
+  background: var(--warn);
+  color: var(--fixed-ink);
+}
+
+.map-live-badge[data-mode="demo"] {
+  background: var(--hi);
+  color: var(--fixed-ink);
+}
+
+.map-live-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.map-live-next {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-live-meta {
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-live-follow {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: var(--fs-micro);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+  border: 0;
+}
+
+.map-live-follow.on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.map-nearby-split {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px);
+  z-index: 5;
+  max-width: 480px;
+  margin-inline: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.map-nearby-split[hidden] {
+  display: none;
+}
+
+.map-nearby-split-btn {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  color: var(--ink);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-nearby-split:not([hidden]) ~ .map-pick-pill {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 112px);
+}
+
+/* Here: side-by-side Local & Metro nearby cards */
+.nb-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px 4px;
+}
+
+.nb-split[hidden] {
+  display: none;
+}
+
+.nb-card {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 10px 12px;
+  min-height: 60px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+  text-align: left;
+}
+
+.nb-card-lab {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.nb-card-name {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-card-meta {
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Here: Public Safety & Free Utility Helplines */
+.help-fold {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.help-fold summary {
+  min-height: 46px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.help-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-fold summary::before {
+  content: '+ ';
+}
+
+.help-fold[open] summary::before {
+  content: '– ';
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.help-card {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--fs-micro);
+  line-height: 1.3;
+}
+
+.help-card b {
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.help-metro {
+  padding: 0 14px 10px;
+  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-size: var(--fs-micro);
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.help-acts {
+  padding: 0 12px 10px;
+}
+
+.help-sos {
+  width: 100%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border: 0;
+}
+
+.help-note {
+  padding: 0 14px 14px;
+  font-size: var(--fs-micro);
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.45;
 }
 
 /* ==========================================================================

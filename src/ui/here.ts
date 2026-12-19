@@ -12,6 +12,7 @@ import {
   type TravelDir,
 } from '../core/everyday';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
+import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { AlarmMode, StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
@@ -236,11 +237,27 @@ export function mountHere(
       <details class="nearby-fold">
         <summary>Nearby</summary>
         <div class="sec"><span class="lab" id="nbFrom"></span></div>
+        <div class="nb-split" id="nbSplit" hidden></div>
         <div class="rows" id="nearby">
           <div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I'm here".</div>
         </div>
       </details>
     </div>
+    <details class="help-fold">
+      <summary>Helplines &amp; free info</summary>
+      <div class="help-grid">
+        <a class="help-card" href="tel:112"><strong>112</strong><span>Emergency (Police / Fire / Med)</span></a>
+        <a class="help-card" href="tel:139"><strong>139</strong><span>Rail Madad (CR / WR / Harbour)</span></a>
+        <a class="help-card" href="tel:1512"><strong>1512</strong><span>GRP Railway Police</span></a>
+        <a class="help-card" href="tel:182"><strong>182</strong><span>RPF Railway Security</span></a>
+        <a class="help-card" href="tel:108"><strong>108</strong><span>Ambulance</span></a>
+      </div>
+      <div class="help-metro">L1: 022-30310900 · L2A/7: 1800-889-0505 · L3: 1800-120-0033</div>
+      <div class="help-acts">
+        <button type="button" class="help-sos" data-action="share-live">Copy SOS location</button>
+      </div>
+      <p class="help-note">STN. Mumbai is 100% free, offline-first, ad-free, and needs no account or login. Live tracking uses your phone GPS locally — never uploaded.</p>
+    </details>
   `;
 
   const statusEl = container.querySelector<HTMLElement>('.status')!;
@@ -286,6 +303,7 @@ export function mountHere(
   const alarmActsEl = container.querySelector<HTMLElement>('.alarm-acts')!;
   const commuteEl = container.querySelector<HTMLElement>('.commute-bar')!;
   const nbFromEl = container.querySelector<HTMLElement>('#nbFrom')!;
+  const nbSplitEl = container.querySelector<HTMLElement>('#nbSplit')!;
   const nearbyEl = container.querySelector<HTMLElement>('#nearby')!;
 
   let lastInput: HereRenderInput | null = null;
@@ -470,6 +488,8 @@ export function mountHere(
     const r = input.tracker.state;
     if (!r || r.nearby.length === 0) {
       nbFromEl.textContent = '';
+      nbSplitEl.hidden = true;
+      nbSplitEl.innerHTML = '';
       nearbyEl.innerHTML =
         '<div class="note">Start GPS, run the demo, or tap a station in Lines and choose "I\'m here".</div>';
       return;
@@ -485,6 +505,41 @@ export function mountHere(
       includeUpcoming: input.store.includeUpcoming,
       includeSuspended: input.store.includeSuspended,
     };
+
+    const coord = input.tracker.estCoord ?? input.tracker.fix;
+    if (coord) {
+      const localNearest = nearestStations(idx, coord.lat, coord.lng, 1, {
+        ...opts,
+        rideMode: 'local',
+      })[0];
+      const metroNearest = nearestStations(idx, coord.lat, coord.lng, 1, {
+        ...opts,
+        rideMode: 'metro',
+      })[0];
+      const cards: string[] = [];
+      const pushNbCard = (label: string, item: { stationId: string; distM: number } | undefined): void => {
+        if (!item) return;
+        const st = idx.stationMap.get(item.stationId);
+        if (!st) return;
+        cards.push(`<button type="button" class="nb-card" data-s="${esc(item.stationId)}">
+          <span class="nb-card-lab">${esc(label)}</span>
+          <span class="nb-card-name">${esc(st.name)}</span>
+          <span class="nb-card-meta">${esc(fmtDist(item.distM))} · ${walkMinutes(item.distM)} min</span>
+        </button>`);
+      };
+      pushNbCard('Local', localNearest);
+      pushNbCard('Metro', metroNearest);
+      if (cards.length > 0) {
+        nbSplitEl.innerHTML = cards.join('');
+        nbSplitEl.hidden = false;
+      } else {
+        nbSplitEl.hidden = true;
+        nbSplitEl.innerHTML = '';
+      }
+    } else {
+      nbSplitEl.hidden = true;
+      nbSplitEl.innerHTML = '';
+    }
 
     const nearbyKey = r.nearby
       .slice(0, 6)
