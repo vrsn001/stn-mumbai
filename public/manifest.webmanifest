@@ -1,25 +1,54 @@
 {
   "name": "STN. Mumbai",
   "short_name": "STN.",
+  "description": "Offline-first Mumbai local rail and metro live tracker, schematic map, route planner, and stop alarm.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b0b0b",
-  "theme_color": "#0b0b0b",
+  "orientation": "any",
+  "background_color": "#0f1012",
+  "theme_color": "#0f1012",
   "shortcuts": [
-    { "name": "Here", "short_name": "Here", "url": "./#here" },
-    { "name": "Route", "short_name": "Route", "url": "./#route" },
-    { "name": "Map", "short_name": "Map", "url": "./#map" }
+    {
+      "name": "Live tracker & alarm",
+      "short_name": "Here",
+      "description": "Track your train and stop alarm",
+      "url": "./#here",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Plan a route",
+      "short_name": "Route",
+      "description": "Offline fast/slow route & fare estimate",
+      "url": "./#route",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Open Mumbai map",
+      "short_name": "Map",
+      "description": "Interactive rail, metro & water map",
+      "url": "./#map",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Browse lines & hours",
+      "short_name": "Lines",
+      "description": "Timetables and stops for all 18 lines",
+      "url": "./#lines",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ],
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

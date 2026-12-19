@@ -23,6 +23,7 @@ interface StopMatch {
 }
 
 const DISTANCE_FALLBACK_M = 1300;
+const DISTANCE_FALLBACK_2_STOP_M = 2200;
 const CUM_TOLERANCE_M = 1;
 
 function inactiveStatus(): AlarmStatus {
@@ -320,6 +321,7 @@ export function evaluateTripAlarm(
   singleDestId: string | null,
   singleFired: boolean,
   tracker: TrackerState,
+  leadStops: 1 | 2 = 1,
 ): AlarmStatus {
   let leg: RideLeg | null = null;
   let targetId: string | null = null;
@@ -360,8 +362,8 @@ export function evaluateTripAlarm(
           ? stopMatch.left
           : stopMatch.left + 1;
     const rawHit = stopMatch.atStop
-      ? stopMatch.left === 0 || stopMatch.left === 1
-      : stopMatch.left === 0;
+      ? stopMatch.left >= 0 && stopMatch.left <= leadStops
+      : stopMatch.left >= 0 && stopMatch.left <= leadStops - 1;
     return {
       active: true,
       hit: !alreadyAlerted && rawHit,
@@ -374,7 +376,8 @@ export function evaluateTripAlarm(
     };
   }
 
-  const rawDistHit = distM !== null && distM < DISTANCE_FALLBACK_M && tracker.mode !== 'manual';
+  const thresholdM = leadStops === 2 ? DISTANCE_FALLBACK_2_STOP_M : DISTANCE_FALLBACK_M;
+  const rawDistHit = distM !== null && distM < thresholdM && tracker.mode !== 'manual';
   return {
     active: true,
     hit: !alreadyAlerted && rawDistHit,

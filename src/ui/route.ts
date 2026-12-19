@@ -5,6 +5,7 @@ import {
   fastDecision,
   leaveByText,
   localLabel,
+  platformExitGuide,
   routeShareText,
   routeShareUrl,
   shortLoopTrap,
@@ -172,9 +173,10 @@ export function mountRoute(
 
   const legHtml = (leg: RouteLeg, i: number): string => {
     if (leg.kind === 'walk') {
+      const tip = platformExitGuide(leg.fromId);
       return `<div class="leg walk"><div class="c"></div><div class="b">
         <div class="big">Walk ~${fmtMin(leg.minutes)} min</div>
-        <div class="leg-meta">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))} · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}</div>
+        <div class="leg-meta">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))} · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}${tip ? `<br>${esc(tip)}` : ''}</div>
       </div></div>`;
     }
     const line = idx.lineMap.get(leg.lineId);

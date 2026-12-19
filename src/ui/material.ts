@@ -1,4 +1,5 @@
 import '@material/web/ripple/ripple.js';
+import '@material/web/progress/circular-progress.js';
 
 const RIPPLE_SELECTOR = 'button, .tabs a, .row[role="option"], .row[role="button"]';
 

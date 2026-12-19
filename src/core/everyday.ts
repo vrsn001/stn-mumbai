@@ -274,6 +274,35 @@ export function localLabel(id: string): string | null {
   return `${local.hi} · ${local.mr}`;
 }
 
+/** Platform door-side & exit-gate hints for major Mumbai hubs (typical — check platform board). */
+const PLATFORM_EXITS: Record<string, string> = {
+  r_churchgate: 'Terminal stop — doors open to main concourse. Exits: Oval / Eros / Flora Fountain subway.',
+  r_csmt: 'Terminal stop — long indoor walk to heritage Fort exit. South exit for BEST buses.',
+  r_dadar: 'WR↔CR FOB is mid-platform. Typical: WR West exit (S.B. Marg), CR East exit (Tilak Bridge).',
+  r_kurla: 'Central & Harbour separated by a wide concourse. East exit for LTT & autos; West for LBS.',
+  r_andheri: 'Metro Line 1 skywalk sits at the north-east end. West exit for SV Road; East for Gokhale Bridge.',
+  r_ghatkopar: 'Metro Line 1 sits directly above the middle FOB. Follow overhead signs toward concourse gates.',
+  r_thane: 'Trans-Harbour platforms sit at the north end. East for station bus depot; West for Kopri.',
+  r_bandra: 'West exit for Hill/Linking Road. East exit for BKC feeder buses & autos.',
+  r_borivali: 'Major WR halt — use north FOB for Metro 2A/7 link; both East & West exits open.',
+  r_lowerparel: 'Peak crush: use the north FOB for Kamala Mills / Peninsula Corporate Park.',
+  r_parel: 'West FOB crosses straight over to Prabhadevi (Elphinstone) on Western.',
+  r_prabhadevi: 'East FOB crosses straight over to Parel on Central.',
+  m1_marolnaka: 'Use concourse escalators directly down to underground Aqua Line 3.',
+  m3_marolnaka: 'Use lifts/escalators straight up to elevated Metro Line 1.',
+  m1_versova: 'Elevated terminus — stairs/lifts down to auto stand (Yari Rd / Beach).',
+  m1_ghatkopar: 'Skywalk gate feeds directly into Central Line FOB.',
+  m2a_dahisareast: 'Hub concourse links Line 2A, Line 7, and Line 9 — follow gate signage.',
+  m3_cuffeparade: 'Underground terminus — lifts & escalators to WTC / Colaba / Navy Nagar exits.',
+  m3_aareyjvlr: 'Underground terminus — exit toward JVLR BEST feeder buses.',
+};
+
+/** Typical platform door-side / FOB / exit gate note. Null when unavailable. */
+export function platformExitGuide(stationId: string | null): string | null {
+  if (!stationId) return null;
+  return PLATFORM_EXITS[stationId] ?? null;
+}
+
 /** Exit and change note for a hub. Null when this station has no written guide. */
 export function stationGuide(id: string): string | null {
   return GUIDES[id] ?? null;

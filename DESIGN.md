@@ -1,17 +1,15 @@
 ---
 name: STN. Mumbai
-description: Operate-mode commute screen for a moving Mumbai train. Warm paper and ink, official line colors as the only hue, readable at a glance.
+description: Material 3 Expressive commute companion for a moving Mumbai train. Brand-matched warm paper, deep ink, and transit yellow mapped onto official M3 tonal roles, with real @material/web ripples and GPS spinner.
 colors:
-  signal-paper: "#f1efe8"
-  signal-paper-deep: "#e5e2d8"
-  ink: "#0b0b0b"
-  pencil: "#5b5a55"
-  rule: "#c8c4b8"
-  night-coach: "#0b0b0b"
-  night-coach-raised: "#161614"
-  night-ink: "#f1efe8"
-  night-pencil: "#a3a199"
-  night-rule: "#3f3c36"
+  primary-light: "#161614"
+  primary-dark: "#ffd400"
+  primary-container-light: "#ffd400"
+  surface-light: "#f4f2eb"
+  card-light: "#ffffff"
+  surface-dark: "#0f1012"
+  card-dark: "#1a1c20"
+  card-tonal-dark: "#23262b"
   highlight: "#ffd400"
   live-green: "#00c853"
   estimate-orange: "#ff9100"
@@ -52,74 +50,34 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
 rounded:
-  control: "8px"
-spacing:
-  xs: "6px"
-  sm: "10px"
-  md: "14px"
-  lg: "18px"
-components:
-  button:
-    backgroundColor: "{colors.signal-paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "10px 14px"
-    height: "46px"
-  button-inverse:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.signal-paper}"
-    rounded: "{rounded.control}"
-    padding: "10px 14px"
-    height: "46px"
-  input:
-    backgroundColor: "{colors.signal-paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "10px 12px"
-    height: "46px"
-  tab:
-    backgroundColor: "{colors.signal-paper}"
-    textColor: "{colors.ink}"
-    height: "64px"
-  tab-active:
-    backgroundColor: "{colors.signal-paper-deep}"
-    textColor: "{colors.ink}"
-    height: "64px"
-  chip:
-    backgroundColor: "{colors.signal-paper-deep}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "2px 6px"
+  small: "8px"
+  medium: "12px"
+  large: "16px"
+  extra-large: "28px"
+  full: "9999px"
+elevation:
+  level-1: "var(--md-sys-elevation-1)"
+  level-2: "var(--md-sys-elevation-2)"
+  level-3: "var(--md-sys-elevation-3)"
+  level-4: "var(--md-sys-elevation-4)"
 ---
 
-# Design System: STN. Mumbai
+# STN. Mumbai — Material 3 Expressive Design System
 
-<!-- impeccable:design-map -->
-Name: STN. Mumbai
-Colors: primary: ink #0b0b0b; secondary: highlight #ffd400; tertiary: alert-red #f2262e; neutral: signal-paper #f1efe8; tertiary: estimate-orange #ff9100; tertiary: live-green #00c853
-Fonts: Fraunces (station titles) + Figtree (metrics, body, UI, labels)
-Spacing: xs 6px, sm 10px, md 14px, lg 18px
-Radius: control 8px
-North Star: Read the next stop on a moving train
-Rules:
-- The Only Hue Rule. Colour means a line or a state.
-- The Honest Estimate Rule. Anything not from a live fix is orange and says ESTIMATED.
-- Two calm voices. Fraunces 600 (32–40px, normal case) for station names only; Figtree for metrics (22px tabular numbers), body (16px), buttons, labels (13px), and lists.
-- Borders are 1px in the warm rule colour (#c8c4b8 in Daylight, #3f3c36 at night). Buttons, inputs, chips, toasts, and sheets use 8px corners. The tab bar stays full-bleed with a 1px top rule; the active tab uses heavier type, raised paper ground, and a leading dot.
-- Uppercase is only for short line-code chips.
-- A pressed button darkens its face. It does not shift.
-Don't:
-- Don't add shadows, gradients, glass, or decorative illustration.
-- Don't use hue for anything that is not a line or a state.
-- Don't set type above 40px, and don't use a fluid size whose max is above 40px.
-- Don't uppercase buttons, tabs, labels, toasts, or badges.
-- Don't add onboarding splash screens or marketing chrome to the live rider view.
-- Don't let OS dark mode silently override the Daylight default.
-Do:
-- Do keep Daylight paper #f1efe8 and ink #0b0b0b as the default. Night is an explicit theme.
-- Do show ESTIMATED, NO GPS, or APPROXIMATE whenever data is not a live verified fix.
-- Do choose text colour over a line colour by measured contrast, and use ink on alert red.
-- Do keep every control at least 46px tall.
-- Do keep focus rings theme-aware: ink on Daylight paper, Highlight Yellow in Night, swapped on inverse surfaces, always at least 3:1 against the adjacent surface. Highlight Yellow is the full-screen alarm ground.
-- Do disable all motion under `prefers-reduced-motion`; state must read without animation.
-Full: .impeccable/design-full.md (read a section when you need its detail)
+Built on **official `@material/web` (`v2.5.0`)** interactive primitives (`<md-ripple>`, `<md-circular-progress>`) layered cleanly onto native HTML `<button>`, `<a>`, and `<dialog>` semantics so keyboard navigation, accessibility, and offline PWA speed remain intact.
+
+## Core Principles
+1. **Tonal hierarchy in both Daylight & Night Coach.**
+   - Light mode uses crisp white cards (`#ffffff`) over warm signal paper (`#f4f2eb`).
+   - Dark mode elevates cards **lighter** than the canvas (`#1a1c20` / `#23262b` over `#0f1012`) following Material 3 dark-theme elevation rules.
+2. **Every screen edge respects notches, Dynamic Island, pinhole cameras, and gesture bars.**
+   - `viewport-fit=cover` with `env(safe-area-inset-top|right|bottom|left)` on `.top`, `.main`, `.tabs`, `#mapBox`, `.mctl`, `.map-key-wrap`, `.map-route-card`, `.map-pick-pill`, `.map-nearby`, `.sheet`, `.picker-modal`, `.ticket-modal`, and `.toast`.
+3. **Genuine Material 3 shape & motion grammar.**
+   - Full-pill (`9999px`) buttons, segmented `Local | Metro` control, navigation bar/rail active indicators, and search field.
+   - `16px` elevated tonal cards (`--md-sys-shape-corner-large`), `28px` modal bottom sheet with drag handle pill & dialogs (`--md-sys-shape-corner-extra-large`).
+   - All motion uses M3 emphasized curves (`--md-sys-motion-easing-*`) and disables cleanly under `prefers-reduced-motion: reduce`.
+4. **Mumbai-specific typography & honesty.**
+   - Station titles use **Fraunces** (600); body, controls, metrics, and schematic labels use **Figtree** with `tabular-nums`.
+   - Line codes on `.chip` and `.ln .sw` are the only uppercase chrome.
+   - Estimates (`ESTIMATED`, fare bands, typical hours, FOB/exit tips) are explicitly labeled and never disguised as live railway feeds.
+5. **Minimum `46px` touch targets** across primary controls, zoom buttons, map key chips, and navigation items.

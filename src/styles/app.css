@@ -2944,11 +2944,14 @@ input:focus {
   background: var(--md-sys-color-surface-container-lowest);
 }
 
-/* M3 Top App Bar & Segmented Mode Switch */
+/* M3 Top App Bar & Segmented Mode Switch (notch / Dynamic Island / landscape safe-area ready) */
 .top {
   background: var(--md-sys-color-surface-container-low);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-1);
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .top .brand {
@@ -2991,7 +2994,7 @@ input:focus {
   left: 3px;
   width: calc(50% - 3px);
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
 }
 
@@ -3011,14 +3014,22 @@ input:focus {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-/* M3 Bottom Navigation Bar (Mobile) & Navigation Rail (Desktop) */
+/* M3 Bottom Navigation Bar (Mobile) & Navigation Rail (Desktop) — safe-area insets for all notches/gesture bars */
+.main {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
+}
+
 .tabs {
   background: var(--md-sys-color-surface-container-low);
   border-top: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-2);
   gap: 4px;
   padding-top: 6px;
-  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  padding-left: max(6px, env(safe-area-inset-left));
+  padding-right: max(6px, env(safe-area-inset-right));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 .tabs a,
@@ -3026,7 +3037,7 @@ input:focus {
   border-right: 0;
   border-radius: var(--md-sys-shape-corner-full);
   min-height: 48px;
-  margin: 0 4px;
+  margin: 0 2px;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 600;
@@ -3046,26 +3057,65 @@ input:focus {
   display: none;
 }
 
-/* M3 Elevated Tonal Cards across HERE, ROUTE, LINES */
+/* GPS lock spinner from @material/web */
+.gps-spin {
+  --md-circular-progress-size: 16px;
+  --md-circular-progress-active-indicator-width: 14;
+  --md-circular-progress-active-indicator-color: var(--md-sys-color-primary);
+  flex: none;
+}
+
+/* M3 Elevated Tonal Cards across HERE, ROUTE, LINES (lighter than canvas in dark mode!) */
 .status {
+  margin: 10px 12px 0;
   border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  padding: 8px 14px;
+}
+
+.status.idle {
+  background: var(--card-tonal);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .hero {
-  background: var(--md-sys-color-surface-container-lowest);
-  border-bottom: 0;
-  border-left: 8px solid var(--lc);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
   margin: 10px 12px 0;
-  padding: 16px 18px;
+  padding: 18px 20px;
   box-shadow: var(--md-sys-elevation-1);
+}
+
+.hero .hero-pre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero .hero-pre::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--lc);
+  flex: none;
+}
+
+.ride-cue {
+  margin: 8px 14px 0;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .cells {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
   overflow: hidden;
 }
@@ -3077,28 +3127,119 @@ input:focus {
 
 .strip {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
 }
 
-.acts,
+/* Primary GPS button sits cleanly without a redundant dark outer card */
+.acts {
+  margin: 12px 12px 0;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.acts button.inv {
+  min-height: 54px;
+  font-size: var(--fs-control);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
 .commute-bar,
 .day-board,
 .alarm,
 .corridor-bar {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 
 .alarm.active {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
+  border-color: transparent;
+}
+
+.walk-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  box-shadow: var(--md-sys-elevation-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.walk-timer-bar[hidden] {
+  display: none;
+}
+
+.walk-timer-main {
+  display: grid;
+  gap: 2px;
+}
+
+.walk-timer-time {
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.walk-timer-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.walk-timer-acts button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: var(--fs-label);
+  border: 0;
+  background: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary);
+}
+
+.alarm-prefs {
+  display: grid;
+  gap: 8px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.alarm-pref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.alarm-pref-row .lab {
+  min-width: 72px;
+}
+
+.alarm-pref-row button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: var(--fs-micro);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 0;
+}
+
+.alarm-pref-row button.on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
 }
 
 .commute-bar button {
@@ -3110,9 +3251,9 @@ input:focus {
 .more-tools,
 .nearby-fold {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
   overflow: hidden;
 }
@@ -3138,9 +3279,9 @@ input:focus {
 .form {
   margin: 10px 12px;
   padding: 16px;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
 }
 
@@ -3177,8 +3318,8 @@ input:focus {
 .res-empty {
   margin: 10px 12px 0;
   border-radius: var(--md-sys-shape-corner-large);
-  border-bottom: 0;
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
 }
 
@@ -3190,17 +3331,17 @@ input:focus {
 /* M3 LINES Cards */
 .ln-toggles {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
 }
 
 .ln {
   margin: 10px 12px 0;
-  border-bottom: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--card-bg);
   box-shadow: var(--md-sys-elevation-1);
   overflow: hidden;
 }
@@ -3217,11 +3358,21 @@ input:focus {
   padding: 2px 8px;
 }
 
-/* M3 Floating Map Chrome */
+/* M3 Floating Map Chrome (notch & gesture-bar safe on all devices & orientations) */
+#mapBox {
+  height: calc(100vh - var(--header-h) - var(--tab-h));
+  height: calc(100dvh - var(--header-h) - var(--tab-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.mctl {
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px);
+}
+
 .mctl button {
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-2);
 }
 
@@ -3229,18 +3380,23 @@ input:focus {
   border-radius: var(--md-sys-shape-corner-full);
 }
 
+.map-key-wrap {
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+  right: max(10px, env(safe-area-inset-right));
+}
+
 .map-key-toggle {
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container-lowest);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-2);
   padding: 8px 16px;
 }
 
 .map-key {
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-3);
   padding: 14px 16px;
 }
@@ -3252,7 +3408,7 @@ input:focus {
 
 .map-key-filters button {
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-highest);
   border: 0;
 }
 
@@ -3262,16 +3418,18 @@ input:focus {
 }
 
 .map-route-card {
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+  left: max(10px, env(safe-area-inset-left));
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-3);
   padding: 14px 16px;
 }
 
 .map-route-note {
   border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-highest);
 }
 
 .map-route-acts button {
@@ -3289,12 +3447,16 @@ input:focus {
 .map-pick-pill {
   border: 0;
   box-shadow: var(--md-sys-elevation-3);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
 }
 
 .map-nearby {
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-2);
 }
 
@@ -3305,9 +3467,11 @@ input:focus {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-/* M3 Modal Bottom Sheet with drag handle pill */
+/* M3 Modal Bottom Sheet with drag handle pill & notch-safe padding */
 .sheet {
   background: var(--md-sys-color-scrim);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .sheet::backdrop {
@@ -3319,6 +3483,7 @@ input:focus {
   border: 0;
   border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
   box-shadow: var(--md-sys-elevation-4);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 .sheet .p::before {
@@ -3345,11 +3510,12 @@ input:focus {
 /* M3 Modal Dialog (Ticket) */
 .ticket-modal {
   background: var(--md-sys-color-scrim);
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 .ticket-modal .ticket-card {
-  background: var(--md-sys-color-surface-container-high);
-  border: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-extra-large);
   box-shadow: var(--md-sys-elevation-3);
   padding: 24px;
@@ -3358,7 +3524,7 @@ input:focus {
 .ticket-modal .ticket-route {
   border: 0;
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .ticket-modal .ticket-link {
@@ -3393,7 +3559,7 @@ input:focus {
   background: var(--md-sys-color-surface);
 }
 
-/* M3 Snackbar / Toast */
+/* M3 Snackbar / Toast (above bottom nav + gesture bar) */
 .toast {
   background: var(--md-sys-color-inverse-surface);
   color: var(--md-sys-color-inverse-on-surface);
@@ -3401,6 +3567,7 @@ input:focus {
   border-radius: var(--md-sys-shape-corner-medium);
   box-shadow: var(--md-sys-elevation-3);
   padding: 14px 18px;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
 }
 
 .sw-toast {
@@ -3419,7 +3586,7 @@ input:focus {
     border-top: 0;
     border-right: 1px solid var(--md-sys-color-outline-variant);
     box-shadow: none;
-    padding: 12px 10px env(safe-area-inset-bottom);
+    padding: 12px 10px max(12px, env(safe-area-inset-bottom));
   }
   .tabs a,
   .tabs button {
@@ -3427,6 +3594,9 @@ input:focus {
     margin: 2px 0;
     padding: 0 18px;
     border-radius: var(--md-sys-shape-corner-full);
+  }
+  .main {
+    padding-bottom: 24px;
   }
   .ride-switch {
     margin: 6px 12px;

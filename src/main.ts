@@ -62,9 +62,34 @@ let mapRoute: RoutePlan | null = null;
 let tab: Tab = 'here';
 let watchId: number | null = null;
 let demoTimer: ReturnType<typeof setInterval> | null = null;
+let walkTimer: { targetName: string; endMs: number } | null = null;
+let walkTick: ReturnType<typeof setInterval> | null = null;
 let demoDist = 0;
 let demoLineId = 'L1';
-let alarm: AlarmStatus = evaluateTripAlarm(idx, null, null, false, tracker);
+let alarm: AlarmStatus = evaluateTripAlarm(idx, null, null, false, tracker, store.alarmLeadStops);
+
+function stopWalkTimer(): void {
+  if (walkTick !== null) clearInterval(walkTick);
+  walkTick = null;
+  walkTimer = null;
+}
+
+function startWalkTimer(targetName: string, minutes: number): void {
+  stopWalkTimer();
+  const durSec = Math.max(60, Math.round(minutes * 60));
+  walkTimer = { targetName, endMs: Date.now() + durSec * 1000 };
+  walkTick = setInterval(() => {
+    if (!walkTimer) {
+      stopWalkTimer();
+      return;
+    }
+    if (Date.now() >= walkTimer.endMs) {
+      stopWalkTimer();
+      toast('Transfer walk window done');
+    }
+    renderAll();
+  }, 1000);
+}
 
 applyTheme(store.theme);
 
@@ -140,8 +165,18 @@ const header = mountHeader($('hdr'), {
 });
 
 const overlay = mountAlarmOverlay($('boom'), {
-  onDismiss: () => {
+  onDismiss: (kind) => {
     overlay.stop();
+    if (kind === 'interchange' && store.activeTrip) {
+      const legs = store.activeTrip.plan.legs;
+      const walkLeg = legs.slice(store.activeTrip.activeLegIndex + 1).find((l) => l.kind === 'walk');
+      const targetName =
+        alarm.targetName ??
+        (walkLeg ? idx.stationMap.get(walkLeg.toId)?.name : null) ??
+        'next platform';
+      const mins = walkLeg ? Math.max(1, walkLeg.minutes) : 4;
+      startWalkTimer(targetName, mins);
+    }
     renderAll();
   },
 });
@@ -422,6 +457,28 @@ const here = mountHere($('v-here'), idx, {
     setStore({ routeFrom: store.lastTrip.toId, routeTo: store.lastTrip.fromId });
     navigate('route');
   },
+  onAlarmLead: (stops) => {
+    setStore({ alarmLeadStops: stops });
+    toast(stops === 2 ? 'Alarm set to 2 stops before' : 'Alarm set to 1 stop before');
+  },
+  onAlarmMode: (mode) => {
+    setStore({ alarmMode: mode });
+    toast(mode === 'loud' ? 'Loud 880 Hz alarm' : mode === 'chime' ? 'Soft chime alarm' : 'Vibrate only alarm');
+  },
+  onSkipWalkTimer: () => {
+    stopWalkTimer();
+    if (store.activeTrip) {
+      const next = advanceTripLeg(store.activeTrip);
+      if (next) setStore({ activeTrip: next });
+      else clearAlarm();
+    } else {
+      renderAll();
+    }
+  },
+  onStopWalkTimer: () => {
+    stopWalkTimer();
+    renderAll();
+  },
   onSelectStation: openSheet,
   onToast: toast,
 });
@@ -506,9 +563,16 @@ const lines = mountLines($('v-lines'), idx, {
 
 // ---- render loop --------------------------------------------------------
 function evaluateAlarm(): void {
-  alarm = evaluateTripAlarm(idx, store.activeTrip, store.singleDest, singleFired, tracker);
+  alarm = evaluateTripAlarm(
+    idx,
+    store.activeTrip,
+    store.singleDest,
+    singleFired,
+    tracker,
+    store.alarmLeadStops,
+  );
   if (!alarm.hit) return;
-  overlay.trigger(alarm);
+  overlay.trigger(alarm, store.alarmMode);
   if (store.activeTrip) {
     const alerted = [...store.activeTrip.alertedLegs];
     alerted[store.activeTrip.activeLegIndex] = true;
@@ -521,9 +585,11 @@ function evaluateAlarm(): void {
 function renderAll(): void {
   evaluateAlarm();
   const nowMs = Date.now();
+  const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
+  const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
   header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode });
   document.documentElement.dataset.ride = store.rideMode;
-  if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs });
+  if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
   else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
   else if (tab === 'map') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null });

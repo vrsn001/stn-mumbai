@@ -3,6 +3,7 @@ import {
   coachCard,
   lineTimetable,
   localLabel,
+  platformExitGuide,
   shortLoopTrap,
   stationGuide,
   stepFreeNote,
@@ -241,8 +242,10 @@ export function mountSheet(
     if (local) guideBits.push(`<div class="local-name">${esc(local)}</div>`);
     const trap = shortLoopTrap(stationId);
     if (trap) guideBits.push(`<div><span class="lab">Watch the board</span>${esc(trap)}</div>`);
+    const exitGuide = platformExitGuide(stationId);
+    if (exitGuide) guideBits.push(`<div><span class="lab">Exit &amp; FOB (typical)</span>${esc(exitGuide)}</div>`);
     const guide = stationGuide(stationId);
-    if (guide) guideBits.push(`<div>${esc(guide)}</div>`);
+    if (guide && guide !== exitGuide) guideBits.push(`<div>${esc(guide)}</div>`);
     if (primaryLine) {
       const tt = lineTimetable(primaryLine.id);
       if (tt && tt.firstTrain !== '—') {

@@ -13,12 +13,17 @@ import {
 } from '../core/everyday';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
-import type { StoreData } from '../core/store';
+import type { AlarmMode, StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { esc, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { iconAlert, iconHome, iconSwap, iconWork } from './icons';
+
+export interface WalkTimerState {
+  targetName: string;
+  remainingSec: number;
+}
 
 export interface HereRenderInput {
   tracker: TrackerState;
@@ -26,6 +31,7 @@ export interface HereRenderInput {
   alarm: AlarmStatus;
   gpsError?: string | null;
   nowMs?: number;
+  walkTimer?: WalkTimerState | null;
 }
 
 export interface HereCallbacks {
@@ -45,6 +51,10 @@ export interface HereCallbacks {
   onToggleLocal?: () => void;
   onToggleWeekday?: () => void;
   onReverse?: () => void;
+  onAlarmLead?: (stops: 1 | 2) => void;
+  onAlarmMode?: (mode: AlarmMode) => void;
+  onSkipWalkTimer?: () => void;
+  onStopWalkTimer?: () => void;
   onSelectStation: (stationId: string) => void;
   onToast?: (msg: string) => void;
 }
@@ -182,6 +192,16 @@ export function mountHere(
           ${iconAlert(16)}
           <span>Screen unlocked or in the background. Keep this tab open for the alarm.</span>
         </div>
+        <div class="walk-timer-bar" hidden role="status" aria-live="polite">
+          <div class="walk-timer-main">
+            <span class="lab walk-timer-label">Transfer walk</span>
+            <span class="walk-timer-time">0:00</span>
+          </div>
+          <div class="walk-timer-acts">
+            <button type="button" data-action="walk-next">Next leg</button>
+            <button type="button" data-action="walk-stop">Dismiss</button>
+          </div>
+        </div>
         <div class="alarm">
           <div class="t">
             <div class="lab alarm-kind-lab">Stop alarm</div>
@@ -196,6 +216,19 @@ export function mountHere(
           <div class="more-acts">
             <button type="button" data-action="toggle-wake" aria-pressed="false">Screen on</button>
             <button type="button" data-action="act-third">Demo ride</button>
+          </div>
+          <div class="alarm-prefs" role="group" aria-label="Alarm settings">
+            <div class="alarm-pref-row">
+              <span class="lab">Warn</span>
+              <button type="button" data-alarm-lead="1" aria-pressed="true">1 stop</button>
+              <button type="button" data-alarm-lead="2" aria-pressed="false">2 stops</button>
+            </div>
+            <div class="alarm-pref-row">
+              <span class="lab">Alert</span>
+              <button type="button" data-alarm-mode="loud" aria-pressed="true">Loud</button>
+              <button type="button" data-alarm-mode="chime" aria-pressed="false">Chime</button>
+              <button type="button" data-alarm-mode="vibrate" aria-pressed="false">Vibrate</button>
+            </div>
           </div>
           <div class="day-board"></div>
         </details>
@@ -243,6 +276,9 @@ export function mountHere(
   const wakeBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-wake"]')!;
   const thirdBtn = container.querySelector<HTMLButtonElement>('[data-action="act-third"]')!;
   const wakeWarnEl = container.querySelector<HTMLElement>('.wakelock-warn')!;
+  const walkTimerEl = container.querySelector<HTMLElement>('.walk-timer-bar')!;
+  const walkTimerLabelEl = container.querySelector<HTMLElement>('.walk-timer-label')!;
+  const walkTimerTimeEl = container.querySelector<HTMLElement>('.walk-timer-time')!;
   const alarmEl = container.querySelector<HTMLElement>('.alarm')!;
   const alarmKindLabEl = container.querySelector<HTMLElement>('.alarm-kind-lab')!;
   const alarmTitleEl = container.querySelector<HTMLElement>('.alarm-title')!;
@@ -794,7 +830,29 @@ export function mountHere(
     }
     syncWakeUi();
 
-    // 7. Alarm bar
+    // 7. Transfer walk countdown timer & alarm prefs
+    const wt = input.walkTimer;
+    if (wt && wt.remainingSec > 0) {
+      walkTimerEl.hidden = false;
+      const mins = Math.floor(wt.remainingSec / 60);
+      const secs = wt.remainingSec % 60;
+      walkTimerLabelEl.textContent = `Walk to transfer · ${wt.targetName}`;
+      walkTimerTimeEl.textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+    } else {
+      walkTimerEl.hidden = true;
+    }
+    for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-alarm-lead]')) {
+      const on = Number(btn.dataset.alarmLead) === store.alarmLeadStops;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-alarm-mode]')) {
+      const on = btn.dataset.alarmMode === store.alarmMode;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+
+    // 8. Alarm bar
     const trip = store.activeTrip;
     alarmEl.hidden = !alarm.active;
     alarmEl.classList.toggle('active', alarm.active);
@@ -868,6 +926,21 @@ export function mountHere(
     if (snapBtn) {
       const stationId = snapBtn.getAttribute('data-snap-station');
       if (stationId) callbacks.onSnapStation(stationId);
+      return;
+    }
+
+    const leadBtn = target.closest<HTMLButtonElement>('[data-alarm-lead]');
+    if (leadBtn) {
+      const stops = Number(leadBtn.dataset.alarmLead) === 2 ? 2 : 1;
+      callbacks.onAlarmLead?.(stops);
+      return;
+    }
+
+    const modeBtn = target.closest<HTMLButtonElement>('[data-alarm-mode]');
+    if (modeBtn) {
+      const raw = modeBtn.dataset.alarmMode;
+      const mode: AlarmMode = raw === 'chime' || raw === 'vibrate' ? raw : 'loud';
+      callbacks.onAlarmMode?.(mode);
       return;
     }
 
@@ -945,6 +1018,12 @@ export function mountHere(
         break;
       case 'reverse-last':
         callbacks.onReverse?.();
+        break;
+      case 'walk-next':
+        callbacks.onSkipWalkTimer?.();
+        break;
+      case 'walk-stop':
+        callbacks.onStopWalkTimer?.();
         break;
     }
   };

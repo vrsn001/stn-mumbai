@@ -1,11 +1,12 @@
 import type { AlarmKind, AlarmStatus } from '../core/alarm';
+import type { AlarmMode } from '../core/store';
 
 export interface AlarmOverlayCallbacks {
   onDismiss: (kind: AlarmKind | null) => void;
 }
 
 export interface AlarmOverlayController {
-  trigger: (status: AlarmStatus) => void;
+  trigger: (status: AlarmStatus, mode?: AlarmMode) => void;
   stop: () => void;
   isOpen: () => boolean;
   unlockAudio: () => void;
@@ -93,6 +94,7 @@ export function mountAlarmOverlay(
   let audioCtx: AudioContext | null = null;
   let pulseTimer: ReturnType<typeof setInterval> | null = null;
   let currentKind: AlarmKind | null = null;
+  let currentMode: AlarmMode = 'loud';
   let activeKey: string | null = null;
   let previousFocus: HTMLElement | null = null;
   const inerted = new Map<HTMLElement, boolean>();
@@ -144,12 +146,29 @@ export function mountAlarmOverlay(
     }
   };
 
-  const beep = (): void => {
+  const beep = (mode: AlarmMode): void => {
+    if (mode === 'vibrate') return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     try {
       if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
         void ctx.resume().catch(() => {});
+      }
+      if (mode === 'chime') {
+        const now = ctx.currentTime;
+        const playTone = (freq: number, offset: number): void => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.value = 0.14;
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.18);
+        };
+        playTone(523.25, 0);
+        playTone(659.25, 0.16);
+        return;
       }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -187,7 +206,7 @@ export function mountAlarmOverlay(
     }
   };
 
-  const trigger = (status: AlarmStatus): void => {
+  const trigger = (status: AlarmStatus, mode: AlarmMode = 'loud'): void => {
     if (!status.active || !status.targetName) return;
 
     const kind: AlarmKind = status.kind ?? 'final';
@@ -207,6 +226,7 @@ export function mountAlarmOverlay(
     previousFocus = savedFocus;
 
     currentKind = kind;
+    currentMode = mode;
     if (kind === 'interchange') {
       labelEl.textContent = 'Change at';
       dismissBtn.textContent = 'Got off';
@@ -225,14 +245,14 @@ export function mountAlarmOverlay(
       dismissBtn.focus();
     }
 
-    vibrateDevice([400, 200, 400, 200, 800]);
-    beep();
+    vibrateDevice(mode === 'chime' ? [200, 150, 200] : [400, 200, 400, 200, 800]);
+    beep(currentMode);
     sendStopNotification(kind, status.targetName);
 
     pulseTimer = setInterval(() => {
-      beep();
-      vibrateDevice(300);
-    }, 900);
+      beep(currentMode);
+      vibrateDevice(mode === 'chime' ? 180 : 300);
+    }, mode === 'chime' ? 1400 : 900);
   };
 
   const onDismissClick = (): void => {

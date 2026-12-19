@@ -70,6 +70,7 @@ export function mountHeader(
       <div class="brand">STN.</div>
       <div class="gps" role="status" aria-live="polite">
         <span class="dot"></span>
+        <md-circular-progress class="gps-spin" indeterminate hidden aria-hidden="true"></md-circular-progress>
         <span class="gps-text">GPS off</span>
       </div>
       <button type="button" class="theme-btn" aria-label="Switch theme"></button>
@@ -85,6 +86,7 @@ export function mountHeader(
   `;
 
   const dotEl = headerEl.querySelector<HTMLElement>('.dot')!;
+  const spinEl = headerEl.querySelector<HTMLElement>('.gps-spin')!;
   const gpsTextEl = headerEl.querySelector<HTMLElement>('.gps-text')!;
   const themeBtn = headerEl.querySelector<HTMLButtonElement>('.theme-btn')!;
   const ticketBtn = headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!;
@@ -116,8 +118,11 @@ export function mountHeader(
         ? 'Metro trains stop at every station on the line.'
         : 'Suburban trains. A fast can skip stops.';
     const pill = resolveGpsPill(input.tracker, input.gpsError);
+    const acquiring = input.tracker.gpsActive && !input.tracker.fix && !input.gpsError && input.tracker.mode !== 'demo';
     dotEl.className = pill.dotClass;
-    gpsTextEl.textContent = pill.label;
+    dotEl.hidden = acquiring;
+    spinEl.hidden = !acquiring;
+    gpsTextEl.textContent = acquiring ? 'Locking GPS…' : pill.label;
 
     const effective = resolveEffectiveTheme(input.theme);
     if (effective === 'dark') {

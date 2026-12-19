@@ -52,6 +52,8 @@ describe('persistent store & legacy v1 migration', () => {
       includeSuspended: false,
       showLocalNames: false,
       weekdayArm: false,
+      alarmLeadStops: 1,
+      alarmMode: 'loud',
       routeFrom: null,
       routeTo: null,
       singleDest: null,
@@ -158,6 +160,8 @@ describe('persistent store & legacy v1 migration', () => {
       includeSuspended: false,
       showLocalNames: false,
       weekdayArm: false,
+      alarmLeadStops: 1,
+      alarmMode: 'loud',
       routeFrom: 'm1_sakinaka',
       routeTo: 'm3_bkc',
       singleDest: 'r_dadar',
@@ -173,6 +177,8 @@ describe('persistent store & legacy v1 migration', () => {
       theme: 'auto',
       work: 'bad_station_id',
       includeSuspended: true,
+      alarmLeadStops: 2,
+      alarmMode: 'chime',
     });
     expect(patched.theme).toBe('auto');
     expect(patched.work).toBeNull();

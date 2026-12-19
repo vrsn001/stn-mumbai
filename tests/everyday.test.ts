@@ -11,6 +11,7 @@ import {
   localLabel,
   missedStop,
   nightNote,
+  platformExitGuide,
   routeShareUrl,
   shortLoopTrap,
   stationMatchesQuery,
@@ -118,6 +119,8 @@ describe('everyday Mumbai tools', () => {
     expect(fares.railPassMonthly).toBeGreaterThan(fares.railSecond!);
 
     expect(routeShareUrl('map', 'r_dadar', 'r_andheri')).toContain('#map?from=r_dadar&to=r_andheri');
+    expect(platformExitGuide('r_dadar')).toMatch(/FOB/i);
+    expect(platformExitGuide('m3_marolnaka')).toMatch(/Line 1/i);
     const xfer = transferMeta(idx, 'r_dadar', 'm3_dadar');
     if (xfer) expect(xfer.minutes).toBeGreaterThanOrEqual(1);
   });

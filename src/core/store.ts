@@ -4,6 +4,7 @@ import type { LegService, RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router
 import type { ActiveTrip } from './trip';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
+export type AlarmMode = 'loud' | 'chime' | 'vibrate';
 
 export interface PlacePin {
   id: string;
@@ -27,6 +28,8 @@ export interface StoreData {
   includeSuspended: boolean;
   showLocalNames: boolean;
   weekdayArm: boolean;
+  alarmLeadStops: 1 | 2;
+  alarmMode: AlarmMode;
   routeFrom: string | null;
   routeTo: string | null;
   singleDest: string | null;
@@ -68,6 +71,14 @@ function validateTrainSpeed(value: unknown): 'fast' | 'slow' {
 
 function validateRideMode(value: unknown): RideMode {
   return value === 'metro' ? 'metro' : 'local';
+}
+
+function validateAlarmLeadStops(value: unknown): 1 | 2 {
+  return value === 2 ? 2 : 1;
+}
+
+function validateAlarmMode(value: unknown): AlarmMode {
+  return value === 'chime' || value === 'vibrate' ? value : 'loud';
 }
 
 function isNonNegativeFinite(value: unknown): value is number {
@@ -250,6 +261,8 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     includeSuspended: raw.includeSuspended === true,
     showLocalNames: raw.showLocalNames === true,
     weekdayArm: raw.weekdayArm === true,
+    alarmLeadStops: validateAlarmLeadStops(raw.alarmLeadStops),
+    alarmMode: validateAlarmMode(raw.alarmMode),
     routeFrom: validateStationId(pickKey(raw, 'routeFrom', 'rf'), idx),
     routeTo: validateStationId(pickKey(raw, 'routeTo', 'rt'), idx),
     singleDest: validateStationId(pickKey(raw, 'singleDest', 'dest'), idx),
@@ -273,6 +286,8 @@ export function defaultStore(): StoreData {
     includeSuspended: false,
     showLocalNames: false,
     weekdayArm: false,
+    alarmLeadStops: 1,
+    alarmMode: 'loud',
     routeFrom: null,
     routeTo: null,
     singleDest: null,
