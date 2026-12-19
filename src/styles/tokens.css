@@ -252,7 +252,7 @@
   --fs-alarm-title: 40px;
   --fs-alarm-compact: 32px;
 
-  /* Sticky header & navigation bar height */
+  /* Sticky header & AOSP M3 navigation bar height */
   --header-h: 136px;
-  --tab-h: 68px;
+  --tab-h: 80px;
 }

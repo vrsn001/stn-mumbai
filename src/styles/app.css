@@ -38,7 +38,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Instrument Sans", "Noto Sans Devanagari", "Segoe UI", sans-serif;
+  font-family: "Roboto Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
   font-size: var(--fs-body);
   font-weight: 400;
   line-height: 1.45;
@@ -56,10 +56,10 @@ p {
 .hero .big,
 .sheet .hd .big,
 .boom .big {
-  font-family: Fraunces, Georgia, serif;
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-family: "Roboto Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 
 .sec h2,
@@ -81,7 +81,7 @@ p {
 .ln-hours,
 .fare-matrix,
 .walk-timer-time {
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1425,7 +1425,7 @@ button.inv:focus-visible,
 }
 
 #svg text {
-  font-family: "Instrument Sans", "Noto Sans Devanagari", "Segoe UI", sans-serif;
+  font-family: "Roboto Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
   font-weight: 600;
   fill: var(--ink);
   paint-order: stroke;
@@ -2962,8 +2962,8 @@ input:focus {
 .top .brand {
   background: transparent;
   border-right: 0;
-  font-family: Fraunces, Georgia, serif;
-  font-weight: 600;
+  font-family: "Roboto Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -3879,7 +3879,7 @@ input:focus {
 }
 
 .map-live-meta {
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-size: var(--fs-micro);
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
@@ -3983,7 +3983,7 @@ input:focus {
 }
 
 .nb-card-meta {
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-size: var(--fs-micro);
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
@@ -4042,14 +4042,14 @@ input:focus {
 }
 
 .help-card b {
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-size: var(--fs-body);
   font-weight: 700;
 }
 
 .help-metro {
   padding: 0 14px 10px;
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-size: var(--fs-micro);
   color: var(--md-sys-color-on-surface-variant);
   font-variant-numeric: tabular-nums;
@@ -4139,7 +4139,7 @@ input:focus {
   justify-content: center;
   min-height: 30px;
   border-radius: var(--md-sys-shape-corner-small);
-  font-family: "JetBrains Mono", "Instrument Sans", ui-monospace, monospace;
+  font-family: "Roboto Mono", "Roboto Flex Variable", ui-monospace, monospace;
   font-size: var(--fs-micro);
   font-weight: 700;
   background: var(--md-sys-color-surface-container-highest);
@@ -4185,6 +4185,109 @@ input:focus {
   color: var(--md-sys-color-on-primary-container);
   border: 0;
   box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Official Google Material Symbols Rounded variable icon tuning */
+.msr {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  user-select: none;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  transition: font-variation-settings var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs a.on .msr,
+.tabs button.on .msr,
+.ride-switch button.on .msr {
+  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+}
+
+/* AOSP Android Material 3 Navigation Bar (Mobile): stacked icon-pill + label */
+.tabs a,
+.tabs button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  min-height: 64px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tabs a.on,
+.tabs button.on {
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+}
+
+.tabs .nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  transition: background var(--dur-base) var(--md-sys-motion-easing-emphasized-decel),
+    color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs a.on .nav-pill,
+.tabs button.on .nav-pill {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.tabs .nav-lab {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tabs a.on .nav-lab,
+.tabs button.on .nav-lab {
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) {
+  .tabs a,
+  .tabs button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+  .tabs a.on,
+  .tabs button.on {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .tabs .nav-pill {
+    width: auto;
+    height: auto;
+    background: transparent;
+  }
+  .tabs a.on .nav-pill,
+  .tabs button.on .nav-pill {
+    background: transparent;
+  }
+  .tabs .nav-lab {
+    font-size: var(--fs-ui);
+  }
+}
+
+.top .brand {
+  font-family: "Roboto Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 /* ==========================================================================

@@ -390,10 +390,10 @@ describe('operate-mode CSS token system', () => {
     expect(appCss).toContain('font-variant-numeric: tabular-nums');
     expect(appCss).not.toContain('translate(2px, 2px)');
     expect(appCss).toContain('filter: brightness(0.92)');
-    expect(appCss).toContain('Instrument Sans');
+    expect(appCss).toContain('Roboto Flex Variable');
     expect(appCss).toContain('Noto Sans Devanagari');
-    expect(appCss).toContain('JetBrains Mono');
-    expect(appCss).toContain('Fraunces');
+    expect(appCss).toContain('Roboto Mono');
+    expect(appCss).toContain('Material Symbols Rounded');
     expect(appCss).not.toMatch(/Anton/);
     expect(appCss).not.toMatch(/IBM Plex Mono/);
     expect(appCss).not.toMatch(/3px solid/);

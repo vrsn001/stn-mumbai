@@ -30,25 +30,27 @@ colors:
   line-slate-uran: "#3d6e8f"
 typography:
   station:
-    fontFamily: "Fraunces, Georgia, serif"
+    fontFamily: "Roboto Flex Variable, Noto Sans Devanagari, Roboto, sans-serif"
     fontSize: "clamp(32px, 8vw, 40px)"
-    fontWeight: 600
-    lineHeight: 1.12
+    fontWeight: 700
+    lineHeight: 1.08
   metric:
-    fontFamily: "JetBrains Mono, Instrument Sans, ui-monospace, monospace"
+    fontFamily: "Roboto Mono, Roboto Flex Variable, ui-monospace, monospace"
     fontSize: "22px"
     fontWeight: 600
     lineHeight: 1.15
   body:
-    fontFamily: "Instrument Sans, Noto Sans Devanagari, Segoe UI, sans-serif"
+    fontFamily: "Roboto Flex Variable, Noto Sans Devanagari, Roboto, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Instrument Sans, Noto Sans Devanagari, Segoe UI, sans-serif"
+    fontFamily: "Roboto Flex Variable, Noto Sans Devanagari, Roboto, sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.3
+  icons:
+    fontFamily: "Material Symbols Rounded"
 rounded:
   small: "8px"
   medium: "12px"
@@ -77,7 +79,7 @@ Built on **official `@material/web` (`v2.5.0`)** interactive primitives (`<md-ri
    - `16px` elevated tonal cards (`--md-sys-shape-corner-large`), `28px` modal bottom sheet with drag handle pill & dialogs (`--md-sys-shape-corner-extra-large`).
    - All motion uses M3 emphasized curves (`--md-sys-motion-easing-*`) and disables cleanly under `prefers-reduced-motion: reduce`.
 4. **Mumbai-specific typography & honesty.**
-   - Station titles use **Fraunces** (600); body, controls, and schematic labels use **Instrument Sans** + **Noto Sans Devanagari** (for offline Marathi/Hindi); numeric telemetry, times, speeds, distances, and helpline numbers use **JetBrains Mono** with `tabular-nums`.
+   - Station titles, UI body, controls, and schematic labels use **Roboto Flex Variable** + **Noto Sans Devanagari** (for offline Marathi/Hindi); numeric telemetry, times, speeds, distances, and helpline numbers use **Roboto Mono** with `tabular-nums`; all navigation/header/map chrome icons use **Material Symbols Rounded** (variable `FILL` 0 → 1).
    - Line codes on `.chip` and `.ln .sw` are the only uppercase chrome.
    - Estimates (`ESTIMATED`, fare bands, typical hours, FOB/exit tips) are explicitly labeled and never disguised as live railway feeds.
 5. **Minimum `46px` touch targets** across primary controls, zoom buttons, map key chips, and navigation items.

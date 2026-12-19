@@ -1,12 +1,8 @@
-import '@fontsource/instrument-sans/latin-400.css';
-import '@fontsource/instrument-sans/latin-500.css';
-import '@fontsource/instrument-sans/latin-600.css';
-import '@fontsource/instrument-sans/latin-700.css';
-import '@fontsource/fraunces/latin-600.css';
+import '@fontsource-variable/roboto-flex';
+import '@fontsource/roboto-mono/latin-500.css';
+import '@fontsource/roboto-mono/latin-600.css';
 import '@fontsource/noto-sans-devanagari/devanagari-500.css';
 import '@fontsource/noto-sans-devanagari/devanagari-600.css';
-import '@fontsource/jetbrains-mono/latin-500.css';
-import '@fontsource/jetbrains-mono/latin-600.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
@@ -544,7 +540,11 @@ const here = mountHere($('v-here'), idx, {
     };
     document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
       const key = el.dataset.tab as Tab;
-      if (navMap[key]) el.textContent = navMap[key];
+      const lab = el.querySelector<HTMLElement>('.nav-lab');
+      if (navMap[key]) {
+        if (lab) lab.textContent = navMap[key];
+        else el.textContent = navMap[key];
+      }
     });
   },
   onSkipWalkTimer: () => {
@@ -677,7 +677,11 @@ function renderAll(): void {
     const key = el.dataset.tab as Tab;
     const text =
       key === 'here' ? navLabels.tabHere : key === 'route' ? navLabels.tabRoute : key === 'map' ? navLabels.tabMap : key === 'lines' ? navLabels.tabLines : '';
-    if (text && el.textContent !== text) el.textContent = text;
+    const lab = el.querySelector<HTMLElement>('.nav-lab');
+    if (text) {
+      if (lab && lab.textContent !== text) lab.textContent = text;
+      else if (!lab && el.textContent !== text) el.textContent = text;
+    }
   });
   if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
   else if (tab === 'route') route.render({ store, meStationId: currentStationId() });

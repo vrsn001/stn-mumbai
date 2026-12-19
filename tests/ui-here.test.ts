@@ -131,9 +131,9 @@ describe('Sticky Header (header.ts)', () => {
     expect(headerEl.querySelector('.brand')?.textContent).toBe('STN.');
     expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS off');
     expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('Night');
-    expect(headerEl.querySelector('.theme-btn svg')).not.toBeNull();
+    expect(headerEl.querySelector('.theme-btn .msr')).not.toBeNull();
     expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('Ticket');
-    expect(headerEl.querySelector('.ticket-btn svg')).not.toBeNull();
+    expect(headerEl.querySelector('.ticket-btn .msr')).not.toBeNull();
     expect(headerEl.querySelector('.ride-switch')?.getAttribute('data-mode')).toBe('local');
     expect(headerEl.querySelector('.ride-note')?.textContent).toContain('Suburban');
 

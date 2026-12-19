@@ -18,7 +18,8 @@ import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { esc, shortLineName, stationPrimaryLine } from './dom';
-import { iconLocate, iconSearch, iconSwap } from './icons';
+import { iconSwap } from './icons';
+import { msr } from './m3Icon';
 
 export interface MapRenderInput {
   tracker: TrackerState;
@@ -321,10 +322,10 @@ export function mountMap(
       <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
-        ${callbacks.onOpenSearch ? `<button type="button" data-map="search" aria-label="Search stations">${iconSearch(18)}</button>` : ''}
-        <button type="button" data-map="zoom-in" aria-label="Zoom in">+</button>
-        <button type="button" data-map="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" data-map="me" aria-label="Centre on my position">${iconLocate(20)}</button>
+        ${callbacks.onOpenSearch ? `<button type="button" data-map="search" aria-label="Search stations">${msr('search')}</button>` : ''}
+        <button type="button" data-map="zoom-in" aria-label="Zoom in">${msr('add')}</button>
+        <button type="button" data-map="zoom-out" aria-label="Zoom out">${msr('remove')}</button>
+        <button type="button" data-map="me" aria-label="Centre on my position">${msr('my_location')}</button>
         <button type="button" data-map="frame" aria-label="Show full MMR network" aria-pressed="false">All</button>
       </div>
       <div class="map-key-wrap">

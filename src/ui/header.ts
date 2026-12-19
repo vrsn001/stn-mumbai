@@ -2,7 +2,7 @@ import { t, type UiLang } from '../core/i18n';
 import type { RideMode } from '../core/locate';
 import type { ThemeMode } from '../core/store';
 import type { TrackerState } from '../core/tracker';
-import { iconMoon, iconSun, iconTicket } from './icons';
+import { msr } from './m3Icon';
 
 export interface HeaderRenderInput {
   tracker: TrackerState;
@@ -81,12 +81,12 @@ export function mountHeader(
       </div>
       <button type="button" class="theme-btn" aria-label="Switch theme"></button>
       <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
-        ${iconTicket(16)}<span>Ticket</span>
+        ${msr('confirmation_number')}<span>Ticket</span>
       </button>
     </div>
     <div class="ride-switch" data-mode="local" role="group" aria-label="Are you on a local or the metro">
-      <button type="button" data-ride="local" aria-pressed="true">Local</button>
-      <button type="button" data-ride="metro" aria-pressed="false">Metro</button>
+      <button type="button" data-ride="local" aria-pressed="true">${msr('train')}<span>Local</span></button>
+      <button type="button" data-ride="metro" aria-pressed="false">${msr('directions_subway')}<span>Metro</span></button>
     </div>
     <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
@@ -119,9 +119,12 @@ export function mountHeader(
       const on = btn.dataset.ride === rideMode;
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', String(on));
-      btn.textContent = btn.dataset.ride === 'metro' ? s.metro : s.local;
+      const span = btn.querySelector('span:not(.msr)');
+      const label = btn.dataset.ride === 'metro' ? s.metro : s.local;
+      if (span) span.textContent = label;
+      else btn.textContent = label;
     }
-    const ticketLabel = ticketBtn.querySelector('span');
+    const ticketLabel = ticketBtn.querySelector('span:not(.msr)');
     if (ticketLabel) ticketLabel.textContent = s.ticket;
     noteEl.textContent =
       rideMode === 'metro'
@@ -142,10 +145,10 @@ export function mountHeader(
 
     const effective = resolveEffectiveTheme(input.theme);
     if (effective === 'dark') {
-      themeBtn.innerHTML = `${iconSun(16)}<span>${escLabel(s.day)}</span>`;
+      themeBtn.innerHTML = `${msr('light_mode')}<span>${escLabel(s.day)}</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Daylight theme');
     } else {
-      themeBtn.innerHTML = `${iconMoon(16)}<span>${escLabel(s.night)}</span>`;
+      themeBtn.innerHTML = `${msr('dark_mode')}<span>${escLabel(s.night)}</span>`;
       themeBtn.setAttribute('aria-label', 'Switch to Night Coach theme');
     }
   };
