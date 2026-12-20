@@ -49,8 +49,8 @@ describe('corridorStatus', () => {
     expect(getCorridorNote('CR', t0)).toBeNull();
   });
 
-  it('handles GET/POST/validation in Vercel /api/corridor handler', () => {
-    const invoke = (method: string, body?: unknown) => {
+  it('handles GET/POST/validation in Vercel /api/corridor handler', async () => {
+    const invoke = async (method: string, body?: unknown) => {
       let status = 0;
       let payload: unknown = null;
       const res = {
@@ -63,19 +63,19 @@ describe('corridorStatus', () => {
           payload = data;
         },
       };
-      corridorHandler({ method, body }, res);
+      await corridorHandler({ method, body }, res);
       return { status, payload: payload as Record<string, unknown> };
     };
 
-    expect(invoke('POST', { lineId: 'INVALID', tag: 'smooth' }).status).toBe(400);
-    expect(invoke('POST', { lineId: 'WR', tag: 'nope' }).status).toBe(400);
-    expect(invoke('DELETE').status).toBe(405);
+    expect((await invoke('POST', { lineId: 'INVALID', tag: 'smooth' })).status).toBe(400);
+    expect((await invoke('POST', { lineId: 'WR', tag: 'nope' })).status).toBe(400);
+    expect((await invoke('DELETE')).status).toBe(405);
 
-    const p1 = invoke('POST', { lineId: 'WR', tag: 'delayed' });
+    const p1 = await invoke('POST', { lineId: 'WR', tag: 'delayed' });
     expect(p1.status).toBe(200);
     expect((p1.payload.report as { count: number }).count).toBe(1);
 
-    const g1 = invoke('GET');
+    const g1 = await invoke('GET');
     expect(g1.status).toBe(200);
     expect(((g1.payload.reports as Record<string, { tag: string }>).WR).tag).toBe('delayed');
   });
