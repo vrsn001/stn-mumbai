@@ -73,6 +73,69 @@ export function setCorridorNote(lineId: string, tag: CorridorTag | null, now = D
   writeAll(all);
 }
 
+export interface CommunityReport {
+  tag: CorridorTag;
+  count: number;
+  updatedAt: number;
+}
+
+const SYNC_THROTTLE_MS = 60_000;
+let lastSyncAt = 0;
+let communityCache: Record<string, CommunityReport> = {};
+
+/**
+ * Fetches anonymous community corridor reports from `/api/corridor` (throttled to 1 req/min).
+ * Fails silently offline so the app never stalls or throws.
+ */
+export async function syncCommunityCorridorReports(now = Date.now()): Promise<Record<string, CommunityReport>> {
+  if (!CORRIDOR_API_URL || typeof fetch !== 'function') return communityCache;
+  if (lastSyncAt > 0 && now - lastSyncAt < SYNC_THROTTLE_MS) return communityCache;
+  lastSyncAt = now;
+  try {
+    const res = await fetch(CORRIDOR_API_URL, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return communityCache;
+    const data = (await res.json()) as { reports?: unknown };
+    if (!data || typeof data !== 'object' || !data.reports || typeof data.reports !== 'object') {
+      return communityCache;
+    }
+    const next: Record<string, CommunityReport> = {};
+    for (const [lineId, raw] of Object.entries(data.reports as Record<string, unknown>)) {
+      if (!raw || typeof raw !== 'object') continue;
+      const r = raw as { tag?: unknown; count?: unknown; updatedAt?: unknown };
+      if (
+        isValidTag(r.tag) &&
+        typeof r.count === 'number' &&
+        Number.isFinite(r.count) &&
+        r.count > 0 &&
+        typeof r.updatedAt === 'number' &&
+        Number.isFinite(r.updatedAt) &&
+        now - r.updatedAt <= CORRIDOR_NOTE_TTL_MS
+      ) {
+        next[lineId] = { tag: r.tag, count: Math.round(r.count), updatedAt: r.updatedAt };
+      }
+    }
+    communityCache = next;
+  } catch {
+    // Stay 100% offline-first on network failures.
+  }
+  return communityCache;
+}
+
+export function getCommunityCorridorReport(lineId: string, now = Date.now()): CommunityReport | null {
+  const report = Object.prototype.hasOwnProperty.call(communityCache, lineId) ? communityCache[lineId] : null;
+  if (!report) return null;
+  if (now - report.updatedAt > CORRIDOR_NOTE_TTL_MS) {
+    delete communityCache[lineId];
+    return null;
+  }
+  return report;
+}
+
+export function resetCommunityCacheForTest(): void {
+  lastSyncAt = 0;
+  communityCache = {};
+}
+
 export function corridorTagLabel(tag: CorridorTag): string {
   switch (tag) {
     case 'smooth':

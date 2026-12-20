@@ -14,8 +14,10 @@ import {
 import {
   corridorTagLabel,
   formatNoteAge,
+  getCommunityCorridorReport,
   getCorridorNote,
   setCorridorNote,
+  syncCommunityCorridorReports,
   type CorridorTag,
 } from '../core/corridorStatus';
 import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
@@ -712,12 +714,21 @@ export function mountHere(
       acts.push('<button type="button" data-action="share-wa">WhatsApp ETA</button>');
     }
     if (line) {
-      const note = getCorridorNote(line.id, input.nowMs ?? Date.now());
+      const nowMs = input.nowMs ?? Date.now();
+      const note = getCorridorNote(line.id, nowMs);
+      const community = getCommunityCorridorReport(line.id, nowMs);
+      void syncCommunityCorridorReports(nowMs);
       const tagBtn = (tag: CorridorTag) =>
         `<button type="button" class="corridor-tag${note?.tag === tag ? ' on' : ''}" data-corridor-tag="${tag}" data-corridor-line="${esc(line.id)}" aria-pressed="${note?.tag === tag}">${corridorTagLabel(tag)}</button>`;
-      const meta = note
-        ? `Your note · ${formatNoteAge(note.updatedAt, input.nowMs ?? Date.now())}`
-        : 'Tag live status (saved locally for 1 hr)';
+      const metaParts: string[] = [];
+      if (note) metaParts.push(`Your note · ${formatNoteAge(note.updatedAt, nowMs)}`);
+      if (community) {
+        metaParts.push(
+          `Community: ${corridorTagLabel(community.tag)} (${community.count} ${community.count === 1 ? 'report' : 'reports'})`,
+        );
+      }
+      const meta =
+        metaParts.length > 0 ? metaParts.join(' · ') : 'Tag live status (shared anonymously for 45m)';
       notes.push(
         `<div class="day-note corridor-note"><span class="lab">Line status</span><div class="corridor-tags">${tagBtn('smooth')}${tagBtn('delayed')}${tagBtn('block')}</div><span class="corridor-meta">${esc(meta)}</span></div>`,
       );

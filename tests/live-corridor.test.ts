@@ -5,8 +5,11 @@ import {
   CORRIDOR_NOTE_TTL_MS,
   corridorTagLabel,
   formatNoteAge,
+  getCommunityCorridorReport,
   getCorridorNote,
+  resetCommunityCacheForTest,
   setCorridorNote,
+  syncCommunityCorridorReports,
 } from '../src/core/corridorStatus';
 import {
   resetLiveNotificationCacheForTest,
@@ -75,6 +78,33 @@ describe('corridorStatus', () => {
     const g1 = invoke('GET');
     expect(g1.status).toBe(200);
     expect(((g1.payload.reports as Record<string, { tag: string }>).WR).tag).toBe('delayed');
+  });
+
+  it('syncs and throttles anonymous community corridor reports with offline fallback', async () => {
+    resetCommunityCacheForTest();
+    const now = 5_000_000;
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        reports: {
+          WR: { tag: 'delayed', count: 3, updatedAt: now - 1_000 },
+          CR: { tag: 'bogus', count: 2, updatedAt: now - 1_000 },
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      await syncCommunityCorridorReports(now);
+      expect(getCommunityCorridorReport('WR', now)).toMatchObject({ tag: 'delayed', count: 3 });
+      expect(getCommunityCorridorReport('CR', now)).toBeNull();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      // Throttled inside 60s window
+      await syncCommunityCorridorReports(now + 10_000);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
