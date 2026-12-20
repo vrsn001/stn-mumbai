@@ -366,11 +366,26 @@ button.inv:focus-visible,
 }
 
 .dot {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--md-sys-shape-corner-full);
   background: var(--mut);
   border: var(--b2);
   flex: none;
+}
+
+.top .gps {
+  font-variant-numeric: tabular-nums;
+}
+
+.top .gps .dot {
+  width: 8px;
+  height: 8px;
+  border: 0;
+}
+
+.top .gps .dot.on {
+  animation: none;
 }
 
 .dot.on {
@@ -3969,12 +3984,12 @@ input:focus {
   position: absolute;
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
   z-index: 5;
   max-width: 480px;
   margin-inline: auto;
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .map-nearby-split[hidden] {
@@ -3983,8 +3998,9 @@ input:focus {
 
 .map-nearby-split-btn {
   flex: 1 1 0;
-  min-height: 40px;
-  padding: 4px 10px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 12px;
   font-size: var(--fs-micro);
   font-weight: 600;
   border-radius: var(--md-sys-shape-corner-full);
@@ -3998,7 +4014,11 @@ input:focus {
 }
 
 .map-nearby-split:not([hidden]) ~ .map-pick-pill {
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 112px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 124px);
+}
+
+.map-nearby-split:not([hidden]) ~ .mctl {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 182px);
 }
 
 /* Here: side-by-side Local & Metro nearby cards */
@@ -5234,11 +5254,25 @@ input:focus {
   font-variation-settings: "ROND" 100;
 }
 
+.here-credit {
+  margin: 14px 16px 6px;
+  text-align: center;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--mut);
+  letter-spacing: 0.01em;
+}
+
 /* Solid, lightweight M3 draggable segmented control (zero blur overhead on Android) */
 .ride-switch {
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+  cursor: grab;
+}
+
+.ride-switch.dragging {
+  cursor: grabbing;
 }
 
 .ride-switch::before {
