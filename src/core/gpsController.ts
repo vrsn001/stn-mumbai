@@ -18,6 +18,8 @@ export interface GpsControllerDeps {
   isDemoMode: () => boolean;
   getLastFixTime: () => number | null;
   now: () => number;
+  isUserPaused?: () => boolean;
+  setUserPaused?: (paused: boolean) => void;
   onStart: () => void;
   onFix: (fix: GpsFixPayload) => void;
   onStop: () => void;
@@ -28,7 +30,7 @@ export interface GpsControllerDeps {
 
 export interface GpsController {
   start: (fromUserGesture?: boolean, forceLowAcc?: boolean, phaseOverride?: 'coarse' | 'fine') => void;
-  stop: () => void;
+  stop: (userInitiated?: boolean) => void;
   handleAction: () => void;
   restartIfWatching: () => void;
   onVisibilityVisible: () => void;
@@ -130,6 +132,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     clearWatchOnly();
     const callEpoch = ++epoch;
     gpsError = null;
+    if (fromUserGesture) deps.setUserPaused?.(false);
     if (!forceLowAcc) retriedLowAcc = false;
     const phase: 'coarse' | 'fine' = deps.isBatterySaver() || forceLowAcc
       ? 'coarse'
@@ -202,18 +205,19 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     }
   };
 
-  const stop = (): void => {
+  const stop = (userInitiated = false): void => {
     epoch++;
     clearWatchOnly();
     gpsError = null;
     retriedLowAcc = false;
+    if (userInitiated) deps.setUserPaused?.(true);
     deps.onStop();
     deps.onStateChange(null, gpsPerm);
   };
 
   const handleAction = (): void => {
     if (deps.isActive() && !gpsError) {
-      stop();
+      stop(true);
       deps.onToast('GPS stopped');
       return;
     }
@@ -261,7 +265,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
         permStatus = status;
         gpsPerm = status.state;
         deps.onStateChange(gpsError, gpsPerm);
-        if (status.state === 'granted' && !deps.isActive() && !deps.isDemoMode()) {
+        if (status.state === 'granted' && !deps.isActive() && !deps.isDemoMode() && !deps.isUserPaused?.()) {
           start(false);
         }
         status.onchange = () => {
@@ -270,7 +274,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
           if (status.state === 'granted') {
             gpsError = null;
             deps.onStateChange(null, gpsPerm);
-            if (!deps.isActive() && !deps.isDemoMode()) start(false);
+            if (!deps.isActive() && !deps.isDemoMode() && !deps.isUserPaused?.()) start(false);
           } else if (status.state === 'denied') {
             clearWatchOnly();
             deps.onStop();

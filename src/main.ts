@@ -255,7 +255,25 @@ function openLocHelp(): void {
 }
 
 const LAST_FIX_KEY = 'stn-last-fix';
+const GPS_PAUSED_KEY = 'stn-gps-paused';
 const LAST_FIX_MAX_AGE_MS = 30 * 60_000;
+
+function readGpsPaused(): boolean {
+  try {
+    return localStorage.getItem(GPS_PAUSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGpsPaused(paused: boolean): void {
+  try {
+    if (paused) localStorage.setItem(GPS_PAUSED_KEY, '1');
+    else localStorage.removeItem(GPS_PAUSED_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 function persistLastFix(fix: { lat: number; lng: number; acc: number | null; spd: number | null; time: number }): void {
   try {
@@ -305,6 +323,8 @@ const gps = createGpsController({
   isDemoMode: () => tracker.mode === 'demo',
   getLastFixTime: () => tracker.lastFixTime,
   now: () => Date.now(),
+  isUserPaused: readGpsPaused,
+  setUserPaused: writeGpsPaused,
   onStart: () => {
     stopDemo();
     tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
@@ -557,7 +577,7 @@ function stopDemo(): void {
 }
 
 function stopGpsWatch(): void {
-  gps.stop();
+  gps.stop(true);
 }
 
 function toggleDemo(): void {

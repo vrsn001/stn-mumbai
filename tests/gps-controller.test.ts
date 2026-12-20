@@ -250,4 +250,31 @@ describe('createGpsController', () => {
     expect(h.ctrl.isWatching()).toBe(true);
     expect(h.ctrl.getPermission()).toBe('granted');
   });
+
+  it('respects manual GPS stop across refresh and does not auto-start when paused', async () => {
+    const status = { state: 'granted' as PermissionState, onchange: null as (() => void) | null };
+    const perms = { query: vi.fn().mockResolvedValue(status) } as unknown as Permissions;
+    let paused = true;
+    const h = createHarness({
+      getPermissions: () => perms,
+      isUserPaused: () => paused,
+      setUserPaused: (v) => {
+        paused = v;
+      },
+    });
+
+    h.ctrl.initPermissionMonitor();
+    await Promise.resolve();
+    expect(h.ctrl.isWatching()).toBe(false);
+
+    // Explicit user tap clears paused flag and starts watching
+    h.ctrl.start(true);
+    expect(paused).toBe(false);
+    expect(h.ctrl.isWatching()).toBe(true);
+
+    // Explicit user stop persists paused flag
+    h.ctrl.stop(true);
+    expect(paused).toBe(true);
+    expect(h.ctrl.isWatching()).toBe(false);
+  });
 });

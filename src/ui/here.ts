@@ -342,6 +342,7 @@ export function mountHere(
 
   let lastInput: HereRenderInput | null = null;
   let lastHeroKey = '';
+  let autoOpenedNearbyForOff = false;
   let coachFilter: 'all' | 'ladies' | 'senior' | 'divyang' = 'all';
   let lastNearbyKey = '';
   const replay = (el: HTMLElement, cls: string): void => {
@@ -1132,9 +1133,16 @@ export function mountHere(
       smartCommuteEl.innerHTML = '';
     }
 
-    // 8. Commute bar, everyday board, nearby
+    // 8. Commute bar, everyday board, nearby (auto-open Nearby only ONCE on entering 'off' state)
     renderCommuteBar(store);
-    if (r?.state === 'off') nearbyFoldEl.open = true;
+    if (r?.state === 'off') {
+      if (!autoOpenedNearbyForOff) {
+        nearbyFoldEl.open = true;
+        autoOpenedNearbyForOff = true;
+      }
+    } else {
+      autoOpenedNearbyForOff = false;
+    }
     renderDayBoard(input, line);
     renderNearby(input, isEst);
   };
