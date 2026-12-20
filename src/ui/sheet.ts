@@ -12,10 +12,19 @@ import { lumContrast } from '../core/geo';
 import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { TrackerState, TravelDir } from '../core/tracker';
+import {
+  crowdLabel,
+  formatCrowdAge,
+  getStationCrowd,
+  reportStationCrowd,
+  syncStationCrowd,
+  type CrowdLevel,
+} from '../core/stationCrowd';
 import { requestNotificationPermission } from './alarmOverlay';
 import {
   closeDialogSafe,
   esc,
+  haptic,
   isDialogOpen,
   lineChipsHtml,
   openDialogSafe,
@@ -100,6 +109,17 @@ export function mountSheet(
         <div class="lines sheet-lines" style="margin-top:8px"></div>
       </div>
       <div class="sheet-guide" hidden></div>
+      <div class="sheet-crowd" aria-label="Live station crowd">
+        <div class="crowd-head">
+          <span class="lab">Platform crowd</span>
+          <span class="crowd-status">Tap to report · clears in 30m</span>
+        </div>
+        <div class="crowd-row" role="group" aria-label="Report platform crowd level">
+          <button type="button" class="crowd-chip" data-crowd-level="light" aria-pressed="false">Light</button>
+          <button type="button" class="crowd-chip" data-crowd-level="packed" aria-pressed="false">Packed</button>
+          <button type="button" class="crowd-chip" data-crowd-level="crowded" aria-pressed="false">Crowded</button>
+        </div>
+      </div>
       <div class="dir-grid" id="sheetDirGrid" role="group" aria-label="Choose line and travel direction" hidden></div>
       <div class="g">
         <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'm here</button>
@@ -121,6 +141,9 @@ export function mountSheet(
   const nameEl = dialogEl.querySelector<HTMLElement>('.hd .big')!;
   const linesEl = dialogEl.querySelector<HTMLElement>('.sheet-lines')!;
   const guideEl = dialogEl.querySelector<HTMLElement>('.sheet-guide')!;
+  const crowdStatusEl = dialogEl.querySelector<HTMLElement>('.crowd-status')!;
+  const crowdRowEl = dialogEl.querySelector<HTMLElement>('.crowd-row')!;
+  const crowdButtons = Array.from(dialogEl.querySelectorAll<HTMLButtonElement>('[data-crowd-level]'));
   const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
   const hereBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
@@ -132,6 +155,38 @@ export function mountSheet(
   let currentCtx: SheetOpenContext = {};
   let candidateLines: IndexedLine[] = [];
   let selectedLineId: string | null = null;
+
+  const renderCrowd = (stationId: string | null): void => {
+    if (!stationId) return;
+    const entry = getStationCrowd(stationId);
+    if (entry) {
+      const noun = entry.count === 1 ? 'report' : 'reports';
+      crowdStatusEl.textContent = `${crowdLabel(entry.level)} · ${entry.count} ${noun} · ${formatCrowdAge(entry.updatedAt)}`;
+    } else {
+      crowdStatusEl.textContent = 'No reports yet · clears in 30m';
+    }
+    for (const btn of crowdButtons) {
+      const level = btn.getAttribute('data-crowd-level');
+      btn.setAttribute('aria-pressed', String(entry?.level === level));
+    }
+  };
+
+  const onCrowdClick = (event: Event): void => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLButtonElement>('[data-crowd-level]');
+    if (!btn || !currentStationId) return;
+    const rawLevel = btn.getAttribute('data-crowd-level');
+    if (rawLevel !== 'light' && rawLevel !== 'packed' && rawLevel !== 'crowded') return;
+    const level: CrowdLevel = rawLevel;
+    const stationId = currentStationId;
+    haptic(10);
+    reportStationCrowd(stationId, level, Date.now(), () => {
+      if (currentStationId === stationId) renderCrowd(stationId);
+    });
+    renderCrowd(stationId);
+    const stationName = idx.stationMap.get(stationId)?.name ?? 'station';
+    callbacks.onToast?.(`Marked ${stationName} as ${crowdLabel(level)}`);
+  };
 
   const focusDirGrid = (mode: 'first' | 'line' | null, lineId?: string | null): void => {
     if (mode === 'first') {
@@ -267,6 +322,10 @@ export function mountSheet(
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
     hereBtn.setAttribute('aria-expanded', 'false');
+    renderCrowd(stationId);
+    void syncStationCrowd().then(() => {
+      if (currentStationId === stationId && isDialogOpen(dialogEl)) renderCrowd(stationId);
+    });
     openDialogSafe(dialogEl);
   };
 
@@ -381,6 +440,7 @@ export function mountSheet(
     }
   };
 
+  crowdRowEl.addEventListener('click', onCrowdClick);
   dirGridEl.addEventListener('click', onDirGridClick);
   gridEl.addEventListener('click', onActionGridClick);
   dialogEl.addEventListener('click', onBackdropClick);
@@ -392,6 +452,7 @@ export function mountSheet(
   const isOpen = (): boolean => isDialogOpen(dialogEl);
 
   const destroy = (): void => {
+    crowdRowEl.removeEventListener('click', onCrowdClick);
     dirGridEl.removeEventListener('click', onDirGridClick);
     gridEl.removeEventListener('click', onActionGridClick);
     dialogEl.removeEventListener('click', onBackdropClick);

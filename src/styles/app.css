@@ -5657,6 +5657,71 @@ a:focus:not(:focus-visible) {
   animation: none;
 }
 
+/* Station Sheet live platform crowd chips (M3 pill group, Upstash Redis backed) */
+.sheet-crowd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.crowd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.crowd-status {
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.crowd-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.crowd-chip {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  transition: transform 0.14s var(--ease-out), background 0.14s var(--ease-out), color 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
+}
+
+.crowd-chip:active {
+  transform: scale(0.97);
+}
+
+.crowd-chip[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+.crowd-chip[data-crowd-level='light'][aria-pressed='true'] {
+  background: var(--ok);
+  color: var(--white);
+}
+
+.crowd-chip[data-crowd-level='packed'][aria-pressed='true'] {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.crowd-chip[data-crowd-level='crowded'][aria-pressed='true'] {
+  background: var(--err);
+  color: var(--white);
+}
+
 /* ==========================================================================
    Reduced Motion & Print
    ========================================================================== */
