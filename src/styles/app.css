@@ -1576,6 +1576,10 @@ button.inv:focus-visible,
   pointer-events: none;
 }
 
+#svg .map-pick-label {
+  pointer-events: none;
+}
+
 #svg .map-focus-ring,
 #svg .map-pick-pulse,
 #svg .route-marker-pulse {
@@ -5416,6 +5420,42 @@ a:focus:not(:focus-visible) {
 .map-nearby-split-btn,
 .mctl button {
   background: var(--card-bg);
+}
+
+/* Compact phone header & pill guards (must sit AFTER M3 layer so narrow 360px phones stay uncrowded) */
+@media (max-width: 419px) {
+  .top .brand {
+    font-size: var(--fs-ui);
+    padding: 6px 8px;
+  }
+  .top .theme-btn,
+  .top .ticket-btn {
+    padding: 6px 10px;
+    margin: 4px 2px 4px 0;
+    font-size: var(--fs-micro);
+  }
+  .top .gps {
+    padding: 0 6px;
+    gap: 5px;
+    font-size: var(--fs-micro);
+  }
+}
+
+@media (max-width: 359px) {
+  .top .brand {
+    padding: 6px 4px;
+  }
+  .top .theme-btn span:not(.msr),
+  .top .ticket-btn span:not(.msr) {
+    display: none;
+  }
+  .top .theme-btn,
+  .top .ticket-btn {
+    padding: 6px 8px;
+  }
+  .route-acts {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ==========================================================================

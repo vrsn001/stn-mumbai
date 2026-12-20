@@ -1033,8 +1033,11 @@ export function mountHere(
         { cls: 'c-d', lbl: 'D' },
         { cls: 'c-g', lbl: 'G' },
         { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-l', lbl: 'L' },
         { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-1', lbl: '1st' },
         { cls: 'c-g', lbl: 'G' },
+        { cls: 'c-d', lbl: 'D' },
         { cls: 'c-lug', lbl: 'Lug' },
         { cls: 'c-l', lbl: 'L' },
       ];

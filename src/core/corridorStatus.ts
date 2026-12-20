@@ -35,11 +35,20 @@ function writeAll(map: Record<string, CorridorNote>): void {
   }
 }
 
+function isValidTag(value: unknown): value is CorridorTag {
+  return value === 'smooth' || value === 'delayed' || value === 'block';
+}
+
 export function getCorridorNote(lineId: string, now = Date.now()): CorridorNote | null {
   const all = readAll();
   const note = all[lineId];
   if (!note) return null;
-  if (now - note.updatedAt > CORRIDOR_NOTE_TTL_MS) {
+  if (
+    !isValidTag(note.tag) ||
+    typeof note.updatedAt !== 'number' ||
+    !Number.isFinite(note.updatedAt) ||
+    now - note.updatedAt > CORRIDOR_NOTE_TTL_MS
+  ) {
     delete all[lineId];
     writeAll(all);
     return null;

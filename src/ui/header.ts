@@ -111,6 +111,10 @@ export function mountHeader(
   const onSettingsClick = () => callbacks.onOpenSettings?.();
   const onTicketClick = () => callbacks.onOpenTicket();
   const onSwitchClick = (ev: Event): void => {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      return;
+    }
     const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-ride]');
     if (!btn) return;
     callbacks.onRideMode?.(btn.dataset.ride === 'metro' ? 'metro' : 'local');
@@ -119,6 +123,7 @@ export function mountHeader(
   // Clean M3 sliding pill with 6px drag threshold (zero jump on tap or hold)
   let dragStartX: number | null = null;
   let dragging = false;
+  let suppressNextClick = false;
   const onSwitchDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     dragStartX = ev.clientX;
@@ -145,6 +150,10 @@ export function mountHeader(
     switchEl.classList.remove('dragging');
     switchEl.style.removeProperty('--drag-left');
     if (!wasDragging) return;
+    suppressNextClick = true;
+    setTimeout(() => {
+      suppressNextClick = false;
+    }, 0);
     const r = switchEl.getBoundingClientRect();
     if (r.width > 0) {
       const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'metro' : 'local';

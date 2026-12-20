@@ -285,6 +285,14 @@ export function mountAlarmOverlay(
 
   const destroy = (): void => {
     stop();
+    if (audioCtx && typeof audioCtx.close === 'function') {
+      try {
+        void audioCtx.close().catch(() => {});
+      } catch {
+        // Ignore AudioContext close failures.
+      }
+      audioCtx = null;
+    }
     dismissBtn.removeEventListener('click', onDismissClick);
     if (typeof document !== 'undefined') {
       document.removeEventListener('keydown', onKeyDown);

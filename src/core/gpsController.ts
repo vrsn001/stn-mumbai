@@ -53,6 +53,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   let retriedLowAcc = false;
   let watchPhase: 'coarse' | 'fine' = 'coarse';
   let epoch = 0;
+  let destroyed = false;
   let permStatus: PermissionStatus | null = null;
 
   const setError = (err: string | null): void => {
@@ -256,6 +257,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     void perms
       .query({ name: 'geolocation' as PermissionName })
       .then((status) => {
+        if (destroyed) return;
         permStatus = status;
         gpsPerm = status.state;
         deps.onStateChange(gpsError, gpsPerm);
@@ -263,6 +265,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
           start(false);
         }
         status.onchange = () => {
+          if (destroyed) return;
           gpsPerm = status.state;
           if (status.state === 'granted') {
             gpsError = null;
@@ -283,6 +286,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   };
 
   const destroy = (): void => {
+    destroyed = true;
     epoch++;
     clearWatchOnly();
     if (permStatus) {

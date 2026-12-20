@@ -71,6 +71,16 @@ const TERMINAL_LABEL_ZOOM = 0;
 const TAP_RADIUS_PX = 24;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+function hapticTick(ms = 10): void {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore unsupported or blocked vibration API
+  }
+}
+
 /**
  * Piecewise-linear point on the octilinear schematic at cumulative distance `t` (meters) along a line.
  */
@@ -322,6 +332,7 @@ export function mountMap(
       </div>
       <div class="map-live-hud" role="status" aria-live="polite" hidden></div>
       <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
+      <div class="map-nearby-split" role="group" aria-label="Nearest local and metro" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
         ${callbacks.onOpenSearch ? `<button type="button" data-map="search" aria-label="Search stations">${msr('search')}</button>` : ''}
@@ -334,7 +345,6 @@ export function mountMap(
         <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
         <div id="map-key-card" class="map-key" data-open="${keyOpen}"></div>
       </div>
-      <div class="map-nearby-split" role="group" aria-label="Nearest local and metro" hidden></div>
       <button type="button" class="map-nearby empty" disabled aria-live="polite">Start GPS to see your nearest stop</button>
     </div>
   `;
@@ -610,6 +620,7 @@ export function mountMap(
   };
 
   const toggleFrame = (): void => {
+    hapticTick();
     disableFollow();
     frameMode = frameMode === 'core' ? 'all' : 'core';
     userToggledFrame = true;
@@ -984,16 +995,33 @@ export function mountMap(
     `;
   };
 
+  const renderPickLabel = (st: Station): string => {
+    const name = (st.name ?? '').trim();
+    if (!name) return '';
+    const w = Math.max(48, Math.round(name.length * 6.4 + 18));
+    const h = 20;
+    const y = st.my - 18 - h;
+    return (
+      `<g class="map-pick-label">` +
+      `<rect x="${st.mx - w / 2}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--map-pill-bg)" stroke="var(--map-pill-ink)" stroke-width="1.2"/>` +
+      `<text x="${st.mx}" y="${y + h / 2}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:10.5px;font-weight:700">${esc(name)}</text>` +
+      `</g>`
+    );
+  };
+
   const renderPickMarker = (): void => {
     const parts: string[] = [];
+    let labeledId: string | null = null;
     if (supportsRoutePick && pickFrom && pickTo === null) {
       const st = idx.stationMap.get(pickFrom);
       if (st) {
         parts.push(
           `<circle class="map-pick-pulse" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="2.4"/>` +
             `<circle class="map-pick-pulse delay" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="1.8"/>` +
-            `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="7" fill="var(--hi)" stroke="var(--ink)" stroke-width="2.4"/>`,
+            `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="7" fill="var(--hi)" stroke="var(--ink)" stroke-width="2.4"/>` +
+            renderPickLabel(st),
         );
+        labeledId = st.id;
       }
     }
     if (focusedStationId) {
@@ -1001,7 +1029,8 @@ export function mountMap(
       if (st) {
         parts.push(
           `<circle class="map-focus-ring" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="2.4"/>` +
-            `<circle class="map-focus-dot" cx="${st.mx}" cy="${st.my}" r="5.5" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/>`,
+            `<circle class="map-focus-dot" cx="${st.mx}" cy="${st.my}" r="5.5" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/>` +
+            (st.id !== labeledId ? renderPickLabel(st) : ''),
         );
       }
     }
@@ -1351,6 +1380,7 @@ export function mountMap(
   };
 
   const handleStationTap = (stationId: string): void => {
+    hapticTick();
     if (!supportsRoutePick || mapMode === 'inspect') {
       callbacks.onSelectStation(stationId);
       return;
@@ -1409,14 +1439,7 @@ export function mountMap(
     const layerBtn = target.closest<HTMLElement>('[data-map-layer]');
     if (layerBtn?.dataset.mapLayer && last) {
       const next = layerBtn.dataset.mapLayer;
-      layerFilter = next === 'local' || next === 'metro' ? next : 'all';
-      layerPillEl.dataset.layerIdx = layerFilter === 'local' ? '1' : layerFilter === 'metro' ? '2' : '0';
-      for (const b of layerPillEl.querySelectorAll<HTMLButtonElement>('[data-map-layer]')) {
-        const on = b.dataset.mapLayer === layerFilter;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
-      }
-      render(last);
+      setLayer(next === 'local' || next === 'metro' ? next : 'all');
       return;
     }
 
@@ -1521,6 +1544,7 @@ export function mountMap(
   let layerStartX: number | null = null;
   let layerDrag = false;
   const setLayer = (next: 'all' | 'local' | 'metro'): void => {
+    if (next !== layerFilter) hapticTick();
     layerFilter = next;
     layerPillEl.dataset.layerIdx = next === 'local' ? '1' : next === 'metro' ? '2' : '0';
     for (const b of layerPillEl.querySelectorAll<HTMLButtonElement>('[data-map-layer]')) {
@@ -1603,6 +1627,9 @@ export function mountMap(
     focusStation,
     toggleFrame,
     destroy: () => {
+      cancelAnim();
+      if (rafId && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(rafId);
+      rafId = 0;
       layerPillEl.removeEventListener('pointerdown', onLayerDown);
       window.removeEventListener('pointermove', onLayerMove);
       window.removeEventListener('pointerup', onLayerUp);

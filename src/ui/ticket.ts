@@ -142,7 +142,7 @@ export function mountTicket(
       <div class="ticket-wallet" data-wallet-state="empty">
         <div class="ticket-wallet-hd">
           <span class="lab">Offline QR wallet</span>
-          <label class="ticket-upload-btn" tabindex="0">
+          <label class="ticket-upload-btn" tabindex="0" role="button">
             Save QR screenshot
             <input type="file" accept="image/*" data-ticket-qr-input hidden>
           </label>
@@ -271,8 +271,17 @@ export function mountTicket(
     }
   };
 
+  const onKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const label = (ev.target as HTMLElement | null)?.closest<HTMLLabelElement>('.ticket-upload-btn');
+    if (!label) return;
+    ev.preventDefault();
+    label.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+  };
+
   dialogEl.addEventListener('click', onClick);
   dialogEl.addEventListener('change', onChange);
+  dialogEl.addEventListener('keydown', onKeyDown);
   dialogEl.addEventListener('close', onClose);
 
   return {
@@ -282,6 +291,7 @@ export function mountTicket(
     destroy: () => {
       dialogEl.removeEventListener('click', onClick);
       dialogEl.removeEventListener('change', onChange);
+      dialogEl.removeEventListener('keydown', onKeyDown);
       dialogEl.removeEventListener('close', onClose);
       close();
       dialogEl.innerHTML = '';

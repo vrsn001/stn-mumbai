@@ -35,6 +35,14 @@ describe('corridorStatus', () => {
     expect(getCorridorNote('CR', t0)?.tag).toBe('smooth');
     setCorridorNote('CR', null, t0);
     expect(getCorridorNote('CR', t0)).toBeNull();
+
+    // Corrupt entries are purged cleanly instead of persisting forever
+    localStorage.setItem(
+      'stn-corridor-notes',
+      JSON.stringify({ WR: { lineId: 'WR', tag: 'delayed', updatedAt: 'bad' }, CR: { lineId: 'CR', tag: 'bogus', updatedAt: t0 } }),
+    );
+    expect(getCorridorNote('WR', t0)).toBeNull();
+    expect(getCorridorNote('CR', t0)).toBeNull();
   });
 });
 

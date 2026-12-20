@@ -128,9 +128,9 @@ const LOCAL: Record<string, LocalName> = {
   r_ambernath: { hi: 'अंबरनाथ', mr: 'अंबरनाथ' },
   r_badlapur: { hi: 'बदलापुर', mr: 'बदलापूर' },
   r_karjat: { hi: 'कर्जत', mr: 'कर्जत' },
-  r_palasdari: { hi: 'पळसदरी', mr: 'पळसदरी' },
-  r_kelavali: { hi: 'केळवली', mr: 'केळवली' },
-  r_dolavali: { hi: 'डोळवली', mr: 'डोळवली' },
+  r_palasdari: { hi: 'पलसदरी', mr: 'पळसदरी' },
+  r_kelavali: { hi: 'केलवली', mr: 'केळवली' },
+  r_dolavali: { hi: 'डोलवली', mr: 'डोळवली' },
   r_lowjee: { hi: 'लौजी', mr: 'लौजी' },
   r_khopoli: { hi: 'खोपोली', mr: 'खोपोली' },
   r_wadalaroad: { hi: 'वडाला रोड', mr: 'वडाळा रोड' },
@@ -180,7 +180,7 @@ const GUIDES: Record<string, string> = {
   r_bandra:
     'West exit: Linking Road and Hill Road. East exit is not a short walk to BKC. Take a bus or auto for BKC.',
   r_panvel:
-    'Suburban, Trans-Harbour, and Navi Mumbai Metro meet in a large concourse. Read the platform board before you leave the FOB.',
+    'Suburban Harbour terminus with Trans-Harbour connections in a large concourse. Read the platform board before you leave the FOB.',
   r_mumbaicentral:
     'Western local platforms are separate from the long-distance terminus. Metro Line 3 is a walk from the local exit.',
   r_prabhadevi:
@@ -249,13 +249,28 @@ export function normQuery(value: string): string {
     .replace(/\s+/g, ' ');
 }
 
+function own<T>(table: Record<string, T>, key: string | null | undefined): T | null {
+  if (!key) return null;
+  return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null;
+}
+
+function safePositiveStops(stops: number): number {
+  if (!Number.isFinite(stops) || stops <= 0) return 0;
+  return Math.floor(stops);
+}
+
+function safeMinutes(mins: number): number {
+  if (!Number.isFinite(mins)) return 1;
+  return Math.max(1, Math.round(mins));
+}
+
 /** True when the English name, announcer alias, or local spelling matches. */
 export function stationMatchesQuery(id: string, name: string, query: string): boolean {
   const q = normQuery(query);
   if (!q) return true;
   if (normQuery(name).includes(q)) return true;
   if ((aliasById.get(id) ?? []).some((alias) => alias.includes(q))) return true;
-  const local = LOCAL[id];
+  const local = own(LOCAL, id);
   if (!local) return false;
   const raw = query.trim();
   return local.hi.includes(raw) || local.mr.includes(raw);
@@ -264,6 +279,7 @@ export function stationMatchesQuery(id: string, name: string, query: string): bo
 /** 0 exact name or alias, 1 prefix, 2 substring, 3 none. */
 export function stationQueryRank(id: string, name: string, query: string): number {
   const q = normQuery(query);
+  if (!q) return 0;
   const nameN = normQuery(name);
   if (nameN === q) return 0;
   if ((aliasById.get(id) ?? []).some((alias) => alias === q)) return 0;
@@ -275,7 +291,7 @@ export function stationQueryRank(id: string, name: string, query: string): numbe
 
 /** Devanagari label. One spelling when Hindi and Marathi match. */
 export function localLabel(id: string): string | null {
-  const local = LOCAL[id];
+  const local = own(LOCAL, id);
   if (!local) return null;
   if (local.hi === local.mr) return local.hi;
   return `${local.hi} · ${local.mr}`;
@@ -302,17 +318,45 @@ const PLATFORM_EXITS: Record<string, string> = {
   m2a_dahisareast: 'Hub concourse links Line 2A, Line 7, and Line 9 — follow gate signage.',
   m3_cuffeparade: 'Underground terminus — lifts & escalators to WTC / Colaba / Navy Nagar exits.',
   m3_aareyjvlr: 'Underground terminus — exit toward JVLR BEST feeder buses.',
+  r_kalyan: 'Junction for Main, Karjat & Kasara branches. Check the overhead indicator before descending; East is the town side.',
+  r_wadalaroad: 'Harbour splits toward Panvel/Vashi and Andheri/Goregaon. FOB links platforms and the Monorail bridge side.',
+  r_vashi: 'Harbour & Trans-Harbour interchange. West concourse exits toward the bus depot and mall.',
+  r_nerul: 'Harbour & Uran-bound services diverge south via Seawoods. Check the platform indicator before boarding.',
+  r_belapur: 'Harbour exits connect by a short walk across to Navi Mumbai Metro Line 1 (Belapur Terminal).',
+  r_panvel: 'Large Harbour terminus concourse. Confirm your branch on the platform indicator before leaving the FOB.',
+  r_mumbaicentral: 'WR local platforms sit separate from the long-distance terminus. Walk outside for Metro Line 3.',
+  r_grantroad: 'WR local exit connects by a short outside walk to Metro Line 3 (Aqua Line).',
+  r_mahalaxmi: 'East exit faces the Monorail link and station road. Walk outside for Metro Line 3.',
+  r_santacruz: 'WR / Harbour local platforms connect by an outside walk toward Metro Line 3 (Aqua Line).',
+  r_goregaon: 'Harbour terminates on dedicated platforms. Check the indicator for WR fast halts.',
+  r_virar: 'Major WR terminus with East & West FOB exits. Check the board for Dahanu Road services.',
+  r_dahisar: 'WR local station. Metro Line 2A / 7 (Dahisar East) is a longer walk east outside the station.',
+  r_chembur: 'Harbour station with nearby walk links to Metro Line 2B and the Monorail outside the concourse.',
+  r_mankhurd: 'Harbour station connected by a short outside walk to Metro Line 2B (Mankhurd).',
+  m1_andheri: 'Elevated Metro Line 1 concourse feeds onto the skywalk toward WR / Harbour platforms.',
+  m1_dnnagar: 'Elevated interchange concourse linking Metro Line 1 and Line 2A (Andheri West). Follow transfer signs.',
+  m2a_andheriwest: 'Elevated Line 2A concourse connects by walkway to Metro Line 1 (D.N. Nagar).',
+  m1_westernexpresshighway: 'Elevated Metro Line 1 connects by walkway to Metro Line 7 (Gundavali). Follow overhead signs.',
+  m7_gundavali: 'Elevated Line 7 concourse connects by walkway to Metro Line 1 (Western Express Highway).',
+  m3_dadar: 'Underground Aqua Line 3 station. Street-level walk connects to Dadar WR / CR platforms.',
+  m3_csmt: 'Underground Aqua Line 3 station. Follow street-level signs toward CSMT suburban terminus.',
+  m3_churchgate: 'Underground Aqua Line 3 station. Street-level walk connects to Churchgate WR terminal.',
+  m3_mumbaicentral: 'Underground Aqua Line 3 station. Short outside walk connects to Mumbai Central WR local platforms.',
+  m3_santacruz: 'Underground Aqua Line 3 station. Outside walk connects to Santacruz WR / Harbour station.',
+  m3_bkc: 'Underground Aqua Line 3 hub near Bandra Kurla Complex. Lifts & escalators lead to street-level exits.',
+  n1_belapurterminal: 'Navi Mumbai Metro Line 1 terminus. Walk across to Belapur CBD Harbour station.',
+  m2b_chembur: 'Metro Line 2B interchange with short walk access to Chembur Harbour and Monorail stations.',
+  m2b_mankhurd: 'Metro Line 2B interchange with short walk access to Mankhurd Harbour station.',
 };
 
 /** Typical platform door-side / FOB / exit gate note. Null when unavailable. */
 export function platformExitGuide(stationId: string | null): string | null {
-  if (!stationId) return null;
-  return PLATFORM_EXITS[stationId] ?? null;
+  return own(PLATFORM_EXITS, stationId);
 }
 
 /** Exit and change note for a hub. Null when this station has no written guide. */
 export function stationGuide(id: string): string | null {
-  return GUIDES[id] ?? null;
+  return own(GUIDES, id);
 }
 
 /** Standing note for every rail station sheet. */
@@ -322,7 +366,7 @@ export function stepFreeNote(): string {
 
 /** Branch warning for a line id, or null for a plain corridor. */
 export function branchNote(lineId: string): string | null {
-  return BRANCH[lineId] ?? null;
+  return own(BRANCH, lineId);
 }
 
 function hourOf(now: Date): number {
@@ -370,8 +414,8 @@ export function fastDecision(
   if (!usesRail) return null;
 
   const wait = expectedFastWaitMin(now);
-  const slowMin = Math.max(1, Math.round(slow.totalMinutes));
-  const fastMin = Math.max(1, Math.round(fast.totalMinutes));
+  const slowMin = safeMinutes(slow.totalMinutes);
+  const fastMin = safeMinutes(fast.totalMinutes);
 
   if (!usesFastPattern || fastMin >= slowMin - 1) {
     return {
@@ -491,11 +535,14 @@ function inrBand(stops: number, edges: number[]): number {
 export function fareBand(idx: NetworkIndex, plan: RoutePlan): FareRead {
   let railStops = 0;
   let metroStops = 0;
-  for (const leg of plan.legs) {
+  const legs = Array.isArray(plan?.legs) ? plan.legs : [];
+  for (const leg of legs) {
     if (leg.kind !== 'ride') continue;
+    const stops = safePositiveStops(leg.stops);
+    if (stops === 0) continue;
     const kind = idx.lineMap.get(leg.lineId)?.kind;
-    if (kind === 'metro') metroStops += leg.stops;
-    else if (kind === 'rail') railStops += leg.stops;
+    if (kind === 'metro') metroStops += stops;
+    else if (kind === 'rail') railStops += stops;
   }
 
   const parts: string[] = [];
@@ -534,7 +581,7 @@ export function nightNote(now: Date, lineId: string | null): string | null {
     UR: 'Uran line is mostly done by 22:40.',
   };
 
-  const specific = lineId ? byLine[lineId] : undefined;
+  const specific = own(byLine, lineId) ?? undefined;
   const lead = late
     ? 'Last locals are close.'
     : 'You are in the first-train window.';
@@ -568,15 +615,16 @@ export function leaveByText(rideMinutes: number, arriveHHMM: string, now: Date):
   arrive.setHours(hours, mins, 0, 0);
   if (arrive.getTime() <= now.getTime()) return 'That arrive time has already passed today.';
 
-  const bufferMin = rideMinutes + 4;
+  const safeRide = Number.isFinite(rideMinutes) && rideMinutes > 0 ? rideMinutes : 0;
+  const bufferMin = safeRide + 4;
   const leave = new Date(arrive.getTime() - bufferMin * 60_000);
   const fmt = (d: Date): string =>
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
   if (leave.getTime() <= now.getTime()) {
-    return `Leave now to reach by ${fmt(arrive)}. The ride is about ${Math.max(1, Math.round(rideMinutes))} min plus 4 min to the platform.`;
+    return `Leave now to reach by ${fmt(arrive)}. The ride is about ${safeMinutes(safeRide)} min plus 4 min to the platform.`;
   }
-  return `Leave by ${fmt(leave)} to arrive by ${fmt(arrive)}. Ride about ${Math.max(1, Math.round(rideMinutes))} min plus 4 min to the platform.`;
+  return `Leave by ${fmt(leave)} to arrive by ${fmt(arrive)}. Ride about ${safeMinutes(safeRide)} min plus 4 min to the platform.`;
 }
 
 /** Suggest a nearby station on another corridor when the walk beats staying put. */
@@ -619,7 +667,11 @@ export function missedStop(
   input: MissedStopInput,
   opts: RouteOptions,
 ): { plan: RoutePlan; originId: string; passedId: string } | null {
+  if (!input?.line || !Array.isArray(input.line.stations) || input.line.stations.length === 0) {
+    return null;
+  }
   const { line, dir } = input;
+  if (dir !== 1 && dir !== -1) return null;
   let passedId: string | null = null;
   let originId: string | null = null;
 
@@ -657,7 +709,9 @@ export function liveShareText(parts: {
   if (parts.towards) bits.push(`towards ${parts.towards}`);
   if (parts.dest) {
     const mins =
-      parts.minutes != null ? `, about ${Math.max(1, Math.round(parts.minutes))} min` : '';
+      parts.minutes != null && Number.isFinite(parts.minutes)
+        ? `, about ${safeMinutes(parts.minutes)} min`
+        : '';
     bits.push(`going to ${parts.dest}${mins}`);
   }
   return `${bits.join('. ')}.`;
@@ -694,7 +748,7 @@ const TIMETABLES: Record<string, LineTimetable> = {
 
 /** Typical offline first/last train & headway band (not today's live timetable). */
 export function lineTimetable(lineId: string): LineTimetable | null {
-  return TIMETABLES[lineId] ?? null;
+  return own(TIMETABLES, lineId);
 }
 
 const SHORT_LOOP_TRAPS: Record<string, string> = {
@@ -708,6 +762,7 @@ const SHORT_LOOP_TRAPS: Record<string, string> = {
   r_wadalaroad: 'Harbour trains split toward Panvel/Vashi vs Andheri/Goregaon here.',
   r_vashi: 'Not every Harbour train goes past Vashi to Belapur or Panvel.',
   r_nerul: 'Harbour and Uran branch split here. An Uran train never goes to Panvel or CSMT.',
+  r_seawoods: 'Uran branch diverges at Seawoods-Darave. Confirm your train is bound for Uran, not Belapur/Panvel.',
   r_goregaon: 'Harbour branch terminates at Goregaon; WR fast locals often skip it.',
   r_virar: 'Most northern WR locals end at Virar; only select trains continue to Dahanu Road.',
   r_ghatkopar: 'Check whether your Central train terminates at Ghatkopar or Thane.',
@@ -716,8 +771,7 @@ const SHORT_LOOP_TRAPS: Record<string, string> = {
 
 /** Short-loop / terminating train trap warning for a station or route endpoint. */
 export function shortLoopTrap(stationId: string | null): string | null {
-  if (!stationId) return null;
-  return SHORT_LOOP_TRAPS[stationId] ?? null;
+  return own(SHORT_LOOP_TRAPS, stationId);
 }
 
 export interface FareBreakdown {
@@ -751,11 +805,14 @@ function railFirstBand(stops: number): number {
 export function fareBreakdown(idx: NetworkIndex, plan: RoutePlan): FareBreakdown {
   let railStops = 0;
   let metroStops = 0;
-  for (const leg of plan.legs) {
+  const legs = Array.isArray(plan?.legs) ? plan.legs : [];
+  for (const leg of legs) {
     if (leg.kind !== 'ride') continue;
+    const stops = safePositiveStops(leg.stops);
+    if (stops === 0) continue;
     const kind = idx.lineMap.get(leg.lineId)?.kind;
-    if (kind === 'metro') metroStops += leg.stops;
-    else if (kind === 'rail') railStops += leg.stops;
+    if (kind === 'metro') metroStops += stops;
+    else if (kind === 'rail') railStops += stops;
   }
 
   const railSecond = railStops > 0 ? inrBand(railStops, [5, 12, 22, 40]) : null;
@@ -799,21 +856,28 @@ export function transferMeta(
   fromId: string,
   toId: string,
 ): { minutes: number; note?: string } | null {
-  const found = idx.data.transfers.find(
+  const transfers = idx?.data?.transfers;
+  if (!Array.isArray(transfers)) return null;
+  const found = transfers.find(
     (t) =>
       (t.from === fromId && t.to === toId) ||
       (t.from === toId && t.to === fromId),
   );
   if (!found) return null;
   return {
-    minutes: Math.max(1, Math.round(found.walkMin)),
+    minutes: safeMinutes(found.walkMin),
     ...(found.note ? { note: found.note } : {}),
   };
 }
 
 export function routeShareText(fromName: string, toName: string, plan: RoutePlan): string {
-  const mins = Math.max(1, Math.round(plan.totalMinutes));
-  const stopLabel = plan.totalStops === 1 ? 'stop' : 'stops';
-  const chgLabel = plan.changes === 1 ? 'change' : 'changes';
-  return `STN. Mumbai. ${fromName} to ${toName}. About ${mins} min, ${plan.totalStops} ${stopLabel}, ${plan.changes} ${chgLabel}.`;
+  const stops = Number.isFinite(plan?.totalStops) ? Math.max(0, Math.round(plan.totalStops)) : 0;
+  const changes = Number.isFinite(plan?.changes) ? Math.max(0, Math.round(plan.changes)) : 0;
+  const stopLabel = stops === 1 ? 'stop' : 'stops';
+  const chgLabel = changes === 1 ? 'change' : 'changes';
+  const minsPart =
+    Number.isFinite(plan?.totalMinutes) && plan.totalMinutes > 0
+      ? `About ${Math.max(1, Math.round(plan.totalMinutes))} min, `
+      : '';
+  return `STN. Mumbai. ${fromName} to ${toName}. ${minsPart}${stops} ${stopLabel}, ${changes} ${chgLabel}.`;
 }
