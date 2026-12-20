@@ -363,6 +363,14 @@ export function mountMap(
   const nearbySplitEl = container.querySelector<HTMLElement>('.map-nearby-split')!;
   const nearbyEl = container.querySelector<HTMLButtonElement>('.map-nearby')!;
 
+  // Prevent blinking/flickering/animation resets by only touching DOM when markup actually changes.
+  const htmlCache = new WeakMap<Element, string>();
+  const setHtml = (el: Element, html: string): void => {
+    if (htmlCache.get(el) === html) return;
+    htmlCache.set(el, html);
+    el.innerHTML = html;
+  };
+
   const hiddenFamilies = new Set<string>();
   let last: MapRenderInput | null = null;
   let staticKey = '';
@@ -915,7 +923,7 @@ export function mountMap(
     const plan = input.activeRoute;
     if (!plan || !supportsRoutePick) {
       routeCardEl.hidden = true;
-      routeCardEl.innerHTML = '';
+      setHtml(routeCardEl, '');
       return;
     }
     const fromName = idx.stationMap.get(plan.fromId)?.name ?? plan.fromId;
@@ -951,18 +959,21 @@ export function mountMap(
         </div>
       `;
 
-    routeCardEl.innerHTML = `
+    setHtml(
+      routeCardEl,
+      `
       <div class="map-route-hd">
         <span class="map-route-title">${esc(fromName)} → ${esc(toName)}</span>
         <button type="button" class="map-route-fold" data-route-act="fold" aria-expanded="${!routeCardCollapsed}">${routeCardCollapsed ? 'More' : 'Hide'}</button>
       </div>
       ${bodyHtml}
-    `;
+    `,
+    );
   };
 
   const renderPickPill = (input: MapRenderInput): void => {
     if (!supportsRoutePick) {
-      pickPillEl.innerHTML = `<span class="map-pick-text">Tap any stop for station info</span>`;
+      setHtml(pickPillEl, `<span class="map-pick-text">Tap any stop for station info</span>`);
       return;
     }
 
@@ -988,11 +999,14 @@ export function mountMap(
       ? `<button type="button" class="map-pick-clear" data-map-clear-route>Clear</button>`
       : '';
 
-    pickPillEl.innerHTML = `
+    setHtml(
+      pickPillEl,
+      `
       <span class="map-pick-text">${esc(text)}</span>
       <button type="button" class="map-pick-mode" data-map-mode aria-pressed="${mapMode === 'route'}">${modeLabel}</button>
       ${clearBtn}
-    `;
+    `,
+    );
   };
 
   const renderPickLabel = (st: Station): string => {
@@ -1034,7 +1048,7 @@ export function mountMap(
         );
       }
     }
-    pickLayerEl.innerHTML = parts.join('');
+    setHtml(pickLayerEl, parts.join(''));
   };
 
   const renderNearby = (input: MapRenderInput): void => {
@@ -1059,17 +1073,20 @@ export function mountMap(
         const localWalk = walkMinutes(nearestLocal.distM);
         const metroWalk = walkMinutes(nearestMetro.distM);
         nearbySplitEl.hidden = false;
-        nearbySplitEl.innerHTML = `
+        setHtml(
+          nearbySplitEl,
+          `
           <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(localSt.id)}" title="${localWalk} min walk" aria-label="Local: ${esc(localSt.name)}, ${esc(fmtDist(nearestLocal.distM))}, about ${localWalk} min walk">Local · ${esc(localSt.name)} · ${esc(fmtDist(nearestLocal.distM))}</button>
           <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(metroSt.id)}" title="${metroWalk} min walk" aria-label="Metro: ${esc(metroSt.name)}, ${esc(fmtDist(nearestMetro.distM))}, about ${metroWalk} min walk">Metro · ${esc(metroSt.name)} · ${esc(fmtDist(nearestMetro.distM))}</button>
-        `;
+        `,
+        );
       } else {
         nearbySplitEl.hidden = true;
-        nearbySplitEl.innerHTML = '';
+        setHtml(nearbySplitEl, '');
       }
     } else {
       nearbySplitEl.hidden = true;
-      nearbySplitEl.innerHTML = '';
+      setHtml(nearbySplitEl, '');
     }
 
     const nearest = tracker.state?.nearby[0];
@@ -1085,13 +1102,13 @@ export function mountMap(
           input.gpsError === 'Location blocked'
             ? 'Location blocked · Tap to allow'
             : `${esc(input.gpsError)} · Tap to retry`;
-        nearbyEl.innerHTML = `<span class="map-nearby-empty">${msg}</span>`;
+        setHtml(nearbyEl, `<span class="map-nearby-empty">${msg}</span>`);
       } else if (tracker.gpsActive) {
         nearbyEl.disabled = true;
-        nearbyEl.innerHTML = '<span class="map-nearby-empty">Locating nearby stop…</span>';
+        setHtml(nearbyEl, '<span class="map-nearby-empty">Locating nearby stop…</span>');
       } else {
         nearbyEl.disabled = !hasGpsCb;
-        nearbyEl.innerHTML = '<span class="map-nearby-empty">Start GPS to see your nearest stop</span>';
+        setHtml(nearbyEl, '<span class="map-nearby-empty">Start GPS to see your nearest stop</span>');
       }
       return;
     }
@@ -1111,13 +1128,16 @@ export function mountMap(
     nearbyEl.classList.remove('empty');
     nearbyEl.disabled = false;
     nearbyEl.dataset.nearbyStation = st.id;
-    nearbyEl.innerHTML = `
+    setHtml(
+      nearbyEl,
+      `
       <span class="map-nearby-main">
         <span class="map-nearby-name">${esc(st.name)}</span>
         <span class="map-nearby-meta">${lineMeta} · ${walkMin} min walk</span>
       </span>
       <span class="map-nearby-dist">${esc(fmtDist(nearest.distM))} away</span>
-    `;
+    `,
+    );
   };
 
   const renderLiveHud = (tracker: TrackerState): void => {
@@ -1126,7 +1146,7 @@ export function mountMap(
       Boolean(tracker.state && tracker.state.state !== 'off');
     if (!active || !tracker.state) {
       liveHudEl.hidden = true;
-      liveHudEl.innerHTML = '';
+      setHtml(liveHudEl, '');
       followMe = false;
       return;
     }
@@ -1205,20 +1225,23 @@ export function mountMap(
 
     liveHudEl.hidden = false;
     liveHudEl.dataset.mode = badgeMode;
-    liveHudEl.innerHTML = `
+    setHtml(
+      liveHudEl,
+      `
       <span class="map-live-badge" data-mode="${badgeMode}">${badgeLabel}</span>
       <span class="map-live-info">
         ${targetName ? `<span class="map-live-next">${statusPrefix} <b>${esc(targetName)}</b></span>` : ''}
         ${metaParts.length > 0 ? `<span class="map-live-meta">${esc(metaParts.join(' · '))}</span>` : ''}
       </span>
       <button type="button" class="map-live-follow${followMe ? ' on' : ''}" data-map-follow aria-pressed="${followMe}">Follow</button>
-    `;
+    `,
+    );
   };
 
   const renderMe = (tracker: TrackerState): void => {
     mePt = meSchematicPoint(idx, tracker);
     if (!mePt) {
-      meLayerEl.innerHTML = '';
+      setHtml(meLayerEl, '');
       return;
     }
     let halo = '';
@@ -1234,7 +1257,7 @@ export function mountMap(
         arrow = `<path class="me-arrow" d="M 16 0 L 8 -7 L 10 0 L 8 7 Z" transform="translate(${mePt.x} ${mePt.y}) rotate(${deg.toFixed(1)})" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.2"/>`;
       }
     }
-    meLayerEl.innerHTML = `${halo}${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`;
+    setHtml(meLayerEl, `${halo}${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`);
   };
 
   const render = (input: MapRenderInput): void => {

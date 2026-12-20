@@ -390,12 +390,21 @@ button.inv:focus-visible,
 
 .dot.on {
   background: var(--ok);
-  animation: bl 1s steps(2) infinite;
+  animation: dot-breathe 2.2s var(--md-sys-motion-easing-standard) infinite;
 }
 
 .dot.est {
   background: var(--warn);
-  animation: bl 1s steps(2) infinite;
+  animation: dot-breathe 2.2s var(--md-sys-motion-easing-standard) infinite;
+}
+
+@keyframes dot-breathe {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
 }
 
 .dot.manual {
@@ -5512,6 +5521,45 @@ a:focus:not(:focus-visible) {
   .route-acts {
     grid-template-columns: 1fr;
   }
+}
+
+/* Crisp Swiggy/Zomato/Rapido-inspired rounded M3 polish across remaining cards & tabular badges */
+.ln {
+  border-radius: var(--md-sys-shape-corner-large);
+  overflow: hidden;
+}
+
+.ln > button {
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+.ln .sw {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.map-key-swatch {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.chip {
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.top .gps {
+  padding: 0 10px;
+  min-height: 36px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.top .gps .dot.on {
+  background: var(--ok);
+}
+
+/* Remove harsh blinking on active route highlight / live dot */
+#svg .hi-route {
+  animation: none;
 }
 
 /* ==========================================================================
