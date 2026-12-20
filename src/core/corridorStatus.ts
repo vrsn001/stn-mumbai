@@ -10,10 +10,10 @@ const STORAGE_KEY = 'stn-corridor-notes';
 export const CORRIDOR_NOTE_TTL_MS = 60 * 60_000;
 
 /**
- * Optional backend hook for shared community corridor tags.
- * Keep null for 100% offline/on-device mode; plug in your API URL to enable sync.
+ * Lightweight Vercel serverless endpoint for anonymous community corridor tags (45-min TTL).
+ * All requests fail silently so the app stays 100% offline-first.
  */
-export const CORRIDOR_API_URL: string | null = null;
+export const CORRIDOR_API_URL: string | null = '/api/corridor';
 
 function readAll(): Record<string, CorridorNote> {
   try {

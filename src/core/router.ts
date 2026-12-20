@@ -465,6 +465,26 @@ function buildPlan(
  * Plans an optimal time-weighted multimodal route supporting Fast/Slow suburban trains,
  * intra-line fast/slow handoffs, cross-line interchanges, and symmetric walk transfers.
  */
+const graphCache = new WeakMap<NetworkIndex, Map<string, Map<string, GraphEdge[]>>>();
+
+function getCachedGraph(
+  idx: NetworkIndex,
+  enabledLines: Map<string, IndexedLine>,
+  opts: RouteOptions,
+): Map<string, GraphEdge[]> {
+  let byOpts = graphCache.get(idx);
+  if (!byOpts) {
+    byOpts = new Map();
+    graphCache.set(idx, byOpts);
+  }
+  const cacheKey = `${opts.trainSpeed}:${opts.rideMode ?? ''}:${Boolean(opts.includeUpcoming)}:${Boolean(opts.includeSuspended)}`;
+  const hit = byOpts.get(cacheKey);
+  if (hit) return hit;
+  const built = buildGraph(idx, enabledLines, opts);
+  byOpts.set(cacheKey, built);
+  return built;
+}
+
 export function planRoute(
   idx: NetworkIndex,
   fromId: string,
@@ -489,7 +509,7 @@ export function planRoute(
     .filter((l): l is IndexedLine => l !== undefined);
   if (startLines.length === 0 || endLines.length === 0) return null;
 
-  const adj = buildGraph(idx, enabledLines, opts);
+  const adj = getCachedGraph(idx, enabledLines, opts);
   const dist = new Map<string, number>();
   const prev = new Map<string, PrevStep>();
   const heap = new MinHeap();

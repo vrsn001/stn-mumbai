@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import corridorHandler from '../api/corridor';
 import {
   CORRIDOR_NOTE_TTL_MS,
   corridorTagLabel,
@@ -43,6 +44,37 @@ describe('corridorStatus', () => {
     );
     expect(getCorridorNote('WR', t0)).toBeNull();
     expect(getCorridorNote('CR', t0)).toBeNull();
+  });
+
+  it('handles GET/POST/validation in Vercel /api/corridor handler', () => {
+    const invoke = (method: string, body?: unknown) => {
+      let status = 0;
+      let payload: unknown = null;
+      const res = {
+        setHeader: vi.fn(),
+        status(code: number) {
+          status = code;
+          return res;
+        },
+        json(data: unknown) {
+          payload = data;
+        },
+      };
+      corridorHandler({ method, body }, res);
+      return { status, payload: payload as Record<string, unknown> };
+    };
+
+    expect(invoke('POST', { lineId: 'INVALID', tag: 'smooth' }).status).toBe(400);
+    expect(invoke('POST', { lineId: 'WR', tag: 'nope' }).status).toBe(400);
+    expect(invoke('DELETE').status).toBe(405);
+
+    const p1 = invoke('POST', { lineId: 'WR', tag: 'delayed' });
+    expect(p1.status).toBe(200);
+    expect((p1.payload.report as { count: number }).count).toBe(1);
+
+    const g1 = invoke('GET');
+    expect(g1.status).toBe(200);
+    expect(((g1.payload.reports as Record<string, { tag: string }>).WR).tag).toBe('delayed');
   });
 });
 
