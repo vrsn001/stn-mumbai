@@ -3563,10 +3563,21 @@ input:focus {
 
 .mctl {
   right: max(10px, env(safe-area-inset-right));
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 118px);
+  gap: 5px;
+  max-height: calc(100% - 178px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mctl::-webkit-scrollbar {
+  display: none;
 }
 
 .mctl button {
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--card-bg);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -3574,6 +3585,10 @@ input:focus {
 }
 
 .mctl [data-map="frame"] {
+  width: auto;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: var(--fs-micro);
   border-radius: var(--md-sys-shape-corner-full);
 }
 
@@ -3583,11 +3598,12 @@ input:focus {
 }
 
 .map-key-toggle {
+  min-height: 40px;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--card-bg);
   border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-2);
-  padding: 8px 16px;
+  padding: 6px 14px;
 }
 
 .map-key {
@@ -3984,12 +4000,12 @@ input:focus {
   position: absolute;
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
   z-index: 5;
   max-width: 480px;
   margin-inline: auto;
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .map-nearby-split[hidden] {
@@ -3999,8 +4015,8 @@ input:focus {
 .map-nearby-split-btn {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 38px;
-  padding: 6px 12px;
+  min-height: 36px;
+  padding: 5px 10px;
   font-size: var(--fs-micro);
   font-weight: 600;
   border-radius: var(--md-sys-shape-corner-full);
@@ -4014,11 +4030,12 @@ input:focus {
 }
 
 .map-nearby-split:not([hidden]) ~ .map-pick-pill {
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 124px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 110px);
 }
 
 .map-nearby-split:not([hidden]) ~ .mctl {
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 182px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 160px);
+  max-height: calc(100% - 220px);
 }
 
 /* Here: side-by-side Local & Metro nearby cards */
@@ -5243,14 +5260,21 @@ input:focus {
   font-weight: 600;
 }
 
-/* Pixel Launcher rounded expressive headlines only (body & lists stay crisp standard Google Sans Flex) */
+/* Pixel Launcher Google Sans Flex ROND across headlines & key UI labels (numbers stay crisp Roboto Mono) */
 .top .brand,
 .hero .big,
 .sheet .hd .big,
 .boom .big,
 .splash-title,
 .sec h2,
-.loc-help-hd h3 {
+.loc-help-hd h3,
+.nav-lab,
+.ln .nm b,
+.map-nearby-name,
+.row .n,
+.ride-switch button,
+.map-layer-pill button,
+.map-key-toggle {
   font-variation-settings: "ROND" 100;
 }
 
@@ -5298,7 +5322,7 @@ input:focus {
 .map-layer-pill {
   position: absolute;
   display: grid;
-  grid-template-columns: repeat(3, minmax(56px, 1fr));
+  grid-template-columns: repeat(3, minmax(48px, 1fr));
   gap: 0;
   padding: 3px;
   background: var(--card-bg);
