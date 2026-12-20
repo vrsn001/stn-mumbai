@@ -1576,11 +1576,48 @@ button.inv:focus-visible,
   pointer-events: none;
 }
 
-#svg .map-focus-ring {
+#svg .map-focus-ring,
+#svg .map-pick-pulse,
+#svg .route-marker-pulse {
   pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
-  animation: focus-ring 1.6s ease-out infinite;
+  animation: sonar-ripple 1.6s var(--md-sys-motion-easing-emphasized-decel) infinite;
+}
+
+#svg .map-pick-pulse.delay {
+  animation-delay: 0.8s;
+}
+
+#svg .map-pick-marker,
+#svg .map-focus-dot,
+#svg .route-marker {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: marker-pop 220ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+
+@keyframes sonar-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@keyframes marker-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes focus-ring {

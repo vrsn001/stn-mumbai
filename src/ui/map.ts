@@ -797,8 +797,13 @@ export function mountMap(
         const st = idx.stationMap.get(id);
         if (!st) return;
         const fill = role === 'to' ? 'var(--ink)' : role === 'from' ? 'var(--hi)' : 'var(--bg)';
+        const r = role === 'change' ? 6 : 7.5;
+        const pulse =
+          role === 'change'
+            ? ''
+            : `<circle class="route-marker-pulse ${role}" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="${role === 'from' ? 'var(--hi)' : 'var(--ink)'}" stroke-width="2.2"/>`;
         markers.push(
-          `<circle class="route-marker ${role}" cx="${st.mx}" cy="${st.my}" r="${role === 'change' ? 11 : 14}" fill="${fill}" stroke="var(--ink)" stroke-width="5"/>`,
+          `${pulse}<circle class="route-marker ${role}" cx="${st.mx}" cy="${st.my}" r="${r}" fill="${fill}" stroke="var(--ink)" stroke-width="2.6"/>`,
         );
       };
       for (const leg of activeRoute.legs) {
@@ -985,7 +990,9 @@ export function mountMap(
       const st = idx.stationMap.get(pickFrom);
       if (st) {
         parts.push(
-          `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="14" fill="var(--hi)" stroke="var(--ink)" stroke-width="4"/>`,
+          `<circle class="map-pick-pulse" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="2.4"/>` +
+            `<circle class="map-pick-pulse delay" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="1.8"/>` +
+            `<circle class="map-pick-marker" cx="${st.mx}" cy="${st.my}" r="7" fill="var(--hi)" stroke="var(--ink)" stroke-width="2.4"/>`,
         );
       }
     }
@@ -993,7 +1000,8 @@ export function mountMap(
       const st = idx.stationMap.get(focusedStationId);
       if (st) {
         parts.push(
-          `<circle class="map-focus-ring" cx="${st.mx}" cy="${st.my}" r="22" fill="none" stroke="var(--hi)" stroke-width="4"/>`,
+          `<circle class="map-focus-ring" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--hi)" stroke-width="2.4"/>` +
+            `<circle class="map-focus-dot" cx="${st.mx}" cy="${st.my}" r="5.5" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/>`,
         );
       }
     }
