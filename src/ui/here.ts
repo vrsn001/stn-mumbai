@@ -24,6 +24,7 @@ import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
+import { planRoute } from '../core/router';
 import type { AlarmMode, StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
@@ -227,6 +228,7 @@ export function mountHere(
           <div class="trip-progress" hidden aria-label="Trip progress"></div>
         </div>
         <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
+        <div class="quick-grid" aria-label="Quick actions"></div>
         <div class="smart-commute-cue" hidden></div>
         <div class="commute-bar" hidden></div>
         <details class="more-tools">
@@ -329,6 +331,7 @@ export function mountHere(
   const alarmActsEl = container.querySelector<HTMLElement>('.alarm-acts')!;
   const tripProgressEl = container.querySelector<HTMLElement>('.trip-progress')!;
   const coachCardEl = container.querySelector<HTMLElement>('.coach-bar-card')!;
+  const quickGridEl = container.querySelector<HTMLElement>('.quick-grid')!;
   const smartCommuteEl = container.querySelector<HTMLElement>('.smart-commute-cue')!;
   const batteryBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-battery"]')!;
   const testAlarmBtn = container.querySelector<HTMLButtonElement>('[data-action="test-alarm"]')!;
@@ -1116,6 +1119,46 @@ export function mountHere(
       coachCardEl.innerHTML = '';
     }
 
+    // Blinkit / Swiggy-style 2x2 Quick Action Grid with live ETAs
+    const curId =
+      r && r.state !== 'off'
+        ? r.state === 'at'
+          ? (r.stationId ?? null)
+          : (r.toId ?? r.fromId ?? r.nearby[0]?.stationId ?? null)
+        : (r?.nearby[0]?.stationId ?? null);
+    const etaFor = (destId: string | null): string => {
+      if (!destId) return 'Tap to save';
+      if (!curId || curId === destId) return idx.stationMap.get(destId)?.name ?? 'Ready';
+      const p = planRoute(idx, curId, destId, {
+        trainSpeed: store.trainSpeed,
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+      });
+      return p ? `~${Math.max(1, Math.round(p.totalMinutes))} min` : (idx.stationMap.get(destId)?.name ?? 'Ready');
+    };
+    const quickHtml = `
+      <button type="button" class="quick-tile" data-quick-tile="home">
+        <span class="qt-lab">Go Home</span>
+        <span class="qt-sub">${esc(etaFor(store.home))}</span>
+      </button>
+      <button type="button" class="quick-tile" data-quick-tile="work">
+        <span class="qt-lab">Go Work</span>
+        <span class="qt-sub">${esc(etaFor(store.work))}</span>
+      </button>
+      <button type="button" class="quick-tile" data-action="open-coach-guide">
+        <span class="qt-lab">Coach guide</span>
+        <span class="qt-sub">Ladies · 1st · D</span>
+      </button>
+      <button type="button" class="quick-tile" data-quick-tile="map">
+        <span class="qt-lab">Live Map</span>
+        <span class="qt-sub">Local + Metro</span>
+      </button>
+    `;
+    if (quickGridEl.dataset.sig !== quickHtml) {
+      quickGridEl.dataset.sig = quickHtml;
+      quickGridEl.innerHTML = quickHtml;
+    }
+
     // Smart time-of-day commute prompt
     const nowH = new Date(input.nowMs ?? Date.now()).getHours();
     const isWeekday = (() => {
@@ -1241,6 +1284,17 @@ export function mountHere(
     if (stationEl) {
       const stationId = stationEl.getAttribute('data-s');
       if (stationId) callbacks.onSelectStation(stationId);
+      return;
+    }
+
+    const qtBtn = target.closest<HTMLElement>('[data-quick-tile]');
+    if (qtBtn) {
+      const kind = qtBtn.dataset.quickTile;
+      if (kind === 'home' || kind === 'work') {
+        callbacks.onQuickCommute?.(kind);
+      } else if (kind === 'map') {
+        if (typeof location !== 'undefined') location.hash = '#map';
+      }
       return;
     }
 

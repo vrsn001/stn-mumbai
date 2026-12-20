@@ -5411,6 +5411,56 @@ input:focus {
   border-radius: var(--md-sys-shape-corner-medium);
 }
 
+/* Compact Map route action pills (prevent lonely full-width Details row) */
+.map-route-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-route-acts button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--fs-label);
+}
+
+/* Blinkit / Swiggy-style 2x2 Quick Action Grid on Here */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 12px 0;
+}
+
+.quick-tile {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  text-align: left;
+  gap: 2px;
+  padding: 12px 14px;
+  min-height: 58px;
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-bg);
+  color: var(--ink);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.qt-lab {
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  font-variation-settings: "ROND" 100;
+}
+
+.qt-sub {
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+
 /* Pixel Launcher Google Sans Flex ROND across headlines & key UI labels (numbers stay crisp Roboto Mono) */
 .top .brand,
 .hero .big,

@@ -939,6 +939,7 @@ export function mountMap(
     routeCardEl.hidden = false;
     routeCardEl.dataset.collapsed = String(routeCardCollapsed);
 
+    const hasRailLeg = plan.legs.some((l) => l.kind === 'ride' && idx.lineMap.get(l.lineId)?.kind === 'rail');
     const bodyHtml = routeCardCollapsed
       ? ''
       : `
@@ -953,7 +954,7 @@ export function mountMap(
         <div class="map-route-acts">
           ${callbacks.onStartTrip ? `<button type="button" class="inv" data-route-act="start">Start alarm</button>` : ''}
           ${callbacks.onOpenTicket ? `<button type="button" data-route-act="ticket">Ticket</button>` : ''}
-          ${callbacks.onPatchStore ? `<button type="button" data-route-act="speed">${plan.trainSpeed === 'fast' ? 'Fast' : 'Slow'}</button>` : ''}
+          ${callbacks.onPatchStore && hasRailLeg ? `<button type="button" data-route-act="speed">${plan.trainSpeed === 'fast' ? 'Fast' : 'Slow'}</button>` : ''}
           ${callbacks.onSwapRoute ? `<button type="button" data-route-act="swap" aria-label="Swap stations">${iconSwap(16)}</button>` : ''}
           ${callbacks.onShareRoute ? `<button type="button" data-route-act="share">Share</button>` : ''}
           ${callbacks.onOpenRouteTab ? `<button type="button" data-route-act="details">Details</button>` : ''}
