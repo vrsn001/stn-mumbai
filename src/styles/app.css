@@ -5366,6 +5366,51 @@ input:focus {
   font-weight: 600;
 }
 
+/* Zomato / Swiggy-inspired Live ETA progress bar inside active trip alarm */
+.live-eta-wrap {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.live-eta-wrap[hidden] {
+  display: none;
+}
+
+.live-eta-meta {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.live-eta-track {
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.live-eta-fill {
+  height: 100%;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--hi);
+  transition: width 360ms var(--md-sys-motion-easing-emphasized-decel);
+}
+
+/* Vertical connected timeline rail on Route legs */
+.leg {
+  position: relative;
+}
+
+.leg.walk {
+  border-left: 3px dashed var(--md-sys-color-outline);
+  margin-left: 20px;
+  padding-left: 16px;
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
 /* Pixel Launcher Google Sans Flex ROND across headlines & key UI labels (numbers stay crisp Roboto Mono) */
 .top .brand,
 .hero .big,

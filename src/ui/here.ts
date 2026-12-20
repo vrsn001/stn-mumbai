@@ -28,7 +28,7 @@ import type { AlarmMode, StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
-import { esc, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
+import { esc, haptic, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { iconAlert, iconHome, iconSwap, iconWork } from './icons';
 
 export interface WalkTimerState {
@@ -997,7 +997,7 @@ export function mountHere(
       btn.setAttribute('aria-pressed', String(on));
     }
 
-    // 8. Alarm bar
+    // 8. Alarm bar + Swiggy/Zomato-style Live ETA progress bar
     const trip = store.activeTrip;
     alarmEl.hidden = !alarm.active;
     alarmEl.classList.toggle('active', alarm.active);
@@ -1006,6 +1006,39 @@ export function mountHere(
     alarmMsgEl.textContent = alarm.active
       ? alarm.message
       : 'Off until you tap the stop where you get down.';
+
+    // Live ETA slim animated progress bar inside active trip alarm
+    if (alarm.active) {
+      const totalStops = trip?.plan.totalStops ?? 0;
+      const left = alarm.stopsLeft ?? 0;
+      const pct =
+        totalStops > 0
+          ? Math.max(8, Math.min(100, Math.round(((totalStops - Math.max(0, left)) / totalStops) * 100)))
+          : left <= 1
+            ? 92
+            : 45;
+      const etaText =
+        left <= 0
+          ? 'Arriving now'
+          : tracker.speedMps != null && tracker.speedMps > 1 && alarm.distM != null && alarm.distM > 0
+            ? `~${Math.max(1, Math.round(alarm.distM / tracker.speedMps / 60))} min · ${left} ${left === 1 ? 'stop' : 'stops'} left`
+            : `${left} ${left === 1 ? 'stop' : 'stops'} left`;
+      let bar = alarmEl.querySelector<HTMLElement>('.live-eta-wrap');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'live-eta-wrap';
+        bar.innerHTML = '<div class="live-eta-meta"></div><div class="live-eta-track"><div class="live-eta-fill"></div></div>';
+        alarmEl.insertBefore(bar, tripProgressEl);
+      }
+      bar.hidden = false;
+      const metaEl = bar.querySelector<HTMLElement>('.live-eta-meta')!;
+      if (metaEl.textContent !== etaText) metaEl.textContent = etaText;
+      const fillEl = bar.querySelector<HTMLElement>('.live-eta-fill')!;
+      fillEl.style.width = `${pct}%`;
+    } else {
+      const bar = alarmEl.querySelector<HTMLElement>('.live-eta-wrap');
+      if (bar) bar.hidden = true;
+    }
 
     const alarmBtns: string[] = [];
     if (trip && hasMoreRideLegs(trip)) {
@@ -1211,6 +1244,7 @@ export function mountHere(
         const existing = getCorridorNote(lineId);
         const next = existing?.tag === tag ? null : tag;
         setCorridorNote(lineId, next);
+        haptic(10);
         callbacks.onToast?.(next ? `Marked ${corridorTagLabel(next)}` : 'Note cleared');
         render(lastInput);
       }

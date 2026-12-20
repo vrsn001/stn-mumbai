@@ -5,6 +5,16 @@ import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/netw
 
 const toastTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
+/** Triggers a subtle tactile haptic tick on supported mobile devices (no-op elsewhere). */
+export function haptic(ms = 10): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    navigator.vibrate(ms);
+  } catch {
+    // Ignore blocked vibration calls.
+  }
+}
+
 /**
  * Escapes HTML special characters for safe template interpolation.
  */

@@ -42,7 +42,7 @@ import { updateLiveTripNotification } from './core/liveNotification';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountCoachGuide } from './ui/coachGuide';
-import { showToast } from './ui/dom';
+import { haptic, showToast } from './ui/dom';
 import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
 import { mountLines } from './ui/lines';
@@ -438,10 +438,12 @@ const sheet = mountSheet($('sheet'), idx, {
     navigate('route');
   },
   onSetHome: (stationId) => {
+    haptic(12);
     setStore({ home: stationId });
     toast('Home saved');
   },
   onSetWork: (stationId) => {
+    haptic(12);
     setStore({ work: stationId });
     toast('Work saved');
   },
@@ -538,6 +540,7 @@ function startTrip(plan: RoutePlan): void {
   });
   void requestNotificationPermission();
   overlay.unlockAudio();
+  haptic(16);
   navigate('here');
   toast('Trip alarm armed');
 }

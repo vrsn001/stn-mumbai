@@ -6,6 +6,7 @@ import {
   fastDecision,
   localLabel,
   nightNote,
+  platformExitGuide,
   routeShareText,
   routeShareUrl,
   shortLoopTrap,
@@ -1216,12 +1217,20 @@ export function mountMap(
       }
     }
 
+    const targetIdForExit =
+      st.state === 'at'
+        ? (st.stationId ?? null)
+        : st.state === 'between'
+          ? (tracker.dir < 0 ? (st.fromId ?? null) : (st.toId ?? null))
+          : (st.nearby[0]?.stationId ?? null);
+    const exitHint = platformExitGuide(targetIdForExit);
     const metaParts: string[] = [];
     if (nextDistM != null && Number.isFinite(nextDistM) && nextDistM > 0) {
       metaParts.push(fmtDist(nextDistM));
     }
     if (speedLabel) metaParts.push(speedLabel);
     if (etaLabel) metaParts.push(etaLabel);
+    if (exitHint) metaParts.push(exitHint.split('.')[0] ?? exitHint);
 
     liveHudEl.hidden = false;
     liveHudEl.dataset.mode = badgeMode;
