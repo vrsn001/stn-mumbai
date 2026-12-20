@@ -5301,6 +5301,62 @@ input:focus {
   font-weight: 600;
 }
 
+/* Live community delay badges (Lines), recent trip chips & delay alert banner (Route) */
+.ln-live-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  vertical-align: middle;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ln-live-badge.tag-delayed {
+  background: var(--warn);
+  color: var(--fixed-ink);
+}
+
+.ln-live-badge.tag-block {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+.ln-live-badge.tag-smooth {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.recent-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.recent-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-tonal);
+  color: var(--ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+.route-live-alert {
+  margin: 0 12px 10px;
+  padding: 10px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--warn);
+  color: var(--fixed-ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+
 /* Pixel Launcher Google Sans Flex ROND across headlines & key UI labels (numbers stay crisp Roboto Mono) */
 .top .brand,
 .hero .big,

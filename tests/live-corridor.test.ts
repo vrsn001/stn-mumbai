@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import corridorHandler from '../api/corridor';
+import stationCrowdHandler from '../api/station-crowd';
+import { loadRecentRoutes, saveRecentRoute } from '../src/core/recentRoutes';
 import {
   CORRIDOR_NOTE_TTL_MS,
   corridorTagLabel,
@@ -105,6 +107,39 @@ describe('corridorStatus', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('handles station-crowd API validation and deduplicated recentRoutes', async () => {
+    const invoke = async (method: string, body?: unknown) => {
+      let status = 0;
+      let payload: unknown = null;
+      const res = {
+        setHeader: vi.fn(),
+        status(code: number) {
+          status = code;
+          return res;
+        },
+        json(data: unknown) {
+          payload = data;
+        },
+      };
+      await stationCrowdHandler({ method, body }, res);
+      return { status, payload: payload as Record<string, unknown> };
+    };
+
+    expect((await invoke('POST', { stationId: 'bad id!', level: 'packed' })).status).toBe(400);
+    expect((await invoke('POST', { stationId: 'r_dadar', level: 'invalid' })).status).toBe(400);
+    expect((await invoke('POST', { stationId: 'r_dadar', level: 'packed' })).status).toBe(200);
+    const getRes = await invoke('GET');
+    expect(((getRes.payload.stations as Record<string, { level: string }>).r_dadar).level).toBe('packed');
+
+    localStorage.clear();
+    saveRecentRoute('r_dadar', 'r_andheri', 1);
+    saveRecentRoute('r_bandra', 'r_csmt', 2);
+    saveRecentRoute('r_dadar', 'r_andheri', 3); // deduplicated & promoted
+    const list = loadRecentRoutes();
+    expect(list).toHaveLength(2);
+    expect(list[0]).toMatchObject({ fromId: 'r_dadar', toId: 'r_andheri', ts: 3 });
   });
 });
 

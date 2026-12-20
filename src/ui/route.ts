@@ -1,5 +1,10 @@
 import type { Station } from '../data/types';
 import {
+  corridorTagLabel,
+  getCommunityCorridorReport,
+  syncCommunityCorridorReports,
+} from '../core/corridorStatus';
+import {
   branchNote,
   fareBreakdown,
   fastDecision,
@@ -13,6 +18,7 @@ import {
   stationQueryRank,
 } from '../core/everyday';
 import { lumContrast } from '../core/geo';
+import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
 import { planRoute, type RideLeg, type RouteLeg, type RoutePlan } from '../core/router';
@@ -298,7 +304,35 @@ export function mountRoute(
         </div>`
         }
         ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);min-height:46px">Reverse last trip</button>' : ''}
+        ${(() => {
+          const recents = loadRecentRoutes().filter(
+            (r) => idx.stationMap.has(r.fromId) && idx.stationMap.has(r.toId),
+          );
+          if (recents.length === 0) return '';
+          return `<div class="recent-routes" aria-label="Recent trips">${recents
+            .map((r) => {
+              const fn = idx.stationMap.get(r.fromId)?.name ?? r.fromId;
+              const tn = idx.stationMap.get(r.toId)?.name ?? r.toId;
+              return `<button type="button" class="recent-chip" data-recent-from="${esc(r.fromId)}" data-recent-to="${esc(r.toId)}">${esc(fn)} → ${esc(tn)}</button>`;
+            })
+            .join('')}</div>`;
+        })()}
       </div>
+      ${(() => {
+        if (!plan) return '';
+        void syncCommunityCorridorReports();
+        const alerts: string[] = [];
+        for (const leg of plan.legs) {
+          if (leg.kind !== 'ride') continue;
+          const rep = getCommunityCorridorReport(leg.lineId);
+          if (rep && (rep.tag === 'delayed' || rep.tag === 'block')) {
+            const lineName = idx.lineMap.get(leg.lineId)?.code ?? leg.lineId;
+            alerts.push(`${lineName}: ${corridorTagLabel(rep.tag)} (${rep.count})`);
+          }
+        }
+        if (alerts.length === 0) return '';
+        return `<div class="route-live-alert" role="status">Live rider reports: ${esc(alerts.join(' · '))}. Consider Slow or allow extra buffer.</div>`;
+      })()}
       <div class="res">${results}</div>
     `;
     restoreFocusKey(container, focusKey);
@@ -394,6 +428,14 @@ export function mountRoute(
     const target = ev.target as HTMLElement | null;
     if (!target) return;
 
+    const recentBtn = target.closest<HTMLElement>('[data-recent-from]');
+    if (recentBtn?.dataset.recentFrom && recentBtn.dataset.recentTo) {
+      callbacks.onPatch({
+        routeFrom: recentBtn.dataset.recentFrom,
+        routeTo: recentBtn.dataset.recentTo,
+      });
+      return;
+    }
     const pick = target.closest<HTMLElement>('[data-pick]');
     if (pick) {
       openPicker(pick.dataset.pick === 'to' ? 'to' : 'from');
@@ -423,9 +465,13 @@ export function mountRoute(
         routeTo: last.store.lastTrip.fromId,
       });
     } else if (plan) {
-      if (action === 'alarm') callbacks.onStartTrip(plan);
-      else if (action === 'map') callbacks.onShowOnMap(plan);
-      else if (action === 'ticket') callbacks.onOpenTicket(plan);
+      if (action === 'alarm') {
+        saveRecentRoute(plan.fromId, plan.toId);
+        callbacks.onStartTrip(plan);
+      } else if (action === 'map') {
+        saveRecentRoute(plan.fromId, plan.toId);
+        callbacks.onShowOnMap(plan);
+      } else if (action === 'ticket') callbacks.onOpenTicket(plan);
       else if (action === 'share') {
         callbacks.onShare?.(
           `${routeShareText(stationName(plan.fromId), stationName(plan.toId), plan)} ${routeShareUrl('route', plan.fromId, plan.toId)}`,

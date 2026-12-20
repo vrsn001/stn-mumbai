@@ -1,3 +1,8 @@
+import {
+  corridorTagLabel,
+  getCommunityCorridorReport,
+  syncCommunityCorridorReports,
+} from '../core/corridorStatus';
 import { lineTimetable } from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
@@ -76,6 +81,7 @@ export function mountLines(
     const coachBtn = callbacks.onOpenCoachGuide
       ? `<div class="ln-toggles"><button type="button" data-open-coach-guide class="cg-lines-launch">Coach &amp; Ladies guide (Local + Metro)</button></div>`
       : '';
+    void syncCommunityCorridorReports();
     container.innerHTML = `
       ${coachBtn}
       ${metroToggles}
@@ -86,6 +92,10 @@ export function mountLines(
           const lastName = idx.stationMap.get(line.stations[line.stations.length - 1])?.name ?? '';
           const listId = `line-list-${line.id}`;
           const tt = lineTimetable(line.id);
+          const community = getCommunityCorridorReport(line.id);
+          const liveBadge = community
+            ? `<span class="ln-live-badge tag-${esc(community.tag)}">${esc(corridorTagLabel(community.tag))} (${community.count})</span>`
+            : '';
           const hoursBadge =
             tt && tt.firstTrain !== '—'
               ? `<span class="ln-hours">${esc(tt.firstTrain)}–${esc(tt.lastTrain)}</span>`
@@ -109,7 +119,7 @@ export function mountLines(
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
               <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
                 <span class="sw" style="background:${esc(line.color)};color:${lumContrast(line.color)}">${esc(line.code)}</span>
-                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}</b><span>${esc(first)} – ${esc(lastName)}${esc(noteText)}${hoursBadge}</span></span>
+                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}${liveBadge}</b><span>${esc(first)} – ${esc(lastName)}${esc(noteText)}${hoursBadge}</span></span>
                 <span class="ct" aria-label="${line.stations.length} stations">${line.stations.length}</span>
               </button>
               <div class="list" id="${esc(listId)}">${stationRows}</div>
