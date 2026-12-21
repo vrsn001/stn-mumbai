@@ -5683,10 +5683,10 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
+  width: calc(100% - 24px);
   min-height: 58px;
-  margin-bottom: 10px;
-  padding: 10px 14px 10px 16px;
+  margin: 12px 12px 0;
+  padding: 10px 16px;
   border-radius: var(--md-sys-shape-corner-full);
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-high);
@@ -5701,6 +5701,9 @@ a:focus:not(:focus-visible) {
 }
 
 .where-to-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--hi);
   flex: none;
 }
@@ -5708,7 +5711,7 @@ a:focus:not(:focus-visible) {
 .where-to-copy {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -5731,6 +5734,9 @@ a:focus:not(:focus-visible) {
 }
 
 .where-to-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--mut);
   flex: none;
 }
@@ -5739,7 +5745,7 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin: 8px 12px 0;
   padding: 8px 12px;
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container);

@@ -30,7 +30,7 @@ import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { esc, haptic, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
-import { iconAlert, iconHome, iconSwap, iconWork } from './icons';
+import { iconAlert, iconArrowRight, iconHome, iconSearch, iconSwap, iconWork } from './icons';
 
 export interface WalkTimerState {
   targetName: string;
@@ -202,12 +202,12 @@ export function mountHere(
     <div class="here-lower">
       <div class="here-main">
         <button type="button" class="where-to-pill" data-action="open-route" aria-label="Plan a trip from one station to another">
-          <span class="msr where-to-ic" aria-hidden="true">search</span>
+          <span class="where-to-ic" aria-hidden="true">${iconSearch(18)}</span>
           <span class="where-to-copy">
             <span class="where-to-title">Where are you going?</span>
             <span class="where-to-sub">Pick start &amp; destination · fastest route</span>
           </span>
-          <span class="msr where-to-arrow" aria-hidden="true">arrow_forward</span>
+          <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
         </button>
         <div class="first-hint" hidden>
           <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
