@@ -12,7 +12,7 @@ import {
   shortLoopTrap,
   sundayBlockNote,
 } from '../core/everyday';
-import { fmtDist, hav, lumContrast, walkMinutes } from '../core/geo';
+import { fmtDist, hav, lumContrast, walkMinutes, WALK_MAX_M } from '../core/geo';
 import { nearestStations } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
@@ -1072,14 +1072,24 @@ export function mountMap(
       const localSt = nearestLocal ? idx.stationMap.get(nearestLocal.stationId) : undefined;
       const metroSt = nearestMetro ? idx.stationMap.get(nearestMetro.stationId) : undefined;
       if (nearestLocal && nearestMetro && localSt && metroSt && localSt.id !== metroSt.id) {
-        const localWalk = walkMinutes(nearestLocal.distM);
-        const metroWalk = walkMinutes(nearestMetro.distM);
+        const localTitle =
+          nearestLocal.distM <= WALK_MAX_M ? `${walkMinutes(nearestLocal.distM)} min walk` : fmtDist(nearestLocal.distM);
+        const metroTitle =
+          nearestMetro.distM <= WALK_MAX_M ? `${walkMinutes(nearestMetro.distM)} min walk` : fmtDist(nearestMetro.distM);
+        const localAria =
+          nearestLocal.distM <= WALK_MAX_M
+            ? `Local: ${localSt.name}, ${fmtDist(nearestLocal.distM)}, about ${walkMinutes(nearestLocal.distM)} min walk`
+            : `Local: ${localSt.name}, ${fmtDist(nearestLocal.distM)} away`;
+        const metroAria =
+          nearestMetro.distM <= WALK_MAX_M
+            ? `Metro: ${metroSt.name}, ${fmtDist(nearestMetro.distM)}, about ${walkMinutes(nearestMetro.distM)} min walk`
+            : `Metro: ${metroSt.name}, ${fmtDist(nearestMetro.distM)} away`;
         nearbySplitEl.hidden = false;
         setHtml(
           nearbySplitEl,
           `
-          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(localSt.id)}" title="${localWalk} min walk" aria-label="Local: ${esc(localSt.name)}, ${esc(fmtDist(nearestLocal.distM))}, about ${localWalk} min walk">Local · ${esc(localSt.name)} · ${esc(fmtDist(nearestLocal.distM))}</button>
-          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(metroSt.id)}" title="${metroWalk} min walk" aria-label="Metro: ${esc(metroSt.name)}, ${esc(fmtDist(nearestMetro.distM))}, about ${metroWalk} min walk">Metro · ${esc(metroSt.name)} · ${esc(fmtDist(nearestMetro.distM))}</button>
+          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(localSt.id)}" title="${esc(localTitle)}" aria-label="${esc(localAria)}">Local · ${esc(localSt.name)} · ${esc(fmtDist(nearestLocal.distM))}</button>
+          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(metroSt.id)}" title="${esc(metroTitle)}" aria-label="${esc(metroAria)}">Metro · ${esc(metroSt.name)} · ${esc(fmtDist(nearestMetro.distM))}</button>
         `,
         );
       } else {
@@ -1125,7 +1135,9 @@ export function mountMap(
       ? `<span class="chip" style="background:${esc(line.color)};color:${lumContrast(line.color)};border-color:${esc(line.color)}">${esc(line.code)}</span>`
       : '';
     const lineMeta = line ? `${chipHtml}${esc(shortLineName(line.name))}` : 'Nearest station';
-    const walkMin = walkMinutes(nearest.distM);
+    const metaDist =
+      nearest.distM <= WALK_MAX_M ? `${lineMeta} · ${walkMinutes(nearest.distM)} min walk` : lineMeta;
+    const rightDist = `${fmtDist(nearest.distM)} away`;
 
     nearbyEl.classList.remove('empty');
     nearbyEl.disabled = false;
@@ -1135,9 +1147,9 @@ export function mountMap(
       `
       <span class="map-nearby-main">
         <span class="map-nearby-name">${esc(st.name)}</span>
-        <span class="map-nearby-meta">${lineMeta} · ${walkMin} min walk</span>
+        <span class="map-nearby-meta">${metaDist}</span>
       </span>
-      <span class="map-nearby-dist">${esc(fmtDist(nearest.distM))} away</span>
+      <span class="map-nearby-dist">${esc(rightDist)}</span>
     `,
     );
   };

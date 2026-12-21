@@ -20,7 +20,7 @@ import {
   syncCommunityCorridorReports,
   type CorridorTag,
 } from '../core/corridorStatus';
-import { fmtDist, lumContrast, walkMinutes } from '../core/geo';
+import { fmtDist, fmtWalkOrDist, lumContrast } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
@@ -201,6 +201,14 @@ export function mountHere(
     <div class="strip" style="display:none"></div>
     <div class="here-lower">
       <div class="here-main">
+        <button type="button" class="where-to-pill" data-action="open-route" aria-label="Plan a trip from one station to another">
+          <span class="msr where-to-ic" aria-hidden="true">search</span>
+          <span class="where-to-copy">
+            <span class="where-to-title">Where are you going?</span>
+            <span class="where-to-sub">Pick start &amp; destination · fastest route</span>
+          </span>
+          <span class="msr where-to-arrow" aria-hidden="true">arrow_forward</span>
+        </button>
         <div class="acts">
           <button type="button" class="inv" data-action="toggle-gps">Start GPS</button>
         </div>
@@ -563,7 +571,7 @@ export function mountHere(
         cards.push(`<button type="button" class="nb-card" data-s="${esc(item.stationId)}">
           <span class="nb-card-lab">${esc(label)}</span>
           <span class="nb-card-name">${esc(st.name)}</span>
-          <span class="nb-card-meta">${esc(fmtDist(item.distM))} · ${walkMinutes(item.distM)} min</span>
+          <span class="nb-card-meta">${esc(fmtWalkOrDist(item.distM, 'min'))}</span>
         </button>`);
       };
       pushNbCard('Local', localNearest);
@@ -599,7 +607,7 @@ export function mountHere(
           <span class="bar" style="background:${esc(barColor)}"></span>
           <span class="n">${esc(st.name)}</span>
           <span>${lineChipsHtml(idx, item.stationId, 3)}</span>
-          <span class="d">${esc(fmtDist(item.distM))} · ${walkMinutes(item.distM)} min</span>
+          <span class="d">${esc(fmtWalkOrDist(item.distM, 'min'))}</span>
         </button>`;
       })
       .join('');
@@ -1179,7 +1187,8 @@ export function mountHere(
     // 8. Commute bar, everyday board, nearby (auto-open Nearby only ONCE on entering 'off' state)
     renderCommuteBar(store);
     if (r?.state === 'off') {
-      if (!autoOpenedNearbyForOff) {
+      const nearestDist = r.nearby[0]?.distM ?? Infinity;
+      if (!autoOpenedNearbyForOff && nearestDist <= 25_000) {
         nearbyFoldEl.open = true;
         autoOpenedNearbyForOff = true;
       }
@@ -1328,6 +1337,10 @@ export function mountHere(
 
     const action = actionBtn.getAttribute('data-action');
     switch (action) {
+      case 'open-route':
+        haptic(8);
+        if (typeof location !== 'undefined') location.hash = '#route';
+        break;
       case 'toggle-gps':
         callbacks.onToggleGps();
         break;

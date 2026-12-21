@@ -3661,15 +3661,36 @@ input:focus {
   background: var(--card-bg);
   border: 1px solid var(--md-sys-color-outline-variant);
   box-shadow: var(--md-sys-elevation-3);
-  padding: 14px 16px;
+  padding: 12px 14px;
+  gap: 8px;
+  width: min(296px, calc(100vw - 24px));
+  max-height: min(360px, calc(100dvh - var(--header-h) - var(--tab-h) - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}
+
+.map-key-groups {
+  gap: 8px;
+}
+
+.map-key-group {
+  gap: 4px;
+}
+
+.map-key-chips {
+  gap: 5px;
 }
 
 .map-key [data-legend-line] {
-  border-radius: var(--md-sys-shape-corner-medium);
+  min-height: 30px;
+  min-width: 34px;
+  padding: 4px 8px;
+  font-size: var(--fs-micro);
+  border-radius: var(--md-sys-shape-corner-small);
   border: 0;
 }
 
 .map-key-filters button {
+  min-height: 34px;
+  padding: 4px 10px;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container-highest);
   border: 0;
@@ -5655,6 +5676,63 @@ a:focus:not(:focus-visible) {
 /* Remove harsh blinking on active route highlight / live dot */
 #svg .hi-route {
   animation: none;
+}
+
+/* 5-second rule: obvious A -> B trip entry pill right at the top of Here */
+.where-to-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin-bottom: 10px;
+  padding: 10px 14px 10px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: var(--md-sys-elevation-1);
+  transition: transform 0.14s var(--ease-out), background 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
+}
+
+.where-to-pill:active {
+  transform: scale(0.985);
+}
+
+.where-to-ic {
+  color: var(--hi);
+  flex: none;
+}
+
+.where-to-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.where-to-title {
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.where-to-sub {
+  font-size: var(--fs-micro);
+  color: var(--mut);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.where-to-arrow {
+  color: var(--mut);
+  flex: none;
 }
 
 /* Station Sheet live platform crowd chips (M3 pill group, Upstash Redis backed) */

@@ -51,6 +51,18 @@ export function walkMinutes(meters: number): number {
   return Math.max(1, Math.round((meters * 1.25) / 80));
 }
 
+export const WALK_MAX_M = 15_000;
+
+/**
+ * Formats distance with walking time only when within realistic walking range (<= 15 km).
+ * Outside Mumbai / > 15 km, omits absurd walk-minute estimates (e.g. `339 km away`).
+ */
+export function fmtWalkOrDist(meters: number, suffix: 'min' | 'min walk' = 'min'): string {
+  const dist = fmtDist(meters);
+  if (meters > WALK_MAX_M) return suffix === 'min walk' ? `${dist} away` : dist;
+  return `${dist} · ${walkMinutes(meters)} ${suffix}`;
+}
+
 /**
  * Picks the foreground ink (`#0b0b0b` or `#ffffff`) with the higher WCAG contrast ratio for a hex background color.
  */
