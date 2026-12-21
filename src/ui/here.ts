@@ -209,6 +209,10 @@ export function mountHere(
           </span>
           <span class="msr where-to-arrow" aria-hidden="true">arrow_forward</span>
         </button>
+        <div class="first-hint" hidden>
+          <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
+          <button type="button" class="first-hint-close" data-action="dismiss-hint" aria-label="Dismiss tip">×</button>
+        </div>
         <div class="acts">
           <button type="button" class="inv" data-action="toggle-gps">Start GPS</button>
         </div>
@@ -310,6 +314,7 @@ export function mountHere(
   const stripLabEl = container.querySelector<HTMLElement>('.strip-lab')!;
   const moreEl = container.querySelector<HTMLDetailsElement>('.more-tools')!;
   const moreActsEl = container.querySelector<HTMLElement>('.more-acts')!;
+  const firstHintEl = container.querySelector<HTMLElement>('.first-hint')!;
   const nearbyFoldEl = container.querySelector<HTMLDetailsElement>('.nearby-fold')!;
   if (
     typeof window !== 'undefined' &&
@@ -1184,6 +1189,15 @@ export function mountHere(
       smartCommuteEl.innerHTML = '';
     }
 
+    const FIRST_HINT_KEY = 'stn-first-hint-done';
+    let hintDismissed = false;
+    try {
+      hintDismissed = localStorage.getItem(FIRST_HINT_KEY) === '1';
+    } catch {
+      hintDismissed = false;
+    }
+    firstHintEl.hidden = hintDismissed || Boolean(store.home || store.work) || Boolean(r && r.state !== 'off');
+
     // 8. Commute bar, everyday board, nearby (auto-open Nearby only ONCE on entering 'off' state)
     renderCommuteBar(store);
     if (r?.state === 'off') {
@@ -1337,6 +1351,14 @@ export function mountHere(
 
     const action = actionBtn.getAttribute('data-action');
     switch (action) {
+      case 'dismiss-hint':
+        try {
+          localStorage.setItem('stn-first-hint-done', '1');
+        } catch {
+          // Ignore storage errors.
+        }
+        firstHintEl.hidden = true;
+        break;
       case 'open-route':
         haptic(8);
         if (typeof location !== 'undefined') location.hash = '#route';

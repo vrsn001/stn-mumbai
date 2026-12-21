@@ -5735,6 +5735,40 @@ a:focus:not(:focus-visible) {
   flex: none;
 }
 
+.first-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container);
+  color: var(--mut);
+  font-size: var(--fs-micro);
+  line-height: 1.35;
+}
+
+.first-hint[hidden] {
+  display: none;
+}
+
+.first-hint strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.first-hint-close {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font-size: var(--fs-body);
+  line-height: 1;
+}
+
 /* Station Sheet live platform crowd chips (M3 pill group, Upstash Redis backed) */
 .sheet-crowd {
   display: flex;
