@@ -653,6 +653,12 @@ const here = mountHere($('v-here'), idx, {
     if (!plan) return toast('No route found');
     startTrip(plan);
   },
+  onOpenRouteSearch: () => {
+    const from = currentStationId();
+    if (from) setStore({ routeFrom: from });
+    navigate('route');
+    route.openPicker('to');
+  },
   onPinCommute: (stationId) => {
     const from = currentStationId();
     if (!from) return toast('No position yet · start GPS or pick "I\'m here"');
@@ -910,6 +916,7 @@ function renderAll(): void {
   } else lines.render({ store });
 }
 
+let lastRenderMinute = Math.floor(Date.now() / 60_000);
 setInterval(() => {
   const next = tickDeadReckoning(tracker, idx, Date.now(), locOpts());
   if (next !== tracker) {
@@ -917,6 +924,14 @@ setInterval(() => {
     renderAll();
   } else if (alarm.active) {
     renderAll();
+  } else {
+    // Keep clock-driven UI (last-train countdown, commute suggestion) fresh while idle.
+    const minute = Math.floor(Date.now() / 60_000);
+    const typing = document.activeElement?.matches('input, textarea, select') ?? false;
+    if (minute !== lastRenderMinute && !typing && (tab === 'here' || tab === 'route')) {
+      lastRenderMinute = minute;
+      renderAll();
+    }
   }
 }, DR_TICK_MS);
 

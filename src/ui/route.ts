@@ -8,6 +8,7 @@ import {
   branchNote,
   fareBreakdown,
   fastDecision,
+  lastTrainBanner,
   leaveByText,
   localLabel,
   platformExitGuide,
@@ -270,7 +271,13 @@ export function mountRoute(
       }
       const fareHtml = `<div class="fare-matrix">${fareCells.join('')}</div><div class="fare-note">Estimated slab fare. Confirm real tariff in Mumbai One.</div>`;
       const leave = leaveByText(plan.totalMinutes, arriveBy, new Date());
+      const rideLineIds = plan.legs.flatMap((l) => (l.kind === 'ride' ? [l.lineId] : []));
+      const routeNight = rideLineIds.length > 0 ? lastTrainBanner(new Date(), rideLineIds) : null;
+      const nightBannerHtml = routeNight
+        ? `<div class="night-banner route-night" role="status">${esc(routeNight)}</div>`
+        : '';
       results = `
+        ${nightBannerHtml}
         <div class="sum">
           <div><div class="lab">Time ≈</div><div class="val">${fmtMin(plan.totalMinutes)} min</div></div>
           <div><div class="lab">Stops</div><div class="val">${plan.totalStops}</div></div>

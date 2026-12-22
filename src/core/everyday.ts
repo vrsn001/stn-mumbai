@@ -604,6 +604,21 @@ export function weekdayArmReady(now: Date, atHome: boolean, enabled: boolean): b
   return h >= 7 && h < 11;
 }
 
+export type CommuteTarget = 'home' | 'work';
+
+/** Which commute to promote: work on weekday mornings near home, home on weekday evenings near work. */
+export function suggestedCommute(
+  now: Date,
+  nearHome: boolean,
+  nearWork: boolean,
+): CommuteTarget | null {
+  if (!isWeekday(now)) return null;
+  const h = hourOf(now);
+  if (nearHome && h >= 8 && h < 11) return 'work';
+  if (nearWork && h >= 18 && h < 21) return 'home';
+  return null;
+}
+
 export function leaveByText(rideMinutes: number, arriveHHMM: string, now: Date): string {
   const match = /^(\d{2}):(\d{2})$/.exec(arriveHHMM);
   if (!match) return 'Set an arrive-by time.';
@@ -613,6 +628,8 @@ export function leaveByText(rideMinutes: number, arriveHHMM: string, now: Date):
 
   const arrive = new Date(now);
   arrive.setHours(hours, mins, 0, 0);
+  // At 23:45, "00:30" means after midnight. A time only just gone is still a missed one.
+  if (now.getTime() - arrive.getTime() > 12 * 60 * 60_000) arrive.setDate(arrive.getDate() + 1);
   if (arrive.getTime() <= now.getTime()) return 'That arrive time has already passed today.';
 
   const safeRide = Number.isFinite(rideMinutes) && rideMinutes > 0 ? rideMinutes : 0;
@@ -749,6 +766,84 @@ const TIMETABLES: Record<string, LineTimetable> = {
 /** Typical offline first/last train & headway band (not today's live timetable). */
 export function lineTimetable(lineId: string): LineTimetable | null {
   return own(TIMETABLES, lineId);
+}
+
+const DAY_MIN = 24 * 60;
+/** Service-day rollover: 00:00–04:59 still belongs to the previous evening. */
+const SERVICE_DAY_START_MIN = 5 * 60;
+const LAST_TRAIN_FROM_MIN = 22 * 60 + 30;
+const LAST_TRAIN_LEAD_MIN = 60;
+
+const LAST_TRAIN_NAMES: Record<string, string> = {
+  WR: 'Western',
+  CR: 'Central',
+  CRK: 'Karjat branch',
+  CRX: 'Kasara branch',
+  HR: 'Harbour',
+  HRW: 'Harbour (Goregaon)',
+  THR: 'Trans-Harbour',
+  THR2: 'Trans-Harbour',
+  UR: 'Uran line',
+  L1: 'Metro 1',
+  L2A: 'Metro 2A',
+  L2B: 'Metro 2B',
+  L3: 'Metro 3',
+  L7: 'Metro 7',
+  L9: 'Metro 9',
+  NM1: 'Navi Mumbai Metro',
+};
+
+function serviceMinutes(hhmm: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!match) return null;
+  const mins = Number(match[1]) * 60 + Number(match[2]);
+  return mins < SERVICE_DAY_START_MIN ? mins + DAY_MIN : mins;
+}
+
+function fmtCountdown(mins: number): string {
+  if (mins < 60) return `${mins} min`;
+  const rest = mins % 60;
+  return rest === 0 ? `${Math.floor(mins / 60)} h` : `${Math.floor(mins / 60)} h ${rest} min`;
+}
+
+/**
+ * Late-night countdown to the typical last train, from the offline timetable.
+ * Shows from 22:30 (or an hour ahead on lines that finish early) until 05:00.
+ * With several lines, warns about the one that finishes first. With none, lists the main lines.
+ */
+export function lastTrainBanner(
+  now: Date,
+  lineIds: readonly string[],
+  mode: 'local' | 'metro' = 'local',
+): string | null {
+  const clock = now.getHours() * 60 + now.getMinutes();
+  const nowMin = clock < SERVICE_DAY_START_MIN ? clock + DAY_MIN : clock;
+  const known = lineIds.length > 0;
+  const ids = known ? lineIds : mode === 'metro' ? ['L1', 'L2A', 'L3', 'L7'] : ['WR', 'CR', 'HR'];
+
+  const lines = ids
+    .flatMap((id) => {
+      const time = lineTimetable(id)?.lastTrain;
+      const last = time ? serviceMinutes(time) : null;
+      return time && last !== null ? [{ name: own(LAST_TRAIN_NAMES, id) ?? id, time, last }] : [];
+    })
+    .sort((a, b) => a.last - b.last);
+  if (lines.length === 0) return null;
+
+  const first = lines[0];
+  if (nowMin < Math.min(LAST_TRAIN_FROM_MIN, first.last - LAST_TRAIN_LEAD_MIN)) return null;
+
+  if (!known) {
+    const left = lines.filter((l) => l.last > nowMin);
+    return left.length === 0
+      ? 'Typical last trains have likely gone. Check the platform board.'
+      : `Last train window · typically ${left.map((l) => `${l.name} ~${l.time}`).join(', ')}. Check the platform board.`;
+  }
+
+  const minsLeft = first.last - nowMin;
+  return minsLeft > 0
+    ? `Last train window · ${first.name} typically ~${first.time}, about ${fmtCountdown(minsLeft)} left. Check the platform board.`
+    : `${first.name}: typical last train (~${first.time}) has likely gone. Check the platform board.`;
 }
 
 const SHORT_LOOP_TRAPS: Record<string, string> = {

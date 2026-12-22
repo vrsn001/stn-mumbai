@@ -461,6 +461,69 @@ describe('Here View (here.ts)', () => {
     here.destroy();
   });
 
+  it('opens destination search, shows the crowd chip and last-train banner, and promotes the commute', () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const onOpenRouteSearch = vi.fn();
+    const here = mountHere(view, idx, { ...makeNoopHereCallbacks(), onOpenRouteSearch });
+
+    view.querySelector<HTMLButtonElement>('[data-action="open-route"]')!.click();
+    expect(onOpenRouteSearch).toHaveBeenCalledTimes(1);
+
+    const morning = new Date(2026, 11, 16, 9, 0, 0).getTime();
+    const tracker = setManualPosition(createTrackerState(), idx, 'r_andheri', 'WR', -1, morning);
+    const store: StoreData = { ...defaultStore(), home: 'r_andheri', work: 'r_churchgate' };
+    const alarm = evaluateTripAlarm(idx, null, null, false, tracker);
+    const chip = view.querySelector<HTMLElement>('.hero-crowd')!;
+    const banner = view.querySelector<HTMLElement>('.here-night')!;
+
+    here.render({ tracker, store, alarm, nowMs: morning });
+    expect(chip.hidden).toBe(true);
+    expect(banner.hidden).toBe(true);
+    const firstTile = view.querySelector<HTMLElement>('.quick-tile')!;
+    expect(firstTile.dataset.quickTile).toBe('work');
+    expect(firstTile.classList.contains('is-suggested')).toBe(true);
+    expect(firstTile.textContent).toMatch(/Churchgate · ~\d+ min/);
+
+    localStorage.setItem(
+      'stn-station-crowd',
+      JSON.stringify({ r_andheri: { level: 'packed', count: 2, updatedAt: morning } }),
+    );
+    here.render({ tracker, store, alarm, nowMs: morning });
+    expect(chip.hidden).toBe(false);
+    expect(chip.textContent).toBe('Packed');
+
+    here.render({ tracker, store, alarm, nowMs: new Date(2026, 11, 16, 23, 45, 0).getTime() });
+    expect(banner.hidden).toBe(false);
+    expect(banner.textContent).toMatch(/Western typically ~00:45, about 1 h left/);
+    expect(view.querySelector('.is-suggested')).toBeNull();
+
+    localStorage.removeItem('stn-station-crowd');
+    here.destroy();
+  });
+
+  it('names the closer station when between stops with no direction yet', () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const here = mountHere(view, idx, makeNoopHereCallbacks());
+    const from = idx.stationMap.get('r_andheri')!;
+    const to = idx.stationMap.get('r_jogeshwari')!;
+    const heroAt = (frac: number): string | null | undefined => {
+      const lat = from.lat + (to.lat - from.lat) * frac;
+      const lng = from.lng + (to.lng - from.lng) * frac;
+      const tracker = onGpsFix(createTrackerState(), idx, { lat, lng, acc: 15, time: 1_000 });
+      expect(tracker.state?.state).toBe('between');
+      expect(tracker.dir).toBe(0);
+      here.render({ tracker, store: defaultStore(), alarm: evaluateTripAlarm(idx, null, null, false, tracker) });
+      expect(view.querySelector('.hero-pre')?.textContent).toBe('Nearest stop');
+      expect(view.querySelector('.strip .me')?.textContent).toBe(view.querySelector('.hero-name')?.textContent);
+      return view.querySelector('.hero-name')?.textContent;
+    };
+    expect(heroAt(0.3)).toBe('Andheri');
+    expect(heroAt(0.7)).toBe('Jogeshwari');
+    here.destroy();
+  });
+
   it('opens NEARBY by default on desktop but not on mobile', () => {
     const makeMatchMedia = (matchesDesktop: boolean): typeof window.matchMedia =>
       vi.fn((query: string) => ({

@@ -10,7 +10,9 @@ import {
   lineTimetable,
   localLabel,
   missedStop,
+  lastTrainBanner,
   nightNote,
+  suggestedCommute,
   platformExitGuide,
   routeShareUrl,
   shortLoopTrap,
@@ -66,12 +68,41 @@ describe('everyday Mumbai tools', () => {
     expect(nightNote(mondayMorning, 'WR')).toBeNull();
   });
 
+  it('counts down to the typical last train across midnight', () => {
+    const at = (h: number, m: number) => new Date(2026, 11, 16, h, m, 0);
+    expect(lastTrainBanner(at(22, 29), ['WR'])).toBeNull();
+    expect(lastTrainBanner(at(22, 30), ['WR'])).toMatch(/Western typically ~00:45, about 2 h 15 min left/);
+    expect(lastTrainBanner(at(0, 10), ['WR'])).toMatch(/about 35 min left/);
+    expect(lastTrainBanner(at(0, 45), ['WR'])).toMatch(/likely gone/);
+    expect(lastTrainBanner(at(3, 0), ['WR'])).toMatch(/likely gone/);
+    expect(lastTrainBanner(at(5, 0), ['WR'])).toBeNull();
+    // Early finishers warn before 22:30, and the earliest line on a route wins.
+    expect(lastTrainBanner(at(21, 45), ['HR', 'UR'])).toMatch(/Uran line typically ~22:40, about 55 min left/);
+    expect(lastTrainBanner(at(23, 0), ['MONO'])).toBeNull();
+    // No line yet: list only what may still be running.
+    expect(lastTrainBanner(at(23, 0), [])).toMatch(/Harbour ~00:05, Central ~00:40, Western ~00:45/);
+    expect(lastTrainBanner(at(0, 20), [])).not.toMatch(/Harbour/);
+    expect(lastTrainBanner(at(9, 0), [], 'metro')).toBeNull();
+  });
+
+  it('suggests a commute only near the matching saved station on weekdays', () => {
+    const wed = (h: number) => new Date(2026, 11, 16, h, 0, 0);
+    expect(suggestedCommute(wed(9), true, false)).toBe('work');
+    expect(suggestedCommute(wed(9), false, true)).toBeNull();
+    expect(suggestedCommute(wed(19), false, true)).toBe('home');
+    expect(suggestedCommute(wed(21), false, true)).toBeNull();
+    expect(suggestedCommute(new Date(2026, 11, 20, 9, 0, 0), true, false)).toBeNull();
+  });
+
   it('prices a long suburban ride as an estimate and computes leave-by', () => {
     const plan = planRoute(idx, 'r_andheri', 'r_churchgate', { trainSpeed: 'fast' });
     expect(plan).not.toBeNull();
     expect(fareBand(idx, plan!).detail).toMatch(/₹/);
     expect(leaveByText(plan!.totalMinutes, '09:10', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/Leave by/);
     expect(leaveByText(30, '07:00', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/already passed/);
+    const lateNight = new Date(2026, 11, 14, 23, 45, 0);
+    expect(leaveByText(26, '00:30', lateNight)).toMatch(/Leave by 00:00 to arrive by 00:30/);
+    expect(leaveByText(26, '23:30', lateNight)).toMatch(/already passed/);
   });
 
   it('reroutes after a missed stop back toward the destination', () => {

@@ -4,9 +4,11 @@ import {
   crowdBand,
   fastDecision,
   fasterWalk,
+  lastTrainBanner,
   liveShareText,
   localLabel,
   nightNote,
+  suggestedCommute,
   sundayBlockNote,
   weekdayArmReady,
   type TravelDir,
@@ -25,12 +27,16 @@ import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import { planRoute } from '../core/router';
+import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import type { AlarmMode, StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { esc, haptic, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { iconAlert, iconArrowRight, iconHome, iconSearch, iconSwap, iconWork } from './icons';
+
+/** Close enough to a saved station to suggest the commute from it. */
+const NEAR_SAVED_M = 2_000;
 
 export interface WalkTimerState {
   targetName: string;
@@ -57,6 +63,8 @@ export interface HereCallbacks {
   onNextLeg: () => void;
   onClearAlarm: () => void;
   onQuickCommute: (target: 'home' | 'work') => void;
+  /** Opens the Route tab with the destination picker already up. */
+  onOpenRouteSearch?: () => void;
   onPinCommute?: (stationId: string) => void;
   onMissed?: () => void;
   onShare?: (text: string) => void;
@@ -169,6 +177,21 @@ function isTrackingOrAlarming(input: HereRenderInput | null): boolean {
   );
 }
 
+/** Closer end of the current segment, for when the travel direction is unknown. */
+function closestSegmentEnd(r: NonNullable<TrackerState['state']>): string | null {
+  const nearest = r.nearby.find((n) => n.stationId === r.fromId || n.stationId === r.toId);
+  return nearest?.stationId ?? r.toId ?? r.fromId ?? null;
+}
+
+/** Station named in the hero card: current, next, or nearest when off the network. */
+function heroStationId({ tracker }: HereRenderInput, line: IndexedLine | null): string | null {
+  const r = tracker.state;
+  if (!r) return null;
+  if (r.state === 'at') return r.stationId ?? null;
+  if (r.state === 'off') return r.nearby[0]?.stationId ?? null;
+  return resolveNextStationId(tracker, line) ?? closestSegmentEnd(r);
+}
+
 /**
  * Mounts the live `Here` rider view with status bar, corridor override, station strip,
  * WakeLock monitor, trip alarm bar, commute quick-launch, and top-6 nearby stations.
@@ -186,11 +209,15 @@ export function mountHere(
     <div class="corridor-bar" hidden></div>
     <div class="hero">
       <div class="lab hero-pre">Standby</div>
-      <div class="big hero-name">Start tracking</div>
+      <div class="hero-title">
+        <div class="big hero-name">Start tracking</div>
+        <span class="leg-crowd hero-crowd" hidden></span>
+      </div>
       <div class="hero-local local-name"></div>
       <div class="lines hero-lines"></div>
       <div class="hero-snap"></div>
     </div>
+    <div class="night-banner here-night" role="status" hidden></div>
     <p class="ride-cue"></p>
     <div class="cells">
       <div><div class="lab">Next</div><div class="val cell-next">—</div></div>
@@ -201,11 +228,11 @@ export function mountHere(
     <div class="strip" style="display:none"></div>
     <div class="here-lower">
       <div class="here-main">
-        <button type="button" class="where-to-pill" data-action="open-route" aria-label="Plan a trip from one station to another">
+        <button type="button" class="where-to-pill" data-action="open-route" aria-label="Where are you going? Search for a destination station">
           <span class="where-to-ic" aria-hidden="true">${iconSearch(18)}</span>
           <span class="where-to-copy">
             <span class="where-to-title">Where are you going?</span>
-            <span class="where-to-sub">Pick start &amp; destination · fastest route</span>
+            <span class="where-to-sub">Search a station · fastest route</span>
           </span>
           <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
         </button>
@@ -306,6 +333,8 @@ export function mountHere(
   const corridorEl = container.querySelector<HTMLElement>('.corridor-bar')!;
   const heroPreEl = container.querySelector<HTMLElement>('.hero-pre')!;
   const heroNameEl = container.querySelector<HTMLElement>('.hero-name')!;
+  const heroCrowdEl = container.querySelector<HTMLElement>('.hero-crowd')!;
+  const nightEl = container.querySelector<HTMLElement>('.here-night')!;
   const heroLocalEl = container.querySelector<HTMLElement>('.hero-local')!;
   const dayEl = container.querySelector<HTMLElement>('.day-board')!;
   const heroLinesEl = container.querySelector<HTMLElement>('.hero-lines')!;
@@ -358,6 +387,8 @@ export function mountHere(
 
   let lastInput: HereRenderInput | null = null;
   let lastHeroKey = '';
+  let lastCrowdSig = '';
+  let destroyed = false;
   let autoOpenedNearbyForOff = false;
   let coachFilter: 'all' | 'ladies' | 'senior' | 'divyang' = 'all';
   let lastNearbyKey = '';
@@ -691,9 +722,7 @@ export function mountHere(
       r && r.state === 'at'
         ? (r.stationId ?? null)
         : r && r.state === 'between'
-          ? dir >= 0
-            ? (r.toId ?? r.fromId ?? null)
-            : (r.fromId ?? r.toId ?? null)
+          ? (resolveNextStationId(tracker, line) ?? closestSegmentEnd(r))
           : null;
 
     if (originId && destId && originId !== destId) {
@@ -771,8 +800,29 @@ export function mountHere(
     moreEl.open = wasOpen;
   };
 
+  const renderHeroCrowd = (stationId: string | null, nowMs: number): void => {
+    const crowd = stationId ? getStationCrowd(stationId, nowMs) : null;
+    heroCrowdEl.hidden = !crowd;
+    if (!crowd) {
+      heroCrowdEl.textContent = '';
+      return;
+    }
+    const label = crowdLabel(crowd.level);
+    const noun = crowd.count === 1 ? 'report' : 'reports';
+    heroCrowdEl.className = `leg-crowd leg-crowd-${crowd.level} hero-crowd`;
+    heroCrowdEl.textContent = label;
+    heroCrowdEl.title = `Platform crowd: ${label} · ${crowd.count} ${noun} · ${formatCrowdAge(crowd.updatedAt, nowMs)}`;
+  };
+
   const render = (input: HereRenderInput): void => {
     lastInput = input;
+    void syncStationCrowd().then((map) => {
+      const sig = JSON.stringify(map);
+      if (destroyed || !lastInput || sig === lastCrowdSig) return;
+      lastCrowdSig = sig;
+      const trackedLine = lastInput.tracker.line ? idx.lineMap.get(lastInput.tracker.line) ?? null : null;
+      renderHeroCrowd(heroStationId(lastInput, trackedLine), Date.now());
+    });
     const { tracker, store, alarm, gpsError } = input;
     const nowMs = input.nowMs ?? Date.now();
     const r = tracker.state;
@@ -848,7 +898,8 @@ export function mountHere(
       } else {
         const fromName = (r.fromId && idx.stationMap.get(r.fromId)?.name) || '';
         const toName = (r.toId && idx.stationMap.get(r.toId)?.name) || '';
-        const aheadName = nextStation?.name || toName || fromName || '—';
+        const aheadId = nextId ?? closestSegmentEnd(r);
+        const aheadName = (aheadId && idx.stationMap.get(aheadId)?.name) || '—';
         const behindName =
           nextStation && nextStation.name === fromName ? toName : nextStation && nextStation.name === toName ? fromName : '';
         heroPreEl.textContent = !nextStation
@@ -865,7 +916,7 @@ export function mountHere(
         heroSnapEl.innerHTML = `${passed}${snap}`;
       }
 
-      const chipStationId = r.stationId ?? nextId ?? r.toId ?? r.fromId;
+      const chipStationId = r.stationId ?? nextId ?? closestSegmentEnd(r);
       heroLinesEl.innerHTML = chipStationId ? lineChipsHtml(idx, chipStationId) : '';
     }
 
@@ -881,6 +932,10 @@ export function mountHere(
         : r?.state === 'off'
           ? (r.nearby[0]?.stationId ?? null)
           : nextId;
+    renderHeroCrowd(heroStationId(input, line), nowMs);
+    const nightText = lastTrainBanner(new Date(nowMs), line ? [line.id] : [], store.rideMode);
+    nightEl.hidden = !nightText;
+    if (nightEl.textContent !== (nightText ?? '')) nightEl.textContent = nightText ?? '';
     heroLocalEl.textContent = store.showLocalNames && localId ? (localLabel(localId) ?? '') : '';
 
     if (!r) {
@@ -935,7 +990,7 @@ export function mountHere(
       r && r.state !== 'off'
         ? r.state === 'at'
           ? (r.stationId ?? null)
-          : (nextId ?? r.toId ?? r.fromId ?? null)
+          : (nextId ?? closestSegmentEnd(r))
         : null;
     const destHighlightId = alarm.targetId ?? store.singleDest;
     const showStrip = Boolean(r && r.state !== 'off');
@@ -1137,7 +1192,7 @@ export function mountHere(
       r && r.state !== 'off'
         ? r.state === 'at'
           ? (r.stationId ?? null)
-          : (r.toId ?? r.fromId ?? r.nearby[0]?.stationId ?? null)
+          : (nextId ?? closestSegmentEnd(r) ?? r.nearby[0]?.stationId ?? null)
         : (r?.nearby[0]?.stationId ?? null);
     const etaFor = (destId: string | null): string => {
       if (!destId) return 'Tap to save';
@@ -1149,15 +1204,30 @@ export function mountHere(
       });
       return p ? `~${Math.max(1, Math.round(p.totalMinutes))} min` : (idx.stationMap.get(destId)?.name ?? 'Ready');
     };
+    // Near Home on a weekday morning, or near Work in the evening: that commute goes first.
+    const isNear = (savedId: string | null): boolean =>
+      Boolean(
+        savedId &&
+          (curId === savedId ||
+            r?.nearby.some((n) => n.stationId === savedId && n.distM <= NEAR_SAVED_M)),
+      );
+    const promoted =
+      !alarm.active && store.home !== store.work
+        ? suggestedCommute(new Date(nowMs), isNear(store.home), isNear(store.work))
+        : null;
+    const suggested = promoted && store[promoted] ? promoted : null;
+    const commuteTile = (target: 'home' | 'work'): string => {
+      const destName = target === suggested ? idx.stationMap.get(store[target] ?? '')?.name : null;
+      const eta = etaFor(store[target]);
+      const sub = destName && destName !== eta ? `${destName} · ${eta}` : eta;
+      return `
+      <button type="button" class="quick-tile${target === suggested ? ' is-suggested' : ''}" data-quick-tile="${target}">
+        <span class="qt-lab">${target === 'home' ? 'Go Home' : 'Go Work'}</span>
+        <span class="qt-sub">${esc(sub)}</span>
+      </button>`;
+    };
     const quickHtml = `
-      <button type="button" class="quick-tile" data-quick-tile="home">
-        <span class="qt-lab">Go Home</span>
-        <span class="qt-sub">${esc(etaFor(store.home))}</span>
-      </button>
-      <button type="button" class="quick-tile" data-quick-tile="work">
-        <span class="qt-lab">Go Work</span>
-        <span class="qt-sub">${esc(etaFor(store.work))}</span>
-      </button>
+      ${suggested === 'work' ? commuteTile('work') + commuteTile('home') : commuteTile('home') + commuteTile('work')}
       <button type="button" class="quick-tile" data-action="open-coach-guide">
         <span class="qt-lab">Coach guide</span>
         <span class="qt-sub">Ladies · 1st · D</span>
@@ -1178,10 +1248,10 @@ export function mountHere(
       const d = new Date(input.nowMs ?? Date.now()).getDay();
       return d >= 1 && d <= 5;
     })();
-    if (!alarm.active && isWeekday && nowH >= 7 && nowH < 11 && store.work) {
+    if (!suggested && !alarm.active && isWeekday && nowH >= 7 && nowH < 11 && store.work) {
       smartCommuteEl.hidden = false;
       smartCommuteEl.innerHTML = `<button type="button" data-commute="work">Morning commute → ${esc(idx.stationMap.get(store.work)?.name ?? 'Work')}</button>`;
-    } else if (!alarm.active && isWeekday && nowH >= 17 && nowH < 21 && store.home) {
+    } else if (!suggested && !alarm.active && isWeekday && nowH >= 17 && nowH < 21 && store.home) {
       smartCommuteEl.hidden = false;
       smartCommuteEl.innerHTML = `<button type="button" data-commute="home">Heading back → ${esc(idx.stationMap.get(store.home)?.name ?? 'Home')}</button>`;
     } else {
@@ -1361,7 +1431,8 @@ export function mountHere(
         break;
       case 'open-route':
         haptic(8);
-        if (typeof location !== 'undefined') location.hash = '#route';
+        if (callbacks.onOpenRouteSearch) callbacks.onOpenRouteSearch();
+        else if (typeof location !== 'undefined') location.hash = '#route';
         break;
       case 'toggle-gps':
         callbacks.onToggleGps();
@@ -1444,6 +1515,7 @@ export function mountHere(
   };
 
   const destroy = (): void => {
+    destroyed = true;
     container.removeEventListener('click', onContainerClick);
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', onVisibilityChange);

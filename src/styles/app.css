@@ -5867,6 +5867,54 @@ a:focus:not(:focus-visible) {
   color: var(--white);
 }
 
+/* Same badge beside the station name on the Here hero card */
+.hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.hero-title .hero-name {
+  min-width: 0;
+}
+
+.hero-crowd[hidden] {
+  display: none;
+}
+
+/* Late-night last-train window banner (Here & Route) */
+.night-banner {
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--hi);
+  color: var(--ink);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.night-banner[hidden] {
+  display: none;
+}
+
+.route-night {
+  margin: 10px 12px 0;
+}
+
+/* Time-aware morning/evening suggested quick tile highlight */
+.quick-tile.is-suggested {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-secondary-container);
+}
+
+.quick-tile.is-suggested .qt-sub {
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 600;
+}
+
 /* Visual-QA polish for laptop (>=1024px): flush left column + non-overlapping map controls */
 @media (min-width: 1024px) {
   .where-to-pill {
