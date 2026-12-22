@@ -7,6 +7,8 @@ export interface HeaderRenderInput {
   tracker: TrackerState;
   gpsError?: string | null;
   rideMode?: RideMode;
+  /** False when the rider only uses one network, so there is nothing to switch. */
+  showSwitch?: boolean;
   /** True while the current mode came from GPS rather than a tap. */
   rideDetected?: boolean;
   lang?: UiLang;
@@ -154,6 +156,7 @@ export function mountHeader(
     const s = t(input.lang ?? 'en');
     const rideMode: RideMode = input.rideMode === 'metro' ? 'metro' : 'local';
     switchEl.dataset.mode = rideMode;
+    switchEl.hidden = input.showSwitch === false;
     for (const btn of switchEl.querySelectorAll<HTMLButtonElement>('[data-ride]')) {
       const on = btn.dataset.ride === rideMode;
       btn.classList.toggle('on', on);

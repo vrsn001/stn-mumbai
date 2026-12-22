@@ -15,7 +15,7 @@ import {
 import { fmtDist, hav, lumContrast, walkMinutes, WALK_MAX_M } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
-import type { StoreData } from '../core/store';
+import { onlyNetwork, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { esc, morphHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { iconClose, iconSwap } from './icons';
@@ -663,6 +663,7 @@ export function mountMap(
       isLineEnabled(l, {
         includeUpcoming: store.includeUpcoming,
         includeSuspended: store.includeSuspended,
+        rideMode: onlyNetwork(store),
       }),
     );
 
@@ -1291,6 +1292,9 @@ export function mountMap(
   const render = (input: MapRenderInput): void => {
     last = input;
     const { store, activeRoute } = input;
+    // With one network showing there is nothing left to filter.
+    layerPillEl.hidden = store.networks !== 'both';
+    if (layerPillEl.hidden && layerFilter !== 'all') setLayer('all');
     const planKey = activeRoute ? `${activeRoute.fromId}|${activeRoute.toId}` : null;
     const planChanged = planKey !== lastPlanKey;
     lastPlanKey = planKey;
@@ -1309,6 +1313,7 @@ export function mountMap(
       store.includeUpcoming,
       store.includeSuspended,
       store.showLocalNames,
+      store.networks,
       layerFilter,
       activeRoute ? [activeRoute.fromId, activeRoute.toId, activeRoute.trainSpeed, activeRoute.totalMinutes] : null,
       [...hiddenFamilies].sort(),

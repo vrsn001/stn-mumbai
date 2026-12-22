@@ -102,6 +102,16 @@ describe('Route station picker', () => {
     expect(container.querySelector('.journey')?.textContent).toContain('Lower Oshiwara');
   });
 
+  it('stays on one network when only that one is chosen', () => {
+    const { container } = mountRouteHarness({
+      networks: 'local',
+      rideMode: 'local',
+      routeFrom: 'm2a_loweroshiwara',
+      routeTo: 'm1_ghatkopar',
+    });
+    expect(container.querySelector('.res-empty')?.textContent).toContain('Local only');
+  });
+
   it('FAST / SLOW toggle patches trainSpeed and recalculates the route summary', () => {
     const { container, cb } = mountRouteHarness({
       routeFrom: 'r_churchgate',
@@ -954,6 +964,14 @@ describe('Octilinear schematic Map', () => {
     expect(container.querySelector('[data-map-layer="all"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('polyline[data-line="L1"]')?.classList.contains('dim')).toBe(false);
     expect(container.querySelector('polyline[data-line="CRK"]')?.classList.contains('dim')).toBe(false);
+  });
+
+  it('draws only the chosen network', () => {
+    const map = mountMapHarness();
+    map.ctrl.render({ tracker: createTrackerState(), store: { ...defaultStore(), networks: 'local' }, activeRoute: null });
+    expect(map.container.querySelector('polyline[data-line="L1"]')).toBeNull();
+    expect(map.container.querySelector('polyline[data-line="CRK"]')).not.toBeNull();
+    expect(map.container.querySelector<HTMLElement>('.map-layer-pill')!.hidden).toBe(true);
   });
 
   it('keeps a half-picked new trip when a live update arrives', () => {

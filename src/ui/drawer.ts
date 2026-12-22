@@ -1,4 +1,5 @@
 import { t, type UiLang } from '../core/i18n';
+import type { NetworkChoice } from '../core/store';
 import { closeDialogSafe, esc, morphHtml, openDialogSafe } from './dom';
 import { msr } from './m3Icon';
 
@@ -14,7 +15,7 @@ export type DrawerItem =
   | 'about';
 
 export interface DrawerController {
-  open: (state: { dark: boolean; lang?: UiLang }) => void;
+  open: (state: { dark: boolean; lang?: UiLang; networks?: NetworkChoice }) => void;
   close: () => void;
 }
 
@@ -55,6 +56,7 @@ function groups(dark: boolean, lang: UiLang): { title: string; rows: Row[] }[] {
 export function mountDrawer(
   dialogEl: HTMLElement,
   onSelect: (item: DrawerItem) => void,
+  onNetworks?: (choice: NetworkChoice) => void,
 ): DrawerController {
   dialogEl.classList.add('drawer');
   dialogEl.setAttribute('aria-label', 'Menu');
@@ -63,6 +65,15 @@ export function mountDrawer(
 
   dialogEl.addEventListener('click', (ev) => {
     const target = ev.target as HTMLElement;
+    const choice = target.closest<HTMLElement>('[data-networks]');
+    if (choice) {
+      // Stays open, so the change is visible and easy to undo.
+      for (const btn of dialogEl.querySelectorAll('[data-networks]')) {
+        btn.setAttribute('aria-pressed', String(btn === choice));
+      }
+      onNetworks?.(choice.dataset.networks as NetworkChoice);
+      return;
+    }
     const item = target.closest<HTMLElement>('[data-drawer]')?.dataset.drawer as DrawerItem | undefined;
     if (item) {
       close();
@@ -74,11 +85,26 @@ export function mountDrawer(
   dialogEl.addEventListener('close', () => dialogEl.classList.remove('on'));
 
   return {
-    open: ({ dark, lang = 'en' }) => {
+    open: ({ dark, lang = 'en', networks = 'both' }) => {
+      const s = t(lang);
+      const choices: [NetworkChoice, string][] = [
+        ['both', s.both],
+        ['local', s.local],
+        ['metro', s.metro],
+      ];
       morphHtml(
         dialogEl,
         `<nav class="drawer-card" aria-label="Menu">
           <div class="drawer-hd">STN. Mumbai</div>
+          <div class="drawer-title" id="drawer-networks">${esc(s.travelBy)}</div>
+          <div class="drawer-seg" role="group" aria-labelledby="drawer-networks">
+            ${choices
+              .map(
+                ([id, label]) =>
+                  `<button type="button" data-networks="${id}" aria-pressed="${id === networks}">${esc(label)}</button>`,
+              )
+              .join('')}
+          </div>
           ${groups(dark, lang)
             .map(
               (g) => `<div class="drawer-group">

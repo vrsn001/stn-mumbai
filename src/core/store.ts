@@ -4,6 +4,8 @@ import type { NetworkIndex } from './networkIndex';
 import type { LegService, RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router';
 import type { ActiveTrip } from './trip';
 
+export type NetworkChoice = 'both' | RideMode;
+
 export type ThemeMode = 'light' | 'dark' | 'amoled' | 'auto';
 export type AccentId = 'gold' | 'blue' | 'red' | 'pink' | 'green' | 'violet';
 export type AlarmMode = 'loud' | 'chime' | 'vibrate';
@@ -27,6 +29,8 @@ export interface StoreData {
   pins: PlacePin[];
   trainSpeed: 'fast' | 'slow';
   rideMode: RideMode;
+  /** Which networks the rider wants to see at all. 'both' keeps the Local / Metro switch. */
+  networks: NetworkChoice;
   /** Switch between Local and Metro on its own when GPS shows the other network. */
   rideAuto: boolean;
   includeUpcoming: boolean;
@@ -87,6 +91,15 @@ function validateAccent(value: unknown): AccentId {
 
 function validateTrainSpeed(value: unknown): 'fast' | 'slow' {
   return value === 'slow' ? 'slow' : 'fast';
+}
+
+function validateNetworks(value: unknown): NetworkChoice {
+  return value === 'local' || value === 'metro' ? value : 'both';
+}
+
+/** The single network to stay on, or undefined when the rider uses both. */
+export function onlyNetwork(store: Pick<StoreData, 'networks'>): RideMode | undefined {
+  return store.networks === 'both' ? undefined : store.networks;
 }
 
 function validateRideMode(value: unknown): RideMode {
@@ -281,7 +294,9 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     work: validateStationId(raw.work, idx),
     pins: validatePins(raw.pins, idx),
     trainSpeed: validateTrainSpeed(raw.trainSpeed),
-    rideMode: validateRideMode(raw.rideMode),
+    // Showing one network means being on it, whatever was saved.
+    rideMode: onlyNetwork({ networks: validateNetworks(raw.networks) }) ?? validateRideMode(raw.rideMode),
+    networks: validateNetworks(raw.networks),
     rideAuto: raw.rideAuto !== false,
     includeUpcoming: raw.includeUpcoming === true,
     includeSuspended: raw.includeSuspended === true,
@@ -311,6 +326,7 @@ export function defaultStore(): StoreData {
     pins: [],
     trainSpeed: 'fast',
     rideMode: 'local',
+    networks: 'both',
     rideAuto: true,
     includeUpcoming: false,
     includeSuspended: false,

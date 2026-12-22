@@ -28,7 +28,7 @@ import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import { planRoute } from '../core/router';
 import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
-import type { AlarmMode, StoreData } from '../core/store';
+import { onlyNetwork, type AlarmMode, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
@@ -636,8 +636,10 @@ export function mountHere(
           <span class="nb-card-meta">${esc(fmtWalkOrDist(item.distM, 'min'))}</span>
         </button>`);
       };
-      pushNbCard('Local', localNearest);
-      pushNbCard('Metro', metroNearest);
+      if (input.store.networks === 'both') {
+        pushNbCard('Local', localNearest);
+        pushNbCard('Metro', metroNearest);
+      }
       if (cards.length > 0) {
         morphHtml(nbSplitEl, cards.join(''));
         nbSplitEl.hidden = false;
@@ -1261,6 +1263,7 @@ export function mountHere(
         trainSpeed: store.trainSpeed,
         includeUpcoming: store.includeUpcoming,
         includeSuspended: store.includeSuspended,
+        rideMode: onlyNetwork(store),
       });
       return p ? `~${Math.max(1, Math.round(p.totalMinutes))} min` : (idx.stationMap.get(destId)?.name ?? 'Ready');
     };

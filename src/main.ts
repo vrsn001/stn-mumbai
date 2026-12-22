@@ -17,8 +17,10 @@ import {
   applyTheme,
   defaultStore,
   loadStore,
+  onlyNetwork,
   patchStore,
   saveStore,
+  type NetworkChoice,
   type StoreData,
   type ThemeMode,
 } from './core/store';
@@ -361,13 +363,48 @@ function setRideByHand(rideMode: StoreData['rideMode']): void {
   rideDetect = createRideDetectState();
   rideDetected = false;
   rideHoldUntil = Date.now() + RIDE_MANUAL_HOLD_MS;
+  store = patchStore(idx, store, { rideMode });
+  // Place the rider on the new network now, not at the next GPS update.
+  if (tracker.mode === 'gps' && tracker.fix) tracker = onGpsFix(tracker, idx, tracker.fix, locOpts());
   setStore({ rideMode });
+}
+
+/** Switches network, restarting a demo ride on the new one. */
+function switchRide(rideMode: StoreData['rideMode']): void {
+  const wasDemo = tracker.mode === 'demo';
+  if (wasDemo) {
+    stopDemo();
+    tracker = createTrackerState();
+  }
+  setRideByHand(rideMode);
+  if (wasDemo) toggleDemo();
+}
+
+/** Menu choice: show both networks, or make the whole app Local-only or Metro-only. */
+function chooseNetworks(networks: NetworkChoice): void {
+  if (networks === store.networks) return;
+  const before = store.rideMode;
+  rideDetected = false;
+  setStore({ networks });
+  const only = onlyNetwork(store);
+  if (only && only !== before) switchRide(only);
+  if (!store.routeFrom || !store.routeTo) return;
+  const plan = planRoute(idx, store.routeFrom, store.routeTo, {
+    trainSpeed: store.trainSpeed,
+    includeUpcoming: store.includeUpcoming,
+    includeSuspended: store.includeSuspended,
+    rideMode: only,
+  });
+  if (mapRoute) mapRoute = plan;
+  // A trip that needs the hidden network cannot be shown any more.
+  if (plan) renderAll();
+  else setStore({ routeFrom: null, routeTo: null });
 }
 
 /** Moves to the network the rider is actually on. Never touches a trip or alarm in progress. */
 function autoDetectRide(fix: RideDetectFix): void {
   const busy = store.activeTrip !== null || store.singleDest !== null || alarm.active;
-  if (!store.rideAuto || busy || tracker.mode !== 'gps' || Date.now() < rideHoldUntil) {
+  if (!store.rideAuto || store.networks !== 'both' || busy || tracker.mode !== 'gps' || Date.now() < rideHoldUntil) {
     rideDetect = createRideDetectState();
     return;
   }
@@ -417,21 +454,13 @@ const drawer = mountDrawer($('drawer'), (item) => {
       renderHere();
       here.openPage(item);
   }
-});
+}, chooseNetworks);
 
 const header = mountHeader($('hdr'), {
-  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang }),
+  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang, networks: store.networks }),
   onOpenTicket: () => openTicket(),
   onGpsAction: handleGpsAction,
-  onRideMode: (rideMode) => {
-    const wasDemo = tracker.mode === 'demo';
-    if (wasDemo) {
-      stopDemo();
-      tracker = createTrackerState();
-    }
-    setRideByHand(rideMode);
-    if (wasDemo) toggleDemo();
-  },
+  onRideMode: switchRide,
 });
 
 const overlay = mountAlarmOverlay($('boom'), {
@@ -564,6 +593,7 @@ function openTicket(plan?: RoutePlan | null): void {
           trainSpeed: store.trainSpeed,
           includeUpcoming: store.includeUpcoming,
           includeSuspended: store.includeSuspended,
+          rideMode: onlyNetwork(store),
         })
       : null);
   if (activePlan) {
@@ -847,10 +877,11 @@ const map = mountMap($('v-map'), idx, {
       trainSpeed: store.trainSpeed,
       includeUpcoming: store.includeUpcoming,
       includeSuspended: store.includeSuspended,
+      rideMode: onlyNetwork(store),
     });
     mapRoute = plan;
     setStore({ routeFrom: fromId, routeTo: toId, singleDest: null });
-    if (!plan) toast('No route found');
+    if (!plan) toast(store.networks === 'both' ? 'No route found' : 'No route found. Try Both in the menu.');
   },
   onClearRoute: () => {
     mapRoute = null;
@@ -867,6 +898,7 @@ const map = mountMap($('v-map'), idx, {
       trainSpeed: store.trainSpeed,
       includeUpcoming: store.includeUpcoming,
       includeSuspended: store.includeSuspended,
+      rideMode: onlyNetwork(store),
     });
     mapRoute = plan;
     setStore({ routeFrom: fromId, routeTo: toId });
@@ -879,6 +911,7 @@ const map = mountMap($('v-map'), idx, {
         trainSpeed: store.trainSpeed,
         includeUpcoming: store.includeUpcoming,
         includeSuspended: store.includeSuspended,
+        rideMode: onlyNetwork(store),
       });
     }
     renderAll();
@@ -975,7 +1008,7 @@ function renderHere(): void {
 function renderAll(): void {
   evaluateAlarm();
   syncLiveTripNotification();
-  header.render({ tracker, gpsError, rideMode: store.rideMode, rideDetected, lang: store.lang });
+  header.render({ tracker, gpsError, rideMode: store.rideMode, showSwitch: store.networks === 'both', rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
   document.documentElement.lang = store.lang ?? 'en';
   const navLabels = t(store.lang ?? 'en');
@@ -1039,6 +1072,7 @@ function applyHashState(): void {
       trainSpeed: store.trainSpeed,
       includeUpcoming: store.includeUpcoming,
       includeSuspended: store.includeSuspended,
+      rideMode: onlyNetwork(store),
     });
     store = patchStore(idx, store, { routeFrom: fromId, routeTo: toId });
     mapRoute = nextTab === 'map' ? plan : null;

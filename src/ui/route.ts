@@ -24,7 +24,7 @@ import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
 import { planRoute, type RideLeg, type RouteLeg, type RoutePlan } from '../core/router';
-import type { StoreData } from '../core/store';
+import { onlyNetwork, type StoreData } from '../core/store';
 import {
   captureFocusKey,
   closeDialogSafe,
@@ -280,7 +280,7 @@ export function mountRoute(
           planRoute(idx, store.routeFrom, store.routeTo, {
             trainSpeed: store.trainSpeed,
             ...locOpts(),
-            rideMode: undefined,
+            rideMode: onlyNetwork(store),
           }))
         : null;
 
@@ -301,7 +301,9 @@ export function mountRoute(
       results = emptyState(
         'No route found',
         'No enabled line connects these stations',
-        'Check the Lines tab toggles, or try another pair of stations.',
+        store.networks === 'both'
+          ? 'Check the Lines tab toggles, or try another pair of stations.'
+          : `You are seeing ${store.networks === 'metro' ? 'Metro' : 'Local'} only. Choose Both in the menu to use every line.`,
       );
     } else {
       if (!arriveTouched) {
@@ -455,6 +457,7 @@ export function mountRoute(
       ? {
           includeUpcoming: last?.store.includeUpcoming ?? false,
           includeSuspended: last?.store.includeSuspended ?? false,
+          rideMode: last ? onlyNetwork(last.store) : undefined,
         }
       : locOpts();
     const entries = filterStations(idx, inputEl.value, searchOpts);

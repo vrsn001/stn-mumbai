@@ -6938,6 +6938,43 @@ main:has(> #v-map.on) {
   }
 }
 
+/* Menu choice: Both / Local / Metro */
+.drawer-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 4px 12px;
+  padding: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+.drawer-seg button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+.drawer-seg button[aria-pressed="true"],
+.drawer-seg button[aria-pressed="true"]:hover {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.ride-switch[hidden],
+.map-key-wrap .map-layer-pill[hidden] {
+  display: none;
+}
+:root:has(.ride-switch[hidden]) {
+  --header-h: 49px;
+}
+.top .menu-btn:focus-visible {
+  outline-offset: -4px;
+}
+
 /* Snackbars use the top layer, so undo the browser's popover box. */
 .toast[popover] {
   top: auto;

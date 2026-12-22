@@ -5,7 +5,7 @@ import type { NetworkData } from '../src/data/types';
 import { evaluateTripAlarm } from '../src/core/alarm';
 import { buildIndex } from '../src/core/networkIndex';
 import { planRoute } from '../src/core/router';
-import { defaultStore, type StoreData } from '../src/core/store';
+import { defaultStore, patchStore, type StoreData } from '../src/core/store';
 import {
   createTrackerState,
   onGpsFix,
@@ -606,6 +606,40 @@ describe('Navigation drawer (drawer.ts)', () => {
     el.querySelector<HTMLButtonElement>('[data-drawer="settings"]')!.click();
     expect(onSelect).toHaveBeenCalledWith('settings');
     expect(el.hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('Network choice', () => {
+  it('is picked in the menu, which stays open', () => {
+    document.body.innerHTML = '<dialog id="drawer"></dialog>';
+    const el = document.querySelector<HTMLElement>('#drawer')!;
+    const onNetworks = vi.fn();
+    mountDrawer(el, vi.fn(), onNetworks).open({ dark: false, networks: 'both' });
+    const metro = el.querySelector<HTMLButtonElement>('[data-networks="metro"]')!;
+    expect(metro.getAttribute('aria-pressed')).toBe('false');
+    metro.click();
+    expect(onNetworks).toHaveBeenCalledWith('metro');
+    expect(metro.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-networks="both"]')?.getAttribute('aria-pressed')).toBe('false');
+    expect(el.hasAttribute('open')).toBe(true);
+  });
+
+  it('survives a save, and puts the rider on the only network shown', () => {
+    const saved = patchStore(idx, defaultStore(), { networks: 'metro' });
+    expect(saved.networks).toBe('metro');
+    expect(saved.rideMode).toBe('metro');
+    expect(patchStore(idx, saved, { networks: 'both' }).rideMode).toBe('metro');
+  });
+
+  it('hides the Local / Metro switch when only one is used', () => {
+    document.body.innerHTML = '<header class="top"></header>';
+    const el = document.querySelector<HTMLElement>('header.top')!;
+    const header = mountHeader(el, { onOpenTicket: vi.fn() });
+    header.render({ tracker: createTrackerState(), rideMode: 'metro', showSwitch: false });
+    expect(el.querySelector<HTMLElement>('.ride-switch')!.hidden).toBe(true);
+    header.render({ tracker: createTrackerState(), rideMode: 'metro', showSwitch: true });
+    expect(el.querySelector<HTMLElement>('.ride-switch')!.hidden).toBe(false);
+    header.destroy();
   });
 });
 
