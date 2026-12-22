@@ -10,7 +10,7 @@ import type { NetworkData } from './data/types';
 import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
 import { createGpsController, type GpsPermissionState } from './core/gpsController';
 import { buildIndex, isLineEnabled } from './core/networkIndex';
-import { planRoute, type RoutePlan } from './core/router';
+import { planRoute, type RideLeg, type RoutePlan } from './core/router';
 import {
   applyAccent,
   applyTheme,
@@ -42,9 +42,11 @@ import { exitTip } from './core/gates';
 import { createRideDetectState, detectRideMode, type RideDetectFix } from './core/rideDetect';
 import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
-import { advanceTripLeg, createActiveTrip } from './core/trip';
+import { advanceTripLeg, createActiveTrip, hasBoardedNextLeg, isNearStation, nextChange } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
+import { mountChangeGuide } from './ui/changeGuide';
 import { mountCoachGuide } from './ui/coachGuide';
+import { mountCoachPicker } from './ui/coachPicker';
 import { haptic, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
@@ -91,6 +93,8 @@ function stopWalkTimer(): void {
   walkTick = null;
   walkTimer = null;
 }
+
+const walkLeftSec = (): number => (walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - Date.now()) / 1000)) : 0);
 
 function startWalkTimer(targetName: string, minutes: number): void {
   stopWalkTimer();
@@ -345,6 +349,8 @@ const gps = createGpsController({
     persistLastFix(fix);
     tracker = onGpsFix(tracker, idx, fix, locOpts());
     autoDetectRide(fix);
+    watchForNextTrain(fix);
+    if (pendingCommute && tracker.state) startCommute(pendingCommute.target);
     renderAll();
   },
   onStop: () => {
@@ -488,8 +494,67 @@ const overlay = mountAlarmOverlay($('boom'), {
         'next platform';
       const mins = walkLeg ? Math.max(1, walkLeg.minutes) : 4;
       startWalkTimer(targetName, mins);
+      changeGuide.open(store.activeTrip, walkLeftSec());
     }
     renderAll();
+  },
+});
+
+const coachPicker = mountCoachPicker($('coachPicker'), idx, () => renderAll());
+
+/** Moves the trip to its next train and follows that line from here on. */
+function boardNextLeg(): void {
+  if (!store.activeTrip) return;
+  const next = advanceTripLeg(store.activeTrip);
+  stopWalkTimer();
+  if (!next) return clearAlarm();
+  const leg = next.plan.legs[next.activeLegIndex];
+  store = patchStore(idx, store, { activeTrip: next });
+  if (leg.kind === 'ride') followLeg(leg);
+  renderAll();
+}
+
+/** A second tracker on the next train's line. The visible one stays on the old network until then. */
+let nextTrain: { key: string; tracker: TrackerState } | null = null;
+
+/** Moves the trip on by itself when the rider is on the next train but has not tapped. */
+function watchForNextTrain(fix: Parameters<typeof onGpsFix>[2]): void {
+  const trip = store.activeTrip;
+  const ride = trip?.alertedLegs[trip.activeLegIndex] ? nextChange(trip)?.ride : null;
+  if (!trip || !ride) {
+    nextTrain = null;
+    return;
+  }
+  const key = `${trip.id}|${trip.activeLegIndex}`;
+  const opts = { ...locOpts(), rideMode: rideModeOf(ride) };
+  let probe = onGpsFix(nextTrain?.key === key ? nextTrain.tracker : createTrackerState(), idx, fix, opts);
+  if (probe.line !== ride.lineId) probe = switchLine(probe, idx, ride.lineId, Date.now(), opts);
+  nextTrain = { key, tracker: probe };
+  if (!hasBoardedNextLeg(idx, trip, probe)) return;
+  nextTrain = null;
+  overlay.stop();
+  boardNextLeg();
+  tracker = { ...probe, gpsActive: tracker.gpsActive };
+  toast('On the next train · alarm moved on');
+}
+
+const rideModeOf = ({ lineId }: RideLeg): StoreData['rideMode'] =>
+  idx.lineMap.get(lineId)?.kind === 'rail' ? 'local' : 'metro';
+
+/** Puts the tracker on the network and line of the train being boarded. */
+function followLeg(leg: RideLeg): void {
+  const { lineId, fromId } = leg;
+  const kind = rideModeOf(leg);
+  if (store.networks === 'both' && store.rideMode !== kind) setRideByHand(kind);
+  const atStart = tracker.state?.nearby.some((n) => n.stationId === fromId);
+  if (atStart && tracker.mode === 'gps' && tracker.line !== lineId) tracker = switchLine(tracker, idx, lineId, Date.now(), locOpts());
+}
+
+const changeGuide = mountChangeGuide($('changeGuide'), idx, {
+  onBoarded: boardNextLeg,
+  onPickCoach: (trip) => {
+    const change = nextChange(trip);
+    if (change) coachPicker.open(change.ride);
   },
 });
 
@@ -664,6 +729,10 @@ function startTrip(plan: RoutePlan): void {
     singleDest: null,
     lastTrip: { fromId: plan.fromId, toId: plan.toId },
   });
+  const first = plan.legs.find((leg) => leg.kind === 'ride');
+  if (first?.kind === 'ride') followLeg(first);
+  // The alarm can only ring if the app knows where the train is.
+  if (!tracker.gpsActive && tracker.mode !== 'demo') handleGpsAction();
   void requestNotificationPermission();
   overlay.unlockAudio();
   haptic(16);
@@ -719,6 +788,30 @@ function toggleDemo(): void {
   toast(`Demo ride · ${line.code}`);
 }
 
+const COMMUTE_WAIT_MS = 8_000;
+let pendingCommute: { target: 'home' | 'work'; timer: ReturnType<typeof setTimeout> } | null = null;
+
+function startCommute(target: 'home' | 'work'): void {
+  clearTimeout(pendingCommute?.timer);
+  pendingCommute = null;
+  const dest = store[target];
+  const other = target === 'home' ? store.work : store.home;
+  if (!dest) return;
+  const nearby = tracker.state?.nearby ?? [];
+  // At home or work the saved station wins over a slightly closer one on another line.
+  const from =
+    (isNearStation(idx, tracker, other) ? other : null) ??
+    currentStationId() ??
+    nearby[0]?.stationId ??
+    other;
+  if (!from) return toast('No position yet · start GPS or pick "I\'m here"');
+  if (from === dest) return toast(`You are already at ${idx.stationMap.get(dest)?.name}`);
+  const plan = planRoute(idx, from, dest, { trainSpeed: store.trainSpeed, ...locOpts(), rideMode: onlyNetwork(store) });
+  if (!plan) return toast('No route found');
+  startTrip(plan);
+  toast(`Alarm set · ${idx.stationMap.get(from)?.name} to ${idx.stationMap.get(dest)?.name}`);
+}
+
 const here = mountHere($('v-here'), idx, {
   onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : handleGpsAction()),
   onToggleDemo: toggleDemo,
@@ -745,19 +838,18 @@ const here = mountHere($('v-here'), idx, {
   },
   onNextLeg: () => {
     if (!store.activeTrip) return;
-    const next = advanceTripLeg(store.activeTrip);
-    if (next) setStore({ activeTrip: next });
-    else clearAlarm();
+    boardNextLeg();
   },
   onClearAlarm: clearAlarm,
   onQuickCommute: (target) => {
-    const dest = target === 'home' ? store.home : store.work;
-    const from = currentStationId();
-    if (!dest) return toast(`Set ${target} first`);
-    if (!from) return toast('No position yet · start GPS or pick "I\'m here"');
-    const plan = planRoute(idx, from, dest, { trainSpeed: store.trainSpeed, ...locOpts() });
-    if (!plan) return toast('No route found');
-    startTrip(plan);
+    if (!store[target]) return toast(`Set ${target} first`);
+    if (tracker.state) return startCommute(target);
+    // No position yet: start GPS, and leave from the other saved station if it takes too long.
+    overlay.unlockAudio();
+    if (!tracker.gpsActive) handleGpsAction();
+    toast('Finding you, then starting your trip');
+    clearTimeout(pendingCommute?.timer);
+    pendingCommute = { target, timer: setTimeout(() => startCommute(target), COMMUTE_WAIT_MS) };
   },
   onOpenRouteSearch: () => {
     const from = currentStationId();
@@ -848,16 +940,10 @@ const here = mountHere($('v-here'), idx, {
       }
     });
   },
-  onSkipWalkTimer: () => {
-    stopWalkTimer();
-    if (store.activeTrip) {
-      const next = advanceTripLeg(store.activeTrip);
-      if (next) setStore({ activeTrip: next });
-      else clearAlarm();
-    } else {
-      renderAll();
-    }
+  onOpenChange: () => {
+    if (store.activeTrip) changeGuide.open(store.activeTrip, walkLeftSec());
   },
+  onPickCoach: (leg) => coachPicker.open(leg),
   onStopWalkTimer: () => {
     stopWalkTimer();
     renderAll();
@@ -873,6 +959,7 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
     setStore(patch);
   },
   onStartTrip: startTrip,
+  onPickCoach: (leg) => coachPicker.open(leg),
   onShowOnMap: (plan) => {
     mapRoute = plan;
     navigate('map');
@@ -1018,13 +1105,14 @@ function openDestinationSearch(): void {
 
 function renderHere(): void {
   const nowMs = Date.now();
-  const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
+  const remainingSec = walkLeftSec();
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
   here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
 }
 
 function renderAll(): void {
   evaluateAlarm();
+  changeGuide.update(store.activeTrip, walkLeftSec());
   syncLiveTripNotification();
   header.render({ tracker, gpsError, rideMode: store.rideMode, showSwitch: store.networks === 'both' && tab !== 'bus', rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;

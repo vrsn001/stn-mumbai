@@ -3,6 +3,7 @@ import type { AccentId, AlarmMode, StoreData, ThemeMode } from '../core/store';
 import {
   captureFocusKey,
   closeDialogSafe,
+  creditHtml,
   esc,
   isDialogOpen,
   morphHtml,
@@ -416,7 +417,7 @@ function aboutPageHtml(): string {
       <div class="set-emblem" aria-hidden="true">STN.</div>
       <div class="set-app-name">STN. Mumbai</div>
       <div class="set-app-ver">v1.5</div>
-      <div class="set-credit">Made with love in Mumbai by Lakshay Rohilla</div>
+      <div class="set-credit">${creditHtml}</div>
     </div>
 
     <div class="set-shield-card">

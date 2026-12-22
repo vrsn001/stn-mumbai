@@ -1,4 +1,7 @@
-import type { RouteLeg, RoutePlan } from './router';
+import { hav } from './geo';
+import type { NetworkIndex } from './networkIndex';
+import type { RideLeg, RouteLeg, RoutePlan, WalkLeg } from './router';
+import type { TrackerState } from './tracker';
 
 export interface ActiveTrip {
   id: string;
@@ -63,4 +66,48 @@ export function advanceTripLeg(trip: ActiveTrip): ActiveTrip | null {
     activeLegIndex: nextRideIndex,
     alertedLegs,
   };
+}
+
+/** Close enough to a saved station to start the commute from it. */
+export const NEAR_SAVED_M = 2_000;
+
+/** Straight-line check on the position itself: lists of nearby stops skip the network not in use. */
+export function isNearStation(idx: NetworkIndex, tracker: TrackerState, stationId: string | null): boolean {
+  const station = stationId ? idx.stationMap.get(stationId) : undefined;
+  if (!station) return false;
+  if (tracker.state?.state === 'at' && tracker.state.stationId === stationId) return true;
+  const pos = tracker.estCoord ?? tracker.fix;
+  return Boolean(pos) && hav(pos!.lat, pos!.lng, station.lat, station.lng) <= NEAR_SAVED_M;
+}
+
+/** The change after the leg being ridden: the walk, if any, and the next train. */
+export function nextChange(trip: ActiveTrip): { walk: WalkLeg | null; ride: RideLeg } | null {
+  const i = findNextRideLegIndex(trip.plan.legs, trip.activeLegIndex);
+  const ride = trip.plan.legs[i];
+  if (!ride || ride.kind !== 'ride') return null;
+  const walk = trip.plan.legs.slice(trip.activeLegIndex + 1, i).find((leg): leg is WalkLeg => leg.kind === 'walk');
+  return { walk: walk ?? null, ride };
+}
+
+/** Far enough along the next line that a train, not a walk, must have carried the rider there. */
+const BOARDED_M = 400;
+
+/**
+ * True once the rider is clearly on the next train, so the trip can move on without a tap.
+ * Needs the change alarm to have rung first, so a parallel line cannot trigger it early.
+ */
+export function hasBoardedNextLeg(idx: NetworkIndex, trip: ActiveTrip, tracker: TrackerState): boolean {
+  if (!trip.alertedLegs[trip.activeLegIndex]) return false;
+  const next = nextChange(trip)?.ride;
+  const here = tracker.state;
+  if (!next || !here || here.state === 'off' || tracker.t === null || tracker.line !== next.lineId) return false;
+  const line = idx.lineMap.get(next.lineId);
+  if (!line) return false;
+  const from = line.stations.indexOf(next.fromId);
+  const to = line.stations.indexOf(next.toId);
+  if (from < 0 || to < 0 || from === to) return false;
+  const way = to > from ? 1 : -1;
+  const ridden = (tracker.t - line.cumDist[from]) * way;
+  const length = (line.cumDist[to] - line.cumDist[from]) * way;
+  return tracker.dir === way && ridden >= BOARDED_M && ridden <= length;
 }

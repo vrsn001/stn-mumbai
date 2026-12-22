@@ -614,8 +614,8 @@ export function suggestedCommute(
 ): CommuteTarget | null {
   if (!isWeekday(now)) return null;
   const h = hourOf(now);
-  if (nearHome && h >= 8 && h < 11) return 'work';
-  if (nearWork && h >= 18 && h < 21) return 'home';
+  if (nearHome && h >= 7 && h < 11) return 'work';
+  if (nearWork && h >= 17 && h < 21) return 'home';
   return null;
 }
 

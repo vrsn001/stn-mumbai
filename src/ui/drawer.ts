@@ -1,6 +1,6 @@
 import { t, type UiLang } from '../core/i18n';
 import type { NetworkChoice } from '../core/store';
-import { closeDialogSafe, esc, morphHtml, openDialogSafe } from './dom';
+import { creditHtml, closeDialogSafe, esc, morphHtml, openDialogSafe } from './dom';
 import { msr } from './m3Icon';
 
 export type DrawerItem =
@@ -128,6 +128,7 @@ export function mountDrawer(
               </div>`,
             )
             .join('')}
+          <p class="app-credit">${creditHtml}</p>
         </nav>`,
       );
   };

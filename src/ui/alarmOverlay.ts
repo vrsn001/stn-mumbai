@@ -1,3 +1,4 @@
+import { closeDialogSafe } from './dom';
 import type { AlarmKind, AlarmStatus } from '../core/alarm';
 import type { AlarmMode } from '../core/store';
 
@@ -244,6 +245,9 @@ export function mountAlarmOverlay(
       exitEl.textContent = '';
       exitEl.hidden = true;
     }
+
+    // An open dialog sits above everything else, so it would hide the alarm and its button.
+    for (const dlg of document.querySelectorAll<HTMLElement>('dialog[open]')) closeDialogSafe(dlg);
 
     activeKey = nextKey;
     container.classList.add('on');

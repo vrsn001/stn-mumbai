@@ -17,6 +17,7 @@ import {
   stationMatchesQuery,
   stationQueryRank,
 } from '../core/everyday';
+import { coachCount, myCoach } from '../core/coach';
 import { exitTip } from '../core/gates';
 import { lumContrast } from '../core/geo';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
@@ -36,6 +37,7 @@ import {
   restoreFocusKey,
 } from './dom';
 import { bindTabs, tabsHtml } from './tabs';
+import { msr } from './m3Icon';
 import { iconClose, iconHome, iconSearch, iconSwap, iconWork } from './icons';
 
 export interface StationEntry {
@@ -59,6 +61,7 @@ export interface RouteCallbacks {
   onStartTrip: (plan: RoutePlan) => void;
   onShowOnMap: (plan: RoutePlan) => void;
   onOpenTicket: (plan: RoutePlan) => void;
+  onPickCoach?: (leg: RideLeg) => void;
   onShare?: (text: string) => void;
   onToast?: (msg: string) => void;
 }
@@ -153,12 +156,14 @@ export function mountRoute(
   pickerEl.classList.add('picker-modal');
   pickerEl.setAttribute('aria-label', 'Choose station');
   pickerEl.innerHTML = `
+    <div class="picker-context">
+      <span class="lab">Pick start</span>
+      <button type="button" data-picker="close" aria-label="Close">${iconClose(18)}</button>
+    </div>
     <div class="picker-hd">
       <span aria-hidden="true">${iconSearch(20)}</span>
       <input type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Station or line (e.g. Dadar, L3)" aria-label="Search stations">
-      <button type="button" data-picker="close" aria-label="Close">${iconClose(18)}</button>
     </div>
-    <div class="picker-context"><span class="lab">Pick start</span></div>
     <div class="picker-quick"></div>
     <div class="picker-list" role="listbox" aria-label="Stations"></div>
   `;
@@ -214,6 +219,10 @@ export function mountRoute(
         ? ''
         : `<button type="button" class="jn-toggle" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}">${isOpen ? 'Hide stops' : 'Show stops'}</button>
       ${isOpen ? `<ul class="leg-stops" id="${stopsId}">${between.map((id) => `<li>${esc(stationName(id))}</li>`).join('')}</ul>` : ''}`;
+    const coach = myCoach(idx, leg);
+    const coachBtn = coachCount(idx, leg.lineId)
+      ? `<button type="button" class="jn-toggle" data-pick-coach="${i}" data-focus-key="coach-${i}">${coach ? `Coach ${coach} from the front` : 'Add my coach'}</button>`
+      : '';
     const crowd = getStationCrowd(leg.fromId);
     const crowdBadge = crowd
       ? ` <span class="leg-crowd leg-crowd-${crowd.level}">${esc(crowdLabel(crowd.level))}</span>`
@@ -223,7 +232,7 @@ export function mountRoute(
       ${nodeHtml(leg.fromId, startMs)}
       <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)}${crowdBadge}</div>
       <div class="leg-meta">${stopsLabel} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
-      ${stops}
+      <div class="leg-acts">${stops}${coachBtn}</div>
     </div></li>`;
   };
 
@@ -441,9 +450,9 @@ export function mountRoute(
     const store = last?.store;
     const chips: string[] = [];
     const saved = (kind: 'home' | 'work', label: string, id: string): string =>
-      `<button type="button" data-quick="${kind}">${kind === 'home' ? iconHome(16) : iconWork(16)}<span>${label} · ${esc(stationName(id))}</span></button>`;
+      `<button type="button" data-quick="${kind}">${kind === 'home' ? iconHome(16) : iconWork(16)}<span class="pq-copy"><small>${label}<span class="pq-dot"> · </span></small><b>${esc(stationName(id))}</b></span></button>`;
     const startsAtMe = !customPickCb && pickerFor === 'to' && last?.meStationId === store?.routeFrom;
-    if (last?.meStationId && !startsAtMe) chips.push('<button type="button" data-quick="me">Me</button>');
+    if (last?.meStationId && !startsAtMe) chips.push(`<button type="button" class="pq-wide" data-quick="me">${msr('my_location')}<span class="pq-copy"><small>Where I am<span class="pq-dot"> · </span></small><b>${esc(stationName(last.meStationId))}</b></span></button>`);
     if (store?.home) chips.push(saved('home', 'Home', store.home));
     if (store?.work) chips.push(saved('work', 'Work', store.work));
     for (const pin of store?.pins ?? []) {
@@ -467,19 +476,37 @@ export function mountRoute(
       return;
     }
     const selectedId = customPickCb ? null : pickerFor === 'from' ? last?.store.routeFrom : last?.store.routeTo;
+    const query = inputEl.value.trim();
+    /** Station name with the typed part marked. */
+    const nameHtml = (name: string): string => {
+      const at = query ? name.toLowerCase().indexOf(query.toLowerCase()) : -1;
+      return at < 0
+        ? esc(name)
+        : `${esc(name.slice(0, at))}<mark>${esc(name.slice(at, at + query.length))}</mark>${esc(name.slice(at + query.length))}`;
+    };
+    const groupHtml = (rows: readonly StationEntry[]): string =>
+      `<div class="picker-group" role="presentation">${rows.map(rowHtml).join('')}</div>`;
     const rowHtml = (e: StationEntry): string => {
           const local = last?.store.showLocalNames ? localLabel(e.station.id) : null;
           const selected = Boolean(selectedId && e.ids.includes(selectedId));
           return `<div class="row" role="option" aria-selected="${selected}" tabindex="0" data-station="${esc(e.station.id)}">
-          <div class="n">${esc(e.station.name)}${local ? `<div class="local-name">${esc(local)}</div>` : ''}</div>
+          <div class="n">${nameHtml(e.station.name)}${local ? `<div class="local-name">${esc(local)}</div>` : ''}</div>
           <div class="d">${chipsForLines(e.lines)}</div>
         </div>`;
     };
-    const allHtml = entries.slice(0, MAX_PICKER_ROWS).map(rowHtml).join('');
-    if (inputEl.value.trim()) {
-      listEl.innerHTML = allHtml;
+    const shown = entries.slice(0, MAX_PICKER_ROWS);
+    if (query) {
+      listEl.innerHTML = groupHtml(shown);
       return;
     }
+    const byLetter = new Map<string, StationEntry[]>();
+    for (const entry of shown) {
+      const letter = entry.station.name.charAt(0).toUpperCase();
+      byLetter.set(letter, [...(byLetter.get(letter) ?? []), entry]);
+    }
+    const allHtml = [...byLetter]
+      .map(([letter, rows]) => `<div class="picker-letter" role="presentation">${esc(letter)}</div>${groupHtml(rows)}`)
+      .join('');
 
     // Nothing typed yet: recent trips and nearby stations before the full A–Z list.
     const otherEnd = customPickCb ? null : pickerFor === 'to' ? last?.store.routeFrom : last?.store.routeTo;
@@ -494,7 +521,7 @@ export function mountRoute(
         if (picked.length === MAX_SUGGESTED) break;
       }
       return picked.length > 0
-        ? `<div class="picker-sec" role="presentation">${title}</div>${picked.map(rowHtml).join('')}`
+        ? `<div class="picker-sec" role="presentation">${title}</div>${groupHtml(picked)}`
         : '';
     };
     const recentIds = loadRecentRoutes().map((r) => (pickerFor === 'from' && !customPickCb ? r.fromId : r.toId));
@@ -571,6 +598,13 @@ export function mountRoute(
       callbacks.onPatch({ trainSpeed: speed.dataset.speed === 'slow' ? 'slow' : 'fast' });
       return;
     }
+    const coachBtn = target.closest<HTMLElement>('[data-pick-coach]');
+    if (coachBtn) {
+      const leg = plan?.legs[Number(coachBtn.dataset.pickCoach)];
+      if (leg?.kind === 'ride') callbacks.onPickCoach?.(leg);
+      return;
+    }
+
     const stops = target.closest<HTMLElement>('[data-toggle-stops]');
     if (stops && last) {
       const i = Number(stops.dataset.toggleStops);

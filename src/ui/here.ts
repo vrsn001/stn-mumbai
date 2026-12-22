@@ -22,23 +22,22 @@ import {
   syncCommunityCorridorReports,
   type CorridorTag,
 } from '../core/corridorStatus';
+import { coachCount, myCoach, standTip } from '../core/coach';
 import { gateLabel, myGate } from '../core/gates';
 import { fmtDist, fmtWalkOrDist, lumContrast } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
-import { planRoute } from '../core/router';
+import { planRoute, type RideLeg, type RoutePlan } from '../core/router';
 import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { onlyNetwork, type AlarmMode, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
-import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
+import { hasMoreRideLegs, isNearStation, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
-import { esc, haptic, lineChipsHtml, morphHtml, openDialogSafe, setText, closeDialogSafe, isDialogOpen, plainLabel, shortLineName, stationPrimaryLine } from './dom';
+import { creditHtml, esc, haptic, lineChipsHtml, morphHtml, openDialogSafe, setText, closeDialogSafe, isDialogOpen, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { msr } from './m3Icon';
 import { iconAlert, iconArrowRight, iconSearch, iconSwap } from './icons';
 
-/** Close enough to a saved station to suggest the commute from it. */
-const NEAR_SAVED_M = 2_000;
 
 export interface WalkTimerState {
   targetName: string;
@@ -78,8 +77,10 @@ export interface HereCallbacks {
   onTestAlarm?: () => void;
   onToggleBattery?: () => void;
   onLang?: (lang: UiLang) => void;
-  onSkipWalkTimer?: () => void;
   onStopWalkTimer?: () => void;
+  /** Opens the change-of-trains screen again during the walk. */
+  onOpenChange?: () => void;
+  onPickCoach?: (leg: RideLeg) => void;
   onOpenCoachGuide?: (lineId: string | null) => void;
   onSelectStation: (stationId: string) => void;
   onToast?: (msg: string) => void;
@@ -306,7 +307,7 @@ export function mountHere(
         <span class="walk-timer-time">0:00</span>
       </div>
       <div class="walk-timer-acts">
-        <button type="button" data-action="walk-next">Next leg</button>
+        <button type="button" class="inv" data-action="open-change">Show guide</button>
         <button type="button" data-action="walk-stop">Dismiss</button>
       </div>
     </div>
@@ -317,6 +318,7 @@ export function mountHere(
         <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
       </div>
       <div class="alarm-acts"></div>
+      <button type="button" class="spot-btn" data-action="pick-coach" hidden></button>
       <div class="trip-progress" hidden aria-label="Trip progress"></div>
     </div>
     <p class="ride-cue"></p>
@@ -337,6 +339,7 @@ export function mountHere(
         ${pageLink('tools', 'notifications_active')}
         ${pageLink('help', 'verified_user')}
       </nav>
+      <footer class="app-credit">${creditHtml}</footer>
     </div>
     ${subpage('nearby', `
         <div class="sec"><span class="lab" id="nbFrom"></span></div>
@@ -425,6 +428,7 @@ export function mountHere(
   const alarmTitleEl = container.querySelector<HTMLElement>('.alarm-title')!;
   const alarmMsgEl = container.querySelector<HTMLElement>('.alarm-msg')!;
   const alarmActsEl = container.querySelector<HTMLElement>('.alarm-acts')!;
+  const spotBtn = container.querySelector<HTMLButtonElement>('[data-action="pick-coach"]')!;
   const tripProgressEl = container.querySelector<HTMLElement>('.trip-progress')!;
   const coachCardEl = container.querySelector<HTMLElement>('.coach-bar-card')!;
   const quickGridEl = container.querySelector<HTMLElement>('.quick-grid')!;
@@ -479,7 +483,8 @@ export function mountHere(
     sentinel.addEventListener('release', onRelease);
   };
 
-  const requestWakeLock = async (): Promise<void> => {
+  /** `quiet` leaves other messages on screen. The warning card still says when it failed. */
+  const requestWakeLock = async (quiet = false): Promise<void> => {
     const nav = typeof navigator !== 'undefined' ? (navigator as unknown as NavigatorWithWakeLock) : null;
     if (!nav?.wakeLock || typeof nav.wakeLock.request !== 'function') {
       userWantsWakeLock = false;
@@ -494,10 +499,10 @@ export function mountHere(
       wakeWarnVisible = false;
       attachSentinelListener(sentinel);
     } catch {
-      if (alarmIsSet(lastInput)) {
+      if (quiet || alarmIsSet(lastInput)) {
         wakeWarnVisible = true;
       }
-      callbacks.onToast?.('Could not keep screen awake');
+      if (!quiet) callbacks.onToast?.('Could not keep screen awake');
     }
     syncWakeUi();
   };
@@ -1211,6 +1216,13 @@ export function mountHere(
     if (alarm.active) {
       alarmBtns.push(`<button type="button" data-action="clear-alarm">${arrived && !tripGoesOn ? 'Done' : 'Clear'}</button>`);
     }
+    // Before boarding this says where to stand. On arrival it offers to save the coach for next time.
+    const rideLeg = trip ? trip.plan.legs[trip.activeLegIndex] : undefined;
+    const spotLeg = rideLeg?.kind === 'ride' && coachCount(idx, rideLeg.lineId) ? rideLeg : null;
+    spotBtn.hidden = !alarm.active || !spotLeg || (arrived && myCoach(idx, spotLeg) !== null);
+    if (spotLeg) {
+      setText(spotBtn, arrived && !myCoach(idx, spotLeg) ? 'Save the coach you were in' : (standTip(idx, spotLeg) ?? 'Add my coach for this stop'));
+    }
     alarmEl.classList.toggle('arrived', arrived);
     morphHtml(alarmActsEl, alarmBtns.join(''));
 
@@ -1301,17 +1313,53 @@ export function mountHere(
       return p ? `~${Math.max(1, Math.round(p.totalMinutes))} min` : (idx.stationMap.get(destId)?.name ?? 'Ready');
     };
     // Near Home on a weekday morning, or near Work in the evening: that commute goes first.
-    const isNear = (savedId: string | null): boolean =>
-      Boolean(
-        savedId &&
-          (curId === savedId ||
-            r?.nearby.some((n) => n.stationId === savedId && n.distM <= NEAR_SAVED_M)),
-      );
+    const isNear = (savedId: string | null): boolean => isNearStation(idx, tracker, savedId);
+    // With no position yet, the time of day decides. GPS starts with the trip.
+    const hasPlace = Boolean(r);
     const promoted =
       !alarm.active && store.home !== store.work
-        ? suggestedCommute(new Date(nowMs), isNear(store.home), isNear(store.work))
+        ? suggestedCommute(new Date(nowMs), !hasPlace || isNear(store.home), !hasPlace || isNear(store.work))
         : null;
     const suggested = promoted && store[promoted] ? promoted : null;
+    /** The promoted commute as one card. The whole card starts the trip, the alarm and GPS. */
+    const commuteCard = (target: 'home' | 'work'): string => {
+      const other = target === 'home' ? store.work : store.home;
+      const from = (isNear(other) ? other : null) ?? curId ?? other;
+      const dest = store[target]!;
+      const plan: RoutePlan | null = from
+        ? planRoute(idx, from, dest, {
+            trainSpeed: store.trainSpeed,
+            includeUpcoming: store.includeUpcoming,
+            includeSuspended: store.includeSuspended,
+            rideMode: onlyNetwork(store),
+          })
+        : null;
+      if (!plan || plan.legs.length === 0) return commuteTile(target);
+      const rides = plan.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
+      const first = rides[0];
+      const last = rides[rides.length - 1];
+      const mins = Math.max(1, Math.round(plan.totalMinutes));
+      const at = new Date(nowMs + mins * 60_000);
+      const clock = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+      const gate = myGate(dest);
+      const coach = first ? myCoach(idx, first) : null;
+      const facts = [
+        first ? `Towards ${first.towards}` : '',
+        coach ? `Coach ${coach}` : '',
+        plan.changes > 0 ? `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}` : '',
+        gate && last ? `Exit ${gateLabel(gate)}` : '',
+      ].filter(Boolean);
+      return `
+      <button type="button" class="quick-tile is-suggested commute-card" data-quick-tile="${target}" data-start-commute>
+        <span class="qt-ic" aria-hidden="true">${msr(target)}</span>
+        <span class="qt-copy">
+          <span class="qt-lab">${target === 'home' ? 'Go home' : 'Go to work'}</span>
+          <span class="qt-sub">~${mins} min · ${esc(idx.stationMap.get(dest)?.name ?? '')} · by ${clock}</span>
+          <span class="qt-facts">${esc(facts.join(' · '))}</span>
+        </span>
+        <span class="qt-go">Start</span>
+      </button>`;
+    };
     const commuteTile = (target: 'home' | 'work'): string => {
       const destName = idx.stationMap.get(store[target] ?? '')?.name;
       const eta = etaFor(store[target]);
@@ -1324,7 +1372,9 @@ export function mountHere(
       </button>`;
     };
     const quickHtml =
-      suggested === 'work' ? commuteTile('work') + commuteTile('home') : commuteTile('home') + commuteTile('work');
+      suggested
+        ? commuteCard(suggested) + (hasPlace ? '' : commuteTile(suggested === 'work' ? 'home' : 'work'))
+        : commuteTile('home') + commuteTile('work');
     if (quickGridEl.dataset.sig !== quickHtml) {
       quickGridEl.dataset.sig = quickHtml;
       morphHtml(quickGridEl, quickHtml);
@@ -1478,6 +1528,11 @@ export function mountHere(
       const kind = qtBtn.dataset.quickTile;
       if (kind === 'home' || kind === 'work') {
         void requestNotificationPermission();
+        if (qtBtn.hasAttribute('data-start-commute') && 'wakeLock' in navigator && !wakeSentinel) {
+          // The alarm needs the screen on, so starting the commute asks for that too.
+          userWantsWakeLock = true;
+          void requestWakeLock(true);
+        }
         callbacks.onQuickCommute(kind);
       }
       return;
@@ -1529,6 +1584,15 @@ export function mountHere(
         if (callbacks.onOpenRouteSearch) callbacks.onOpenRouteSearch();
         else if (typeof location !== 'undefined') location.hash = '#route';
         break;
+      case 'open-change':
+        callbacks.onOpenChange?.();
+        break;
+      case 'pick-coach': {
+        const trip = lastInput?.store.activeTrip;
+        const leg = trip?.plan.legs[trip.activeLegIndex];
+        if (leg?.kind === 'ride') callbacks.onPickCoach?.(leg);
+        break;
+      }
       case 'toggle-gps':
         callbacks.onToggleGps();
         break;
@@ -1593,9 +1657,6 @@ export function mountHere(
         break;
       case 'toggle-battery':
         callbacks.onToggleBattery?.();
-        break;
-      case 'walk-next':
-        callbacks.onSkipWalkTimer?.();
         break;
       case 'walk-stop':
         callbacks.onStopWalkTimer?.();

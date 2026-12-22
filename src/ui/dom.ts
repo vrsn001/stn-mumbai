@@ -298,3 +298,7 @@ export function showToast(
   }, durationMs);
   toastTimers.set(toastEl, timer);
 }
+
+/** Who made the app. Shown under Here, in the menu and in Settings. */
+export const creditHtml =
+  'Made with <span class="heart" role="img" aria-label="love">♥</span> in Mumbai by <b>Lakshay Rohilla</b>';
