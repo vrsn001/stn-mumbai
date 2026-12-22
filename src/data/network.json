@@ -43,9 +43,9 @@
     {
       "id": "r_mumbaicentral",
       "name": "Mumbai Central",
-      "lat": 18.97067,
-      "lng": 72.81938,
-      "verified": "datameet",
+      "lat": 18.969586,
+      "lng": 72.819315,
+      "verified": "osm",
       "mx": 0,
       "my": 180,
       "lp": "r"
@@ -53,9 +53,9 @@
     {
       "id": "r_mahalaxmi",
       "name": "Mahalaxmi",
-      "lat": 18.9821,
-      "lng": 72.82391,
-      "verified": "datameet",
+      "lat": 18.98252,
+      "lng": 72.82422,
+      "verified": "osm",
       "mx": 0,
       "my": 150,
       "lp": "b"
@@ -63,9 +63,9 @@
     {
       "id": "r_lowerparel",
       "name": "Lower Parel",
-      "lat": 18.99492,
-      "lng": 72.82962,
-      "verified": "datameet",
+      "lat": 18.99568,
+      "lng": 72.830276,
+      "verified": "osm",
       "mx": 0,
       "my": 100,
       "lp": "l"
@@ -73,9 +73,9 @@
     {
       "id": "r_prabhadevi",
       "name": "Prabhadevi",
-      "lat": 19.00694,
-      "lng": 72.83543,
-      "verified": "datameet",
+      "lat": 19.007472,
+      "lng": 72.835897,
+      "verified": "osm",
       "mx": 0,
       "my": 50,
       "lp": "l"
@@ -83,9 +83,9 @@
     {
       "id": "r_dadar",
       "name": "Dadar",
-      "lat": 19.01718,
-      "lng": 72.84297,
-      "verified": "datameet",
+      "lat": 19.017376,
+      "lng": 72.843026,
+      "verified": "osm",
       "mx": 0,
       "my": 0,
       "lp": "r"
@@ -93,9 +93,9 @@
     {
       "id": "r_matungaroad",
       "name": "Matunga Road",
-      "lat": 19.02861,
-      "lng": 72.84714,
-      "verified": "datameet",
+      "lat": 19.027815,
+      "lng": 72.846681,
+      "verified": "osm",
       "mx": 0,
       "my": -52,
       "lp": "l"
@@ -113,9 +113,9 @@
     {
       "id": "r_bandra",
       "name": "Bandra",
-      "lat": 19.05445,
-      "lng": 72.84045,
-      "verified": "datameet",
+      "lat": 19.054979,
+      "lng": 72.84022,
+      "verified": "osm",
       "mx": 0,
       "my": -145,
       "lp": "l"
@@ -123,9 +123,9 @@
     {
       "id": "r_kharroad",
       "name": "Khar Road",
-      "lat": 19.06917,
-      "lng": 72.84008,
-      "verified": "datameet",
+      "lat": 19.068241,
+      "lng": 72.840041,
+      "verified": "osm",
       "mx": 0,
       "my": -185,
       "lp": "l"
@@ -133,9 +133,9 @@
     {
       "id": "r_santacruz",
       "name": "Santacruz",
-      "lat": 19.08202,
-      "lng": 72.84134,
-      "verified": "datameet",
+      "lat": 19.081522,
+      "lng": 72.841757,
+      "verified": "osm",
       "mx": 0,
       "my": -225,
       "lp": "l"
@@ -143,9 +143,9 @@
     {
       "id": "r_vileparle",
       "name": "Vile Parle",
-      "lat": 19.09927,
-      "lng": 72.84363,
-      "verified": "datameet",
+      "lat": 19.09991,
+      "lng": 72.844004,
+      "verified": "osm",
       "mx": 0,
       "my": -265,
       "lp": "l"
@@ -153,12 +153,12 @@
     {
       "id": "r_andheri",
       "name": "Andheri",
-      "lat": 19.11743,
-      "lng": 72.84685,
-      "verified": "datameet",
+      "lat": 19.119698,
+      "lng": 72.84642,
+      "verified": "osm",
       "mx": 0,
       "my": -305,
-      "lp": "r"
+      "lp": "t"
     },
     {
       "id": "r_jogeshwari",
@@ -183,9 +183,9 @@
     {
       "id": "r_goregaon",
       "name": "Goregaon",
-      "lat": 19.16445,
-      "lng": 72.84939,
-      "verified": "datameet",
+      "lat": 19.164869,
+      "lng": 72.849549,
+      "verified": "osm",
       "mx": 0,
       "my": -449,
       "lp": "l"
@@ -193,9 +193,9 @@
     {
       "id": "r_malad",
       "name": "Malad",
-      "lat": 19.18709,
-      "lng": 72.84917,
-      "verified": "datameet",
+      "lat": 19.186719,
+      "lng": 72.848588,
+      "verified": "osm",
       "mx": 0,
       "my": -497,
       "lp": "l"
@@ -203,9 +203,9 @@
     {
       "id": "r_kandivali",
       "name": "Kandivali",
-      "lat": 19.20455,
-      "lng": 72.8521,
-      "verified": "datameet",
+      "lat": 19.204114,
+      "lng": 72.851738,
+      "verified": "osm",
       "mx": 0,
       "my": -545,
       "lp": "l"
@@ -213,9 +213,9 @@
     {
       "id": "r_borivali",
       "name": "Borivali",
-      "lat": 19.22874,
-      "lng": 72.85641,
-      "verified": "datameet",
+      "lat": 19.229068,
+      "lng": 72.857363,
+      "verified": "osm",
       "mx": 0,
       "my": -593,
       "lp": "l"
@@ -223,9 +223,9 @@
     {
       "id": "r_dahisar",
       "name": "Dahisar",
-      "lat": 19.25017,
-      "lng": 72.85959,
-      "verified": "datameet",
+      "lat": 19.249357,
+      "lng": 72.85963,
+      "verified": "osm",
       "mx": 0,
       "my": -641,
       "lp": "l"
@@ -233,9 +233,9 @@
     {
       "id": "r_miraroad",
       "name": "Mira Road",
-      "lat": 19.2803,
-      "lng": 72.85607,
-      "verified": "datameet",
+      "lat": 19.281697,
+      "lng": 72.856068,
+      "verified": "osm",
       "mx": 0,
       "my": -726,
       "lp": "l"
@@ -243,9 +243,9 @@
     {
       "id": "r_bhayandar",
       "name": "Bhayandar",
-      "lat": 19.31177,
-      "lng": 72.85304,
-      "verified": "datameet",
+      "lat": 19.310185,
+      "lng": 72.852699,
+      "verified": "osm",
       "mx": 0,
       "my": -766,
       "lp": "l"
@@ -253,9 +253,9 @@
     {
       "id": "r_naigaon",
       "name": "Naigaon",
-      "lat": 19.35087,
-      "lng": 72.84595,
-      "verified": "datameet",
+      "lat": 19.351093,
+      "lng": 72.846523,
+      "verified": "osm",
       "mx": 0,
       "my": -806,
       "lp": "l"
@@ -263,9 +263,9 @@
     {
       "id": "r_vasairoad",
       "name": "Vasai Road",
-      "lat": 19.38245,
-      "lng": 72.83222,
-      "verified": "datameet",
+      "lat": 19.382668,
+      "lng": 72.832025,
+      "verified": "osm",
       "mx": 0,
       "my": -846,
       "lp": "l"
@@ -273,9 +273,9 @@
     {
       "id": "r_nallasopara",
       "name": "Nallasopara",
-      "lat": 19.41824,
-      "lng": 72.81946,
-      "verified": "datameet",
+      "lat": 19.4179,
+      "lng": 72.818569,
+      "verified": "osm",
       "mx": 0,
       "my": -886,
       "lp": "l"
@@ -283,9 +283,9 @@
     {
       "id": "r_virar",
       "name": "Virar",
-      "lat": 19.45441,
-      "lng": 72.81174,
-      "verified": "datameet",
+      "lat": 19.455306,
+      "lng": 72.811816,
+      "verified": "osm",
       "mx": 0,
       "my": -926,
       "lp": "l"
@@ -293,9 +293,9 @@
     {
       "id": "r_vaitarna",
       "name": "Vaitarna",
-      "lat": 19.51767,
-      "lng": 72.84958,
-      "verified": "datameet",
+      "lat": 19.518652,
+      "lng": 72.849977,
+      "verified": "osm",
       "mx": 0,
       "my": -948,
       "lp": "l"
@@ -303,9 +303,9 @@
     {
       "id": "r_saphale",
       "name": "Saphale",
-      "lat": 19.57659,
-      "lng": 72.82183,
-      "verified": "datameet",
+      "lat": 19.577132,
+      "lng": 72.821881,
+      "verified": "osm",
       "mx": 0,
       "my": -970,
       "lp": "l"
@@ -313,9 +313,9 @@
     {
       "id": "r_kelveroad",
       "name": "Kelve Road",
-      "lat": 19.6246,
-      "lng": 72.79082,
-      "verified": "datameet",
+      "lat": 19.624053,
+      "lng": 72.791175,
+      "verified": "osm",
       "mx": 0,
       "my": -992,
       "lp": "l"
@@ -323,9 +323,9 @@
     {
       "id": "r_palghar",
       "name": "Palghar",
-      "lat": 19.69804,
-      "lng": 72.77248,
-      "verified": "datameet",
+      "lat": 19.697888,
+      "lng": 72.771889,
+      "verified": "osm",
       "mx": 0,
       "my": -1014,
       "lp": "l"
@@ -333,9 +333,9 @@
     {
       "id": "r_umroli",
       "name": "Umroli",
-      "lat": 19.75445,
-      "lng": 72.76034,
-      "verified": "datameet",
+      "lat": 19.755761,
+      "lng": 72.760451,
+      "verified": "osm",
       "mx": 0,
       "my": -1036,
       "lp": "l"
@@ -343,9 +343,9 @@
     {
       "id": "r_boisar",
       "name": "Boisar",
-      "lat": 19.79853,
-      "lng": 72.7619,
-      "verified": "datameet",
+      "lat": 19.798486,
+      "lng": 72.761452,
+      "verified": "osm",
       "mx": 0,
       "my": -1058,
       "lp": "l"
@@ -353,9 +353,9 @@
     {
       "id": "r_vangaon",
       "name": "Vangaon",
-      "lat": 19.88284,
-      "lng": 72.76319,
-      "verified": "datameet",
+      "lat": 19.882991,
+      "lng": 72.763166,
+      "verified": "osm",
       "mx": 0,
       "my": -1080,
       "lp": "l"
@@ -363,9 +363,9 @@
     {
       "id": "r_dahanuroad",
       "name": "Dahanu Road",
-      "lat": 19.99122,
-      "lng": 72.74337,
-      "verified": "datameet",
+      "lat": 19.991524,
+      "lng": 72.743408,
+      "verified": "osm",
       "mx": 0,
       "my": -1102,
       "lp": "l"
@@ -373,9 +373,9 @@
     {
       "id": "r_csmt",
       "name": "CSMT",
-      "lat": 18.94448,
-      "lng": 72.8369,
-      "verified": "datameet",
+      "lat": 18.940493,
+      "lng": 72.835786,
+      "verified": "osm",
       "mx": 90,
       "my": 270,
       "lp": "r"
@@ -383,9 +383,9 @@
     {
       "id": "r_masjid",
       "name": "Masjid",
-      "lat": 18.95238,
-      "lng": 72.83856,
-      "verified": "datameet",
+      "lat": 18.952295,
+      "lng": 72.838177,
+      "verified": "osm",
       "mx": 90,
       "my": 234,
       "lp": "r"
@@ -393,9 +393,9 @@
     {
       "id": "r_sandhurstroad",
       "name": "Sandhurst Road",
-      "lat": 18.96231,
-      "lng": 72.83973,
-      "verified": "datameet",
+      "lat": 18.960924,
+      "lng": 72.839372,
+      "verified": "osm",
       "mx": 90,
       "my": 198,
       "lp": "l"
@@ -403,39 +403,39 @@
     {
       "id": "r_byculla",
       "name": "Byculla",
-      "lat": 18.97695,
-      "lng": 72.83321,
-      "verified": "datameet",
+      "lat": 18.976622,
+      "lng": 72.832794,
+      "verified": "osm",
       "mx": 90,
       "my": 162,
-      "lp": "r"
+      "lp": "l"
     },
     {
       "id": "r_chinchpokli",
       "name": "Chinchpokli",
-      "lat": 18.98679,
-      "lng": 72.83266,
-      "verified": "datameet",
+      "lat": 18.987198,
+      "lng": 72.832672,
+      "verified": "osm",
       "mx": 90,
       "my": 126,
-      "lp": "r"
+      "lp": "l"
     },
     {
       "id": "r_curreyroad",
       "name": "Currey Road",
-      "lat": 18.9937,
-      "lng": 72.83266,
-      "verified": "datameet",
+      "lat": 18.993749,
+      "lng": 72.832856,
+      "verified": "osm",
       "mx": 90,
       "my": 90,
-      "lp": "r"
+      "lp": "l"
     },
     {
       "id": "r_parel",
       "name": "Parel",
-      "lat": 19.00905,
-      "lng": 72.8375,
-      "verified": "datameet",
+      "lat": 19.009482,
+      "lng": 72.837661,
+      "verified": "osm",
       "mx": 36,
       "my": 36,
       "lp": "r"
@@ -443,9 +443,9 @@
     {
       "id": "r_matunga",
       "name": "Matunga",
-      "lat": 19.02735,
-      "lng": 72.84984,
-      "verified": "datameet",
+      "lat": 19.027436,
+      "lng": 72.850147,
+      "verified": "osm",
       "mx": 35,
       "my": -35,
       "lp": "l"
@@ -453,9 +453,9 @@
     {
       "id": "r_sion",
       "name": "Sion",
-      "lat": 19.04772,
-      "lng": 72.86426,
-      "verified": "datameet",
+      "lat": 19.046521,
+      "lng": 72.863283,
+      "verified": "osm",
       "mx": 105,
       "my": -105,
       "lp": "l"
@@ -463,9 +463,9 @@
     {
       "id": "r_kurla",
       "name": "Kurla",
-      "lat": 19.06522,
-      "lng": 72.87937,
-      "verified": "datameet",
+      "lat": 19.06528,
+      "lng": 72.87938,
+      "verified": "osm",
       "mx": 155,
       "my": -155,
       "lp": "l"
@@ -473,9 +473,9 @@
     {
       "id": "r_vidyavihar",
       "name": "Vidyavihar",
-      "lat": 19.07926,
-      "lng": 72.89718,
-      "verified": "datameet",
+      "lat": 19.079542,
+      "lng": 72.897117,
+      "verified": "osm",
       "mx": 195,
       "my": -195,
       "lp": "l"
@@ -483,9 +483,9 @@
     {
       "id": "r_ghatkopar",
       "name": "Ghatkopar",
-      "lat": 19.08598,
-      "lng": 72.90859,
-      "verified": "datameet",
+      "lat": 19.085693,
+      "lng": 72.908367,
+      "verified": "osm",
       "mx": 240,
       "my": -240,
       "lp": "r"
@@ -493,9 +493,9 @@
     {
       "id": "r_vikhroli",
       "name": "Vikhroli",
-      "lat": 19.11196,
-      "lng": 72.92831,
-      "verified": "datameet",
+      "lat": 19.11148,
+      "lng": 72.928021,
+      "verified": "osm",
       "mx": 275,
       "my": -275,
       "lp": "l"
@@ -503,9 +503,9 @@
     {
       "id": "r_kanjurmarg",
       "name": "Kanjurmarg",
-      "lat": 19.12818,
-      "lng": 72.92804,
-      "verified": "datameet",
+      "lat": 19.128653,
+      "lng": 72.928039,
+      "verified": "osm",
       "mx": 310,
       "my": -310,
       "lp": "l"
@@ -513,9 +513,9 @@
     {
       "id": "r_bhandup",
       "name": "Bhandup",
-      "lat": 19.14201,
-      "lng": 72.93724,
-      "verified": "datameet",
+      "lat": 19.142757,
+      "lng": 72.937654,
+      "verified": "osm",
       "mx": 345,
       "my": -345,
       "lp": "l"
@@ -523,9 +523,9 @@
     {
       "id": "r_nahur",
       "name": "Nahur",
-      "lat": 19.15465,
-      "lng": 72.94668,
-      "verified": "datameet",
+      "lat": 19.15464,
+      "lng": 72.946652,
+      "verified": "osm",
       "mx": 380,
       "my": -380,
       "lp": "l"
@@ -533,9 +533,9 @@
     {
       "id": "r_mulund",
       "name": "Mulund",
-      "lat": 19.17235,
-      "lng": 72.95693,
-      "verified": "datameet",
+      "lat": 19.172137,
+      "lng": 72.956697,
+      "verified": "osm",
       "mx": 415,
       "my": -415,
       "lp": "l"
@@ -543,9 +543,9 @@
     {
       "id": "r_thane",
       "name": "Thane",
-      "lat": 19.18576,
-      "lng": 72.97542,
-      "verified": "datameet",
+      "lat": 19.186483,
+      "lng": 72.975766,
+      "verified": "osm",
       "mx": 450,
       "my": -450,
       "lp": "l"
@@ -553,9 +553,9 @@
     {
       "id": "r_kalwa",
       "name": "Kalwa",
-      "lat": 19.19605,
-      "lng": 72.99765,
-      "verified": "datameet",
+      "lat": 19.195224,
+      "lng": 72.996333,
+      "verified": "osm",
       "mx": 490,
       "my": -450,
       "lp": "t"
@@ -563,9 +563,9 @@
     {
       "id": "r_mumbra",
       "name": "Mumbra",
-      "lat": 19.19022,
-      "lng": 73.02326,
-      "verified": "datameet",
+      "lat": 19.189943,
+      "lng": 73.023075,
+      "verified": "osm",
       "mx": 530,
       "my": -450,
       "lp": "b"
@@ -583,9 +583,9 @@
     {
       "id": "r_kopar",
       "name": "Kopar",
-      "lat": 19.21135,
-      "lng": 73.07784,
-      "verified": "datameet",
+      "lat": 19.212423,
+      "lng": 73.078865,
+      "verified": "osm",
       "mx": 610,
       "my": -450,
       "lp": "b"
@@ -593,9 +593,9 @@
     {
       "id": "r_dombivli",
       "name": "Dombivli",
-      "lat": 19.21822,
-      "lng": 73.0869,
-      "verified": "datameet",
+      "lat": 19.218049,
+      "lng": 73.086135,
+      "verified": "osm",
       "mx": 650,
       "my": -450,
       "lp": "t"
@@ -603,9 +603,9 @@
     {
       "id": "r_thakurli",
       "name": "Thakurli",
-      "lat": 19.22577,
-      "lng": 73.09768,
-      "verified": "datameet",
+      "lat": 19.226281,
+      "lng": 73.098017,
+      "verified": "osm",
       "mx": 690,
       "my": -450,
       "lp": "b"
@@ -613,9 +613,9 @@
     {
       "id": "r_kalyan",
       "name": "Kalyan",
-      "lat": 19.23472,
-      "lng": 73.12974,
-      "verified": "datameet",
+      "lat": 19.235822,
+      "lng": 73.13081,
+      "verified": "osm",
       "mx": 730,
       "my": -450,
       "lp": "t"
@@ -623,9 +623,9 @@
     {
       "id": "r_vithalwadi",
       "name": "Vithalwadi",
-      "lat": 19.22923,
-      "lng": 73.14905,
-      "verified": "datameet",
+      "lat": 19.22842,
+      "lng": 73.149108,
+      "verified": "osm",
       "mx": 760,
       "my": -420,
       "lp": "r"
@@ -633,9 +633,9 @@
     {
       "id": "r_ulhasnagar",
       "name": "Ulhasnagar",
-      "lat": 19.21822,
-      "lng": 73.16347,
-      "verified": "datameet",
+      "lat": 19.21788,
+      "lng": 73.163078,
+      "verified": "osm",
       "mx": 790,
       "my": -390,
       "lp": "r"
@@ -653,9 +653,9 @@
     {
       "id": "r_badlapur",
       "name": "Badlapur",
-      "lat": 19.16639,
-      "lng": 73.23905,
-      "verified": "datameet",
+      "lat": 19.166624,
+      "lng": 73.238906,
+      "verified": "osm",
       "mx": 850,
       "my": -330,
       "lp": "r"
@@ -663,9 +663,9 @@
     {
       "id": "r_vangani",
       "name": "Vangani",
-      "lat": 19.0943,
-      "lng": 73.30097,
-      "verified": "datameet",
+      "lat": 19.094332,
+      "lng": 73.300895,
+      "verified": "osm",
       "mx": 850,
       "my": -285,
       "lp": "r"
@@ -673,9 +673,9 @@
     {
       "id": "r_shelu",
       "name": "Shelu",
-      "lat": 19.06299,
-      "lng": 73.31739,
-      "verified": "datameet",
+      "lat": 19.063516,
+      "lng": 73.317926,
+      "verified": "osm",
       "mx": 850,
       "my": -240,
       "lp": "r"
@@ -693,9 +693,9 @@
     {
       "id": "r_bhivpuriroad",
       "name": "Bhivpuri Road",
-      "lat": 18.97065,
-      "lng": 73.33132,
-      "verified": "datameet",
+      "lat": 18.970549,
+      "lng": 73.331437,
+      "verified": "osm",
       "mx": 850,
       "my": -150,
       "lp": "r"
@@ -703,9 +703,9 @@
     {
       "id": "r_karjat",
       "name": "Karjat",
-      "lat": 18.91116,
-      "lng": 73.32069,
-      "verified": "datameet",
+      "lat": 18.909965,
+      "lng": 73.320963,
+      "verified": "osm",
       "mx": 850,
       "my": -105,
       "lp": "r"
@@ -713,9 +713,9 @@
     {
       "id": "r_shahad",
       "name": "Shahad",
-      "lat": 19.2447,
-      "lng": 73.15861,
-      "verified": "datameet",
+      "lat": 19.243584,
+      "lng": 73.158075,
+      "verified": "osm",
       "mx": 756,
       "my": -476,
       "lp": "l"
@@ -723,9 +723,9 @@
     {
       "id": "r_ambivli",
       "name": "Ambivli",
-      "lat": 19.26759,
-      "lng": 73.17171,
-      "verified": "datameet",
+      "lat": 19.268291,
+      "lng": 73.172246,
+      "verified": "osm",
       "mx": 782,
       "my": -502,
       "lp": "l"
@@ -733,9 +733,9 @@
     {
       "id": "r_titwala",
       "name": "Titwala",
-      "lat": 19.2965,
-      "lng": 73.20271,
-      "verified": "datameet",
+      "lat": 19.296383,
+      "lng": 73.203066,
+      "verified": "osm",
       "mx": 808,
       "my": -528,
       "lp": "l"
@@ -743,9 +743,9 @@
     {
       "id": "r_khadavli",
       "name": "Khadavli",
-      "lat": 19.35622,
-      "lng": 73.21871,
-      "verified": "datameet",
+      "lat": 19.356724,
+      "lng": 73.219037,
+      "verified": "osm",
       "mx": 834,
       "my": -554,
       "lp": "l"
@@ -753,9 +753,9 @@
     {
       "id": "r_vasind",
       "name": "Vasind",
-      "lat": 19.40642,
-      "lng": 73.26769,
-      "verified": "datameet",
+      "lat": 19.406509,
+      "lng": 73.267468,
+      "verified": "osm",
       "mx": 860,
       "my": -580,
       "lp": "l"
@@ -763,9 +763,9 @@
     {
       "id": "r_asangaon",
       "name": "Asangaon",
-      "lat": 19.43928,
-      "lng": 73.30786,
-      "verified": "datameet",
+      "lat": 19.439747,
+      "lng": 73.308012,
+      "verified": "osm",
       "mx": 886,
       "my": -606,
       "lp": "l"
@@ -773,9 +773,9 @@
     {
       "id": "r_atgaon",
       "name": "Atgaon",
-      "lat": 19.50318,
-      "lng": 73.32769,
-      "verified": "datameet",
+      "lat": 19.503542,
+      "lng": 73.328257,
+      "verified": "osm",
       "mx": 912,
       "my": -632,
       "lp": "l"
@@ -783,9 +783,9 @@
     {
       "id": "r_thansit",
       "name": "Thansit",
-      "lat": 19.54998,
-      "lng": 73.35181,
-      "verified": "datameet",
+      "lat": 19.550337,
+      "lng": 73.35224,
+      "verified": "osm",
       "mx": 938,
       "my": -658,
       "lp": "l"
@@ -793,9 +793,9 @@
     {
       "id": "r_khardi",
       "name": "Khardi",
-      "lat": 19.57995,
-      "lng": 73.39344,
-      "verified": "datameet",
+      "lat": 19.580216,
+      "lng": 73.393825,
+      "verified": "osm",
       "mx": 964,
       "my": -684,
       "lp": "l"
@@ -803,9 +803,9 @@
     {
       "id": "r_umbermali",
       "name": "Umbermali",
-      "lat": 19.62803,
-      "lng": 73.42265,
-      "verified": "datameet",
+      "lat": 19.628367,
+      "lng": 73.422953,
+      "verified": "osm",
       "mx": 990,
       "my": -710,
       "lp": "l"
@@ -1023,9 +1023,9 @@
     {
       "id": "r_panvel",
       "name": "Panvel",
-      "lat": 18.99092,
-      "lng": 73.12176,
-      "verified": "datameet",
+      "lat": 18.990939,
+      "lng": 73.120605,
+      "verified": "osm",
       "mx": 780,
       "my": -45,
       "lp": "r"

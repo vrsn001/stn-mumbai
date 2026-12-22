@@ -201,15 +201,16 @@ function terminusBadgeCode(line: IndexedLine): string {
 
 /**
  * Non-colliding schematic offsets `[dx, dy]` for outer line terminus badges.
- * Internal branch junctions (`r_kalyan`, `r_wadalaroad`, `r_turbhe`) are omitted.
+ * Internal branch junctions (`r_kalyan`, `r_wadalaroad`, `r_turbhe`) are omitted,
+ * and so is Dahisar East for Lines 7 and 9: both carry a badge at their other end.
  */
 const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
   'WR:r_churchgate': [24, 0],
   'WR:r_dahanuroad': [24, 0],
-  'CR:r_csmt': [-24, 0],
+  'CR:r_csmt': [-24, -14],
   'CRK:r_khopoli': [0, 24],
   'CRX:r_kasara': [24, 0],
-  'HR:r_csmt': [-52, 0],
+  'HR:r_csmt': [-52, -14],
   'HR:r_panvel': [0, 24],
   'HRW:r_goregaon': [24, 0],
   'THR:r_thane': [0, 38],
@@ -221,17 +222,15 @@ const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>
   'L1:m1_ghatkopar': [-24, 0],
   'L2A:m2a_dahisareast': [-24, -22],
   'L2A:m2a_andheriwest': [28, -10],
-  'L2B:m2b_chembur': [0, 24],
-  'L2B:m2b_mandale': [0, 24],
-  'L3:m3_aareyjvlr': [0, -24],
+  'L2B:m2b_chembur': [0, 42],
+  'L2B:m2b_mandale': [0, 42],
+  'L3:m3_aareyjvlr': [8, -26],
   'L3:m3_cuffeparade': [0, 24],
   'L4:m4_cadburyjunction': [24, 0],
   'L4:m4_gaimukh': [0, -24],
-  'L7:m7_gundavali': [-22, -22],
-  'L7:m2a_dahisareast': [24, 22],
-  'L9:m2a_dahisareast': [24, -22],
+  'L7:m7_gundavali': [-20, -1],
   'L9:m9_kashigaon': [0, -24],
-  'NM1:n1_belapurterminal': [0, -24],
+  'NM1:n1_belapurterminal': [-25, 1],
   'NM1:n1_pendhar': [0, -24],
   'MONO:mo_chembur': [-24, -14],
   'MONO:mo_santgadgemaharajchowk': [0, 24],
@@ -870,7 +869,7 @@ export function mountMap(
             const label = `${wMin}m walk`;
             parts.push(
               `<line class="hi-route" x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="10 8"/>`,
-              `<g class="route-walk-badge"><rect x="${mx - 28}" y="${my - 26}" width="56" height="18" rx="9" fill="var(--map-pill-bg)" stroke="var(--map-pill-ink)" stroke-width="1.2"/><text x="${mx}" y="${my - 17}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:10px;font-weight:700">${esc(label)}</text></g>`,
+              `<g class="route-walk-badge"><rect x="${mx - 28}" y="${my - 26}" width="56" height="18" rx="9" fill="var(--map-pill-bg)" stroke="var(--map-pill-ink)" stroke-width="1.2"/><text x="${mx}" y="${my - 17}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:11px;font-weight:700">${esc(label)}</text></g>`,
             );
           }
         }
@@ -1057,7 +1056,7 @@ export function mountMap(
     return (
       `<g class="map-pick-label">` +
       `<rect x="${st.mx - w / 2}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--map-pill-bg)" stroke="var(--map-pill-ink)" stroke-width="1.2"/>` +
-      `<text x="${st.mx}" y="${y + h / 2}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:10.5px;font-weight:700">${esc(name)}</text>` +
+      `<text x="${st.mx}" y="${y + h / 2}" dy="0.35em" text-anchor="middle" style="fill:var(--map-pill-ink);stroke:none;font-size:11px;font-weight:700">${esc(name)}</text>` +
       `</g>`
     );
   };

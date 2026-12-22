@@ -773,7 +773,7 @@ describe('Station Sheet (sheet.ts)', () => {
 
     // Multi-line interchange (Dadar serves WR and CR) lets user switch boarded line
     sheet.open('r_dadar', { preferredLineId: 'WR' });
-    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('Datameet');
+    expect(dlg.querySelector('.hd .lab')?.textContent).toContain('OSM verified');
     dlg.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!.click();
 
     const crBtn = dirGrid.querySelector<HTMLButtonElement>('[data-select-line="CR"]')!;

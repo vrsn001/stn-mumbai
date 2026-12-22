@@ -3,14 +3,19 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildBusNetwork,
+  busesAtStop,
   busesNear,
   directionLines,
   hasHoles,
   linesLengthM,
   placesAlong,
   searchBuses,
+  searchStops,
+  stopsAlong,
+  stopsNear,
   toPlane,
   type BusFile,
+  type BusStop,
 } from '../src/core/bus';
 import { buildIndex } from '../src/core/networkIndex';
 import network from '../src/data/network.json';
@@ -22,8 +27,12 @@ const net = buildBusNetwork(file);
 const idx = buildIndex(network as NetworkData);
 const goregaon = idx.stationMap.get('r_goregaon')!;
 
+const outside = (ps: { x: number; y: number }[]): number =>
+  ps.filter((p) => Math.abs(p.x) > 40_000 || Math.abs(p.y) > 50_000).length;
+
 describe('Bus data', () => {
   it('has a drawable path with both ends named for every direction', () => {
+    let slips = 0;
     expect(net.routes.length).toBeGreaterThan(400);
     for (const r of net.routes) {
       for (const d of r.directions) {
@@ -33,12 +42,32 @@ describe('Bus data', () => {
         for (const l of lines) {
           for (let i = 0; i < l.length; i += 2) {
             // Inside greater Mumbai, so a decoding slip cannot go unnoticed.
-            expect(Math.abs(l[i])).toBeLessThan(40_000);
-            expect(Math.abs(l[i + 1])).toBeLessThan(50_000);
+            if (Math.abs(l[i]) > 40_000 || Math.abs(l[i + 1]) > 50_000) slips += 1;
           }
         }
       }
     }
+    expect(slips).toBe(0);
+  });
+
+  it('puts every stop beside a bus road', () => {
+    expect(outside(net.stops)).toBe(0);
+    expect(net.stops.length).toBeGreaterThan(1000);
+    const sample = net.stops.filter((_, i) => i % 25 === 0);
+    for (const s of sample) expect(busesAtStop(net, s).length, s.name).toBeGreaterThan(0);
+  });
+
+  it('lists the stops of a direction in driving order, once per name', () => {
+    const line = [Float32Array.from([0, 0, 1000, 0, 1000, 1000])];
+    const at = (name: string, x: number, y: number): BusStop => ({ name, x, y });
+    const tiny = { ...net, stops: [at('Last', 1010, 900), at('Far', 500, 300), at('Second', 700, 10), at('First', 100, 12), at('Second', 720, -12)] };
+    expect(stopsAlong(tiny, line).map((s) => s.name)).toEqual(['First', 'Second', 'Last']);
+    expect(stopsNear(tiny, { x: 710, y: 0 }, 1000, 2).map((s) => s.stop.name)).toEqual(['Second', 'Far']);
+    expect(searchStops(tiny, 'sec').map((s) => s.name)).toEqual(['Second']);
+  });
+
+  it('still opens a saved file from before stops were added', () => {
+    expect(buildBusNetwork({ asOf: file.asOf, segs: file.segs, routes: file.routes }).stops).toEqual([]);
   });
 
   it('bridges short holes and reports long ones', () => {
@@ -112,8 +141,18 @@ describe('Bus page', () => {
     expect(input.value).toBe('');
 
     bus.render({ coord: { lat: goregaon.lat, lng: goregaon.lng } });
-    expect(el.querySelector('.bus-title')?.textContent).toBe('Near you');
-    expect(el.querySelector('.bus-row')).not.toBeNull();
+    expect([...el.querySelectorAll('.bus-title')].map((t) => t.textContent)).toEqual(['Stops near you', 'Buses near you']);
+    const stop = el.querySelector<HTMLButtonElement>('[data-bus-stop]')!;
+    const name = stop.querySelector('.bus-ends')!.textContent;
+    stop.click();
+    expect(el.querySelector('.bus-stop-name')?.textContent).toBe(name);
+    expect(el.querySelectorAll('[data-bus-number]').length).toBeGreaterThan(0);
+    // Opening a bus from its stop, then a stop from the bus, closes back to the bus.
+    el.querySelector<HTMLButtonElement>('[data-bus-number]')!.click();
+    expect(el.querySelector('.bus-no.big')).not.toBeNull();
+    el.querySelector<HTMLButtonElement>('.bus-stops [data-bus-stop]')!.click();
+    el.querySelector<HTMLButtonElement>('[data-bus="stop-close"]')!.click();
+    expect(el.querySelector('.bus-no.big')).not.toBeNull();
     bus.destroy();
   });
 });

@@ -50,6 +50,7 @@ describe('persistent store & legacy v1 migration', () => {
       trainSpeed: 'fast',
       rideMode: 'local',
       networks: 'both',
+      onBus: false,
       includeUpcoming: false,
       includeSuspended: false,
       showLocalNames: false,
@@ -163,6 +164,7 @@ describe('persistent store & legacy v1 migration', () => {
       trainSpeed: 'slow',
       rideMode: 'local',
       networks: 'both',
+      onBus: false,
       includeUpcoming: true,
       includeSuspended: false,
       showLocalNames: false,
@@ -352,8 +354,8 @@ describe('operate-mode CSS token system', () => {
     expect(tokens).toContain('--fixed-paper: #f1efe8');
     expect(tokens).toContain('--focus: var(--fixed-ink)');
     expect(tokens).toContain('--focus-inv: var(--hi)');
-    expect(tokens).toContain('--fs-micro: 11px');
-    expect(tokens).toContain('--fs-heading: 24px');
+    expect(tokens).toContain('--md-sys-typescale-label-small-size: 11px');
+    expect(tokens).toContain('--md-sys-typescale-headline-small-size: 24px');
 
     const appCss = readFileSync('src/styles/app.css', 'utf8');
     expect(appCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
@@ -398,9 +400,12 @@ describe('operate-mode CSS token system', () => {
     expect(appCss).toContain('font-variant-numeric: tabular-nums');
     expect(appCss).not.toContain('translate(2px, 2px)');
     expect(appCss).toContain('filter: brightness(0.92)');
-    expect(appCss).toContain('Google Sans Flex Variable');
-    expect(appCss).toContain('Noto Sans Devanagari');
-    expect(appCss).toContain('Roboto Mono');
+    // One family from the tokens, and only the scale's sizes and three weights.
+    expect(tokens).toContain('Google Sans Flex Variable');
+    expect(tokens).toContain('Noto Sans Devanagari');
+    expect(appCss).not.toContain('Roboto Mono');
+    for (const [, value] of appCss.matchAll(/font-size:\s*([^;]+);/g)) expect(value).toContain('var(--md-sys-typescale-');
+    for (const [, value] of appCss.matchAll(/font-weight:\s*([^;]+);/g)) expect(value).toMatch(/^(normal|var\(--md-ref-typeface-weight-(regular|medium|bold)\))$/);
     expect(appCss).toContain('Material Symbols Rounded');
     expect(appCss).not.toMatch(/Anton/);
     expect(appCss).not.toMatch(/IBM Plex Mono/);

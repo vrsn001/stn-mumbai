@@ -31,6 +31,8 @@ export interface StoreData {
   rideMode: RideMode;
   /** Which networks the rider wants to see at all. 'both' keeps the Local / Metro switch. */
   networks: NetworkChoice;
+  /** The bus map was the last page open, so the app starts there again. */
+  onBus: boolean;
   /** Switch between Local and Metro on its own when GPS shows the other network. */
   rideAuto: boolean;
   includeUpcoming: boolean;
@@ -297,6 +299,7 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     // Showing one network means being on it, whatever was saved.
     rideMode: onlyNetwork({ networks: validateNetworks(raw.networks) }) ?? validateRideMode(raw.rideMode),
     networks: validateNetworks(raw.networks),
+    onBus: raw.onBus === true,
     rideAuto: raw.rideAuto !== false,
     includeUpcoming: raw.includeUpcoming === true,
     includeSuspended: raw.includeSuspended === true,
@@ -327,6 +330,7 @@ export function defaultStore(): StoreData {
     trainSpeed: 'fast',
     rideMode: 'local',
     networks: 'both',
+    onBus: false,
     rideAuto: true,
     includeUpcoming: false,
     includeSuspended: false,

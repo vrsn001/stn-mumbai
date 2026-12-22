@@ -1,4 +1,5 @@
 import {
+  busesAtStop,
   busesNear,
   directionLines,
   hasHoles,
@@ -6,9 +7,13 @@ import {
   loadBusNetwork,
   placesAlong,
   searchBuses,
+  searchStops,
+  stopsAlong,
+  stopsNear,
   toPlane,
   type BusNetwork,
   type BusRoute,
+  type BusStop,
   type PlanePoint,
 } from '../core/bus';
 import type { NetworkIndex } from '../core/networkIndex';
@@ -43,6 +48,10 @@ interface Place extends PlanePoint {
 const NEAR_ME_M = 300;
 const NEAR_STATION_M = 350;
 const MAX_ROWS = 40;
+const STOPS_NEAR_M = 600;
+/** Zoom (pixels per metre) from which bus stops are drawn. */
+const STOPS_K = 0.15;
+const STOP_NAMES_K = 0.3;
 const K_MIN = 0.006;
 const K_MAX = 1.2;
 const TILE_M = 4000;
@@ -93,10 +102,14 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
   let me: PlanePoint | null = null;
   let nearFor: PlanePoint | null = null;
   let near: BusRoute[] = [];
-  let picked: { route: BusRoute; dir: number; lines: Float32Array[]; path: Path2D | null; lengthM: number; stations: Place[] } | null = null;
+  let nearStops: { stop: BusStop; distM: number }[] = [];
+  /** The stop whose card is open. It sits on top of a picked bus, if there is one. */
+  let stop: { at: BusStop; buses: BusRoute[] } | null = null;
+  let picked: { route: BusRoute; dir: number; lines: Float32Array[]; path: Path2D | null; lengthM: number; stations: Place[]; stops: BusStop[] } | null = null;
 
   const railLines: { color: string; line: Float32Array }[] = [];
   const stations: Place[] = [];
+  const dotted = new Set<string>();
   for (const line of idx.lineMap.values()) {
     if (line.status === 'upcoming') continue;
     const pts = line.stations.flatMap((id) => {
@@ -108,9 +121,9 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     railLines.push({ color: line.color, line: Float32Array.from(pts) });
     for (const id of line.stations) {
       const s = idx.stationMap.get(id);
-      if (!s) continue;
-      const p = { ...toPlane(s.lat, s.lng), name: s.name };
-      if (!stations.some((o) => o.name === s.name && Math.hypot(o.x - p.x, o.y - p.y) < 700)) stations.push(p);
+      if (!s || dotted.has(id)) continue;
+      dotted.add(id);
+      stations.push({ ...toPlane(s.lat, s.lng), name: s.name });
     }
   }
 
@@ -158,6 +171,12 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       mute: v('--mut'),
       me: v('--ok'),
     };
+  };
+
+  /** Stops on the map right now: those of the picked bus, or all of them once zoomed in. */
+  const shownStops = (): readonly BusStop[] => {
+    if (picked) return cam.k > STOPS_K / 3 ? picked.stops : [];
+    return net && cam.k > STOPS_K ? net.stops : [];
   };
 
   const draw = (): void => {
@@ -222,7 +241,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     screen();
     const taken: [number, number, number, number][] = [];
     const label = (text: string, x: number, y: number, weight: number, color: string): void => {
-      ctx.font = `${weight} 12px "Google Sans Flex Variable", Roboto, sans-serif`;
+      ctx.font = `${weight} 12px "Google Sans Flex Variable", "Noto Sans Devanagari", Roboto, sans-serif`;
       const tw = ctx.measureText(text).width;
       // Names near the right edge go on the other side of their dot.
       const tx = x + 14 + tw > size.w ? x - 9 - tw : x + 9;
@@ -259,12 +278,30 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
         label(d.to, bx, by, 700, colors.ink);
       }
     }
+    const named = new Set<string>();
+    if (stop) {
+      const [x, y] = px(stop.at);
+      label(stop.at.name, x, y, 700, colors.ink);
+      named.add(stop.at.name);
+    }
     const names = picked ? picked.stations : cam.k > 0.022 ? stations : [];
     for (const s of names) {
       const [x, y] = px(s);
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
       dot(x, y, 3, colors.halo, colors.mute);
       label(s.name, x, y, 500, colors.mute);
+    }
+    for (const s of shownStops()) {
+      const [x, y] = px(s);
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+      dot(x, y, 4, colors.halo, colors.route);
+      // Both sides of a road share a name; writing it once is enough.
+      if (cam.k > STOP_NAMES_K && !named.has(s.name)) label(s.name, x, y, 500, colors.ink);
+      named.add(s.name);
+    }
+    if (stop) {
+      const [x, y] = px(stop.at);
+      dot(x, y, 8, colors.route, colors.halo);
     }
     if (me) {
       const [x, y] = px(me);
@@ -357,7 +394,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
 
   /** The rider sits above the sheet, not behind it. */
   const aroundMe = (p: PlanePoint): Camera => {
-    const k = Math.max(cam.k, 0.09);
+    const k = Math.max(cam.k, 0.22);
     return { x: p.x, y: p.y + (size.w >= 1024 ? 0 : size.h * 0.14) / k, k };
   };
 
@@ -372,16 +409,33 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
   };
   const list = (title: string, routes: BusRoute[]): string =>
     `<h2 class="bus-title">${esc(title)}</h2><div class="bus-list">${routes.slice(0, MAX_ROWS).map(row).join('')}</div>`;
+  const stopList = (title: string, rows: string[]): string =>
+    `<h2 class="bus-title">${esc(title)}</h2><div class="bus-list">${rows.join('')}</div>`;
   const message = (title: string, copy: string, action = ''): string =>
     `<h2 class="bus-title">${esc(title)}</h2><p class="bus-copy">${esc(copy)}</p>${action}`;
+
+  const stopRow = (s: BusStop, distM?: number): string =>
+    `<button type="button" class="bus-row" data-bus-stop="${net!.stops.indexOf(s)}"><span class="bus-pin">${msr('location_on')}</span><span class="bus-ends"><span>${esc(s.name)}</span></span>${
+      distM === undefined ? '' : `<span class="bus-dist">${Math.max(10, Math.round(distM / 10) * 10)} m</span>`
+    }</button>`;
 
   const sheetHtml = (): string => {
     if (failed) {
       return message('Buses did not load', 'Check your connection. After the first time, buses work offline.', '<button type="button" class="bus-main" data-bus="retry">Try again</button>');
     }
     if (!net) return '<div class="bus-loading" role="status">Loading buses…</div>';
+    if (stop) {
+      const { at, buses } = stop;
+      return `<div class="bus-card" data-key="stop-${net.stops.indexOf(at)}">
+        <div class="bus-hd"><span class="bus-pin">${msr('location_on')}</span>
+          <h2 class="bus-stop-name">${esc(at.name)}</h2>
+          <button type="button" class="bus-close" data-bus="stop-close" aria-label="Close stop ${esc(at.name)}">${iconClose(18)}</button></div>
+        <p class="bus-copy">${buses.length === 1 ? '1 bus drives' : `${buses.length} buses drive`} past this stop. Limited buses may not halt, so check the board.</p>
+        <div class="bus-list">${buses.map(row).join('')}</div>
+      </div>`;
+    }
     if (picked) {
-      const { route, dir, lengthM, stations: along } = picked;
+      const { route, dir, lengthM, stations: along, stops: halts } = picked;
       const d = route.directions[dir];
       const names = [...new Set(along.map((s) => s.name))];
       return `<div class="bus-card" data-key="${esc(route.number)}">
@@ -390,7 +444,10 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
           <button type="button" class="bus-close" data-bus="clear" aria-label="Close bus ${esc(route.number)}">${iconClose(18)}</button></div>
         ${route.directions.length > 1 ? `<button type="button" class="bus-main" data-bus="flip">${iconSwap(16)} Other direction</button>` : ''}
         ${hasHoles(picked.lines) ? '<p class="bus-copy">Part of this path is missing from the map data.</p>' : ''}
-        <details class="info-fold"><summary><span class="info-answer">${names.length > 0 ? `Passes near ${names.length} ${names.length === 1 ? 'station' : 'stations'}` : 'About this route'}</span></summary>
+        ${halts.length > 0 ? `<details class="info-fold" data-key="stops-${dir}"><summary><span class="info-answer">${halts.length} ${halts.length === 1 ? 'stop' : 'stops'} on the way</span></summary>
+          <div class="info-body"><ol class="bus-stops">${halts.map((s) => `<li><button type="button" data-bus-stop="${net!.stops.indexOf(s)}">${esc(s.name)}</button></li>`).join('')}</ol>
+          <p>Only stops marked on OpenStreetMap. Some are missing, and limited buses skip some.</p></div></details>` : ''}
+        <details class="info-fold" data-key="about"><summary><span class="info-answer">${names.length > 0 ? `Passes near ${names.length} ${names.length === 1 ? 'station' : 'stations'}` : 'About this route'}</span></summary>
           <div class="info-body">${names.length > 0 ? `<p>${names.map(esc).join(' → ')}</p>` : ''}
           <p>About ${(lengthM / 1000).toFixed(1)} km. Path from OpenStreetMap, ${esc(asOf(net))}. BEST changes routes often, so check the board on the bus. For live times, use the Chalo app.</p></div></details>
       </div>`;
@@ -403,40 +460,72 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       const passing = station
         ? busesNear(net, station, NEAR_STATION_M).map((n) => n.route).filter((r) => !found.includes(r))
         : [];
-      if (found.length === 0 && passing.length === 0) {
-        return message('No bus found', 'Newer routes may be missing. Try the number without letters, or a station name.');
+      const halts = searchStops(net, q);
+      if (found.length === 0 && passing.length === 0 && halts.length === 0) {
+        return message('No bus found', 'Newer routes may be missing. Try the number without letters, or a place name.');
       }
       return `${found.length > 0 ? list(found.length === 1 ? '1 bus' : `${found.length} buses`, found) : ''}${
         station && passing.length > 0 ? list(`Pass near ${station.name}`, passing) : ''
-      }`;
+      }${halts.length > 0 ? stopList(halts.length === 1 ? '1 stop' : `${halts.length} stops`, halts.slice(0, MAX_ROWS).map((s) => stopRow(s))) : ''}`;
     }
     if (!me) {
       return message('Find your bus', 'Search a number like 343, or see the buses near you.', '<button type="button" class="bus-main" data-bus="gps">Show buses near me</button>');
     }
-    return near.length > 0 ? list('Near you', near) : message('No buses near you', 'No mapped bus road within 300 m. Search a number or place.');
+    const halts = nearStops.length > 0 ? stopList('Stops near you', nearStops.map((s) => stopRow(s.stop, s.distM))) : '';
+    if (near.length > 0) return `${halts}${list('Buses near you', near)}`;
+    return halts || message('No buses near you', 'No mapped bus road within 300 m. Search a number or place.');
   };
 
   const renderSheet = (): void => {
-    box.dataset.state = picked ? 'route' : input.value.trim() ? 'search' : 'idle';
+    box.dataset.state = picked || stop ? 'route' : input.value.trim() ? 'search' : 'idle';
     morphHtml(sheet, sheetHtml());
   };
 
-  const pick = (route: BusRoute, dir: number): void => {
-    if (!net) return;
-    const lines = directionLines(net, route.directions[dir]);
-    picked = {
+  const trace = (n: BusNetwork, route: BusRoute, dir: number): NonNullable<typeof picked> => {
+    const lines = directionLines(n, route.directions[dir]);
+    return {
       route,
       dir,
       lines,
       path: ctx ? pathOf(lines) : null,
       lengthM: linesLengthM(lines),
       stations: placesAlong(lines, stations, 250),
+      stops: stopsAlong(n, lines),
     };
+  };
+
+  const pick = (route: BusRoute, dir: number): void => {
+    if (!net) return;
+    picked = trace(net, route, dir);
+    stop = null;
     reveal = 0;
     input.blur();
     renderSheet();
     sheet.scrollTop = 0;
-    flyTo(fit(lines), 520, true);
+    flyTo(fit(picked.lines), 520, true);
+  };
+
+  const openStop = (at: BusStop): void => {
+    if (!net) return;
+    stop = { at, buses: busesAtStop(net, at) };
+    wantMe = false;
+    input.blur();
+    renderSheet();
+    sheet.scrollTop = 0;
+    const k = Math.max(cam.k, 0.35);
+    // Above the sheet on a phone, beside it on a wide screen.
+    flyTo({ x: at.x - (size.w >= 1024 ? 180 : 0) / k, y: at.y + (size.w >= 1024 ? 0 : size.h * 0.18) / k, k });
+  };
+
+  /** The drawn stop under a finger, if any. */
+  const stopAt = (x: number, y: number): BusStop | null => {
+    let best: BusStop | null = null;
+    let reach = 22;
+    for (const s of shownStops()) {
+      const d = Math.hypot((s.x - cam.x) * cam.k + size.w / 2 - x, (s.y - cam.y) * cam.k + size.h / 2 - y);
+      if (d < reach) [best, reach] = [s, d];
+    }
+    return best;
   };
 
   // ---- input -------------------------------------------------------------
@@ -491,6 +580,13 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     if (!pointers.delete(ev.pointerId) || pointers.size > 0) return;
     if (ev.type === 'pointercancel') return;
     if (moved < 8) {
+      const at = local(ev);
+      const hit = stopAt(at.x, at.y);
+      if (hit) {
+        lastTap = 0;
+        openStop(hit);
+        return;
+      }
       if (ev.timeStamp - lastTap < 300) {
         const p = local(ev);
         const from = cam.k;
@@ -541,6 +637,10 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
         updateNear();
         renderSheet();
         invalidate();
+        // The first trace is slow on a cold engine; run it while idle so the first tap is quick.
+        if (ctx && typeof requestIdleCallback === 'function') {
+          for (const r of n.routes.slice(0, 6)) requestIdleCallback(() => trace(n, r, 0));
+        }
       },
       () => {
         failed = true;
@@ -555,6 +655,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     if (nearFor && Math.hypot(nearFor.x - me.x, nearFor.y - me.y) < 60) return;
     nearFor = me;
     near = busesNear(net, me, NEAR_ME_M).map((n) => n.route);
+    nearStops = stopsNear(net, me, STOPS_NEAR_M, 3);
   };
 
   container.addEventListener('click', (ev) => {
@@ -563,6 +664,12 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     if (number) {
       const route = net?.routes.find((r) => r.number === number);
       if (route) pick(route, 0);
+      return;
+    }
+    const halt = target.closest<HTMLElement>('[data-bus-stop]')?.dataset.busStop;
+    if (halt !== undefined) {
+      const at = net?.stops[Number(halt)];
+      if (at) openStop(at);
       return;
     }
     const action = target.closest<HTMLElement>('[data-bus]')?.dataset.bus;
@@ -579,6 +686,14 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       }
     } else if (action === 'flip' && picked) {
       pick(picked.route, (picked.dir + 1) % picked.route.directions.length);
+    } else if (action === 'stop-close') {
+      // Back to the bus, the search or the list the stop was opened from.
+      stopMotion();
+      stop = null;
+      renderSheet();
+      sheet.scrollTop = 0;
+      if (picked) flyTo(fit(picked.lines));
+      else invalidate();
     } else if (action === 'clear') {
       stopMotion();
       picked = null;
@@ -588,9 +703,10 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     } else if (action === 'retry') load();
   });
   input.addEventListener('input', () => {
-    if (picked) {
+    if (picked || stop) {
       stopMotion();
       picked = null;
+      stop = null;
       invalidate();
     }
     renderSheet();

@@ -247,24 +247,27 @@
   --focus: var(--fixed-ink);
   --focus-inv: var(--hi);
 
-  /* Type ramp: keep in sync with DESIGN.md typography. Station name stays the loudest, and never above 40px. */
-  --fs-micro: 11px;
-  --fs-label: 13px;
-  --fs-meta: 13px;
-  --fs-ui: 14px;
-  --fs-body: 16px;
-  --fs-input: 16px;
-  --fs-code: 16px;
-  --fs-control: 16px;
-  --fs-subhead: 22px;
-  --fs-heading: 24px;
-  --fs-section: 22px;
-  --fs-title: 24px;
-  --fs-hero: clamp(32px, 8vw, 40px);
-  --fs-metric: 22px;
-  --fs-sheet-title: clamp(32px, 8vw, 40px);
-  --fs-alarm-title: 40px;
-  --fs-alarm-compact: 32px;
+  /* Material 3 type scale: one family, three weights. Keep in sync with DESIGN.md typography. */
+  --md-ref-typeface-plain: "Google Sans Flex Variable", "Noto Sans Devanagari", "Roboto", sans-serif;
+  --md-ref-typeface-weight-regular: 400;
+  --md-ref-typeface-weight-medium: 500;
+  --md-ref-typeface-weight-bold: 700;
+  --md-sys-typescale-display-medium-size: 45px;
+  --md-sys-typescale-headline-large-size: clamp(32px, 8vw, 36px);
+  --md-sys-typescale-headline-small-size: 24px;
+  --md-sys-typescale-title-large-size: 22px;
+  --md-sys-typescale-title-medium-size: 16px;
+  --md-sys-typescale-body-large-size: 16px;
+  --md-sys-typescale-body-medium-size: 14px;
+  --md-sys-typescale-body-small-size: 12px;
+  --md-sys-typescale-label-large-size: 14px;
+  --md-sys-typescale-label-medium-size: 12px;
+  --md-sys-typescale-label-small-size: 11px;
+  --lh-tight: 1.2;
+  --lh-snug: 1.33;
+  --lh-text: 1.45;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.02em;
 
   /* Sticky header & AOSP M3 navigation bar height */
   --header-h: 136px;

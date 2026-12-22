@@ -16,6 +16,8 @@ export interface BusFile {
   asOf: string;
   segs: string[];
   routes: [string, [string, string, number[]][]][];
+  /** Missing in files saved by older versions. */
+  stops?: [string, string][];
 }
 
 export interface BusNetwork {
@@ -23,6 +25,11 @@ export interface BusNetwork {
   routes: BusRoute[];
   /** Flat x,y pairs in metres on the map plane, one array per road piece. */
   segs: Float32Array[];
+  stops: BusStop[];
+}
+
+export interface BusStop extends PlanePoint {
+  name: string;
 }
 
 export interface PlanePoint {
@@ -71,6 +78,10 @@ export function buildBusNetwork(file: BusFile): BusNetwork {
       number,
       directions: dirs.map(([from, to, segs]) => ({ from, to, segs })),
     })),
+    stops: (file.stops ?? []).flatMap(([name, code]) => {
+      const at = decode(code);
+      return Array.from({ length: at.length / 2 }, (_, i) => ({ name, x: at[i * 2], y: at[i * 2 + 1] }));
+    }),
   };
 }
 
@@ -123,7 +134,13 @@ export function hasHoles(lines: Float32Array[]): boolean {
   });
 }
 
-function boundsOf(l: Float32Array): [number, number, number, number] {
+type Box = [number, number, number, number];
+const boxCache = new WeakMap<Float32Array, Box>();
+
+/** Bounding box of a line, measured once. */
+function boundsOf(l: Float32Array): Box {
+  const known = boxCache.get(l);
+  if (known) return known;
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < l.length; i += 2) {
     x0 = Math.min(x0, l[i]);
@@ -131,7 +148,9 @@ function boundsOf(l: Float32Array): [number, number, number, number] {
     y0 = Math.min(y0, l[i + 1]);
     y1 = Math.max(y1, l[i + 1]);
   }
-  return [x0, y0, x1, y1];
+  const box: Box = [x0, y0, x1, y1];
+  boxCache.set(l, box);
+  return box;
 }
 
 export function linesLengthM(lines: Float32Array[]): number {
@@ -142,8 +161,14 @@ export function linesLengthM(lines: Float32Array[]): number {
   return sum;
 }
 
-function distToSeg(seg: Float32Array, p: PlanePoint): number {
+const inReach = ([x0, y0, x1, y1]: Box, p: PlanePoint, m: number): boolean =>
+  p.x >= x0 - m && p.x <= x1 + m && p.y >= y0 - m && p.y <= y1 + m;
+
+/** Distance to a line, and how far along it (in metres) the closest point is. */
+function nearestOn(seg: Float32Array, p: PlanePoint): { d: number; along: number } {
   let best = Infinity;
+  let along = 0;
+  let done = 0;
   for (let i = 2; i < seg.length; i += 2) {
     const ax = seg[i - 2];
     const ay = seg[i - 1];
@@ -151,9 +176,12 @@ function distToSeg(seg: Float32Array, p: PlanePoint): number {
     const dy = seg[i + 1] - ay;
     const len2 = dx * dx + dy * dy;
     const t = len2 ? Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / len2)) : 0;
-    best = Math.min(best, Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy));
+    const d = Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy);
+    const len = Math.sqrt(len2);
+    if (d < best) [best, along] = [d, done + t * len];
+    done += len;
   }
-  return best;
+  return { d: best, along };
 }
 
 /** Buses whose road path comes within `withinM` of a point, closest first. */
@@ -164,7 +192,8 @@ export function busesNear(
 ): { route: BusRoute; distM: number }[] {
   const near = new Map<number, number>();
   net.segs.forEach((seg, i) => {
-    const d = distToSeg(seg, p);
+    if (!inReach(boundsOf(seg), p, withinM)) return;
+    const { d } = nearestOn(seg, p);
     if (d <= withinM) near.set(i + 1, d);
   });
   if (near.size === 0) return [];
@@ -186,20 +215,56 @@ export function placesAlong<T extends PlanePoint>(
   places: readonly T[],
   withinM: number,
 ): T[] {
-  const hits: { place: T; at: number }[] = [];
+  const hits: { place: T; at: number; along: number }[] = [];
   const boxes = lines.map(boundsOf);
+  const all: Box = [
+    Math.min(...boxes.map((b) => b[0])),
+    Math.min(...boxes.map((b) => b[1])),
+    Math.max(...boxes.map((b) => b[2])),
+    Math.max(...boxes.map((b) => b[3])),
+  ];
   for (const place of places) {
+    if (!inReach(all, place, withinM)) continue;
     let best = withinM;
     let at = -1;
+    let along = 0;
     lines.forEach((l, i) => {
-      const [x0, y0, x1, y1] = boxes[i];
-      if (place.x < x0 - withinM || place.x > x1 + withinM || place.y < y0 - withinM || place.y > y1 + withinM) return;
-      const d = distToSeg(l, place);
-      if (d < best) [best, at] = [d, i];
+      if (!inReach(boxes[i], place, withinM)) return;
+      const hit = nearestOn(l, place);
+      if (hit.d < best) [best, at, along] = [hit.d, i, hit.along];
     });
-    if (at >= 0) hits.push({ place, at });
+    if (at >= 0) hits.push({ place, at, along });
   }
-  return hits.sort((a, b) => a.at - b.at).map((h) => h.place);
+  return hits.sort((a, b) => a.at - b.at || a.along - b.along).map((h) => h.place);
+}
+
+/** A stop stands at most this far from the drawn centre of its road. */
+const STOP_M = 32;
+
+const byName = (stops: BusStop[]): BusStop[] => {
+  const seen = new Set<string>();
+  return stops.filter((s) => !seen.has(s.name) && seen.add(s.name));
+};
+
+/** Mapped stops beside a direction in driving order, one per name. Unmapped stops are missing. */
+export function stopsAlong(net: BusNetwork, lines: Float32Array[]): BusStop[] {
+  return byName(placesAlong(lines, net.stops, STOP_M));
+}
+
+/** Buses that drive past a stop, by number. */
+export function busesAtStop(net: BusNetwork, stop: BusStop): BusRoute[] {
+  const passing = new Set(busesNear(net, stop, STOP_M).map((n) => n.route));
+  return net.routes.filter((r) => passing.has(r));
+}
+
+/** The closest stops, one per name. */
+export function stopsNear(net: BusNetwork, p: PlanePoint, withinM: number, max: number): { stop: BusStop; distM: number }[] {
+  const all = net.stops
+    .map((stop) => ({ stop, distM: Math.hypot(stop.x - p.x, stop.y - p.y) }))
+    .filter((s) => s.distM <= withinM)
+    .sort((a, b) => a.distM - b.distM);
+  const keep = new Set(byName(all.map((s) => s.stop)));
+  return all.filter((s) => keep.has(s.stop)).slice(0, max);
 }
 
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -222,4 +287,17 @@ export function searchBuses(net: BusNetwork, query: string): BusRoute[] {
     .filter((x) => x.k >= 0)
     .sort((a, b) => a.k - b.k)
     .map((x) => x.r);
+}
+
+/** Finds stops by name. Names that start with the text come first; places over 600 m apart are listed separately. */
+export function searchStops(net: BusNetwork, query: string): BusStop[] {
+  const q = squash(query);
+  if (q.length < 3) return [];
+  const found: BusStop[] = [];
+  for (const s of net.stops) {
+    if (!squash(s.name).includes(q)) continue;
+    if (!found.some((o) => o.name === s.name && Math.hypot(o.x - s.x, o.y - s.y) < 600)) found.push(s);
+  }
+  const starts = (s: BusStop): number => (squash(s.name).startsWith(q) ? 0 : 1);
+  return found.sort((a, b) => starts(a) - starts(b));
 }

@@ -1,8 +1,7 @@
 import '@fontsource-variable/google-sans-flex/rond.css';
-import '@fontsource/roboto-mono/latin-500.css';
-import '@fontsource/roboto-mono/latin-600.css';
+import '@fontsource/noto-sans-devanagari/devanagari-400.css';
 import '@fontsource/noto-sans-devanagari/devanagari-500.css';
-import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+import '@fontsource/noto-sans-devanagari/devanagari-700.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
@@ -159,6 +158,7 @@ function navigate(next: Tab): void {
 function applyTab(next: Tab): void {
   if (tab === 'map' && next !== 'map') mapRoute = null;
   tab = next;
+  if (store.onBus !== (next === 'bus')) store = patchStore(idx, store, { onBus: next === 'bus' });
   for (const t of TABS) $(`v-${t}`).classList.toggle('on', t === next);
   document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
     const on = el.dataset.tab === next;
@@ -1185,6 +1185,9 @@ $('installHide').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') gps.onVisibilityVisible();
 });
+
+// A plain start (no page in the address) returns to the bus map if that is where the rider left off.
+if (!location.hash && store.onBus) history.replaceState(null, '', '#bus');
 
 hydrateLastFix();
 initMaterialWeb(document.body);
