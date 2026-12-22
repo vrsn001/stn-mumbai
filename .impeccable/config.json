@@ -43,6 +43,15 @@
         "value": "roboto",
         "createdAt": "2026-12-19T08:20:00.000Z",
         "reason": "Explicitly requested AOSP Google Material 3 font stack (Roboto Flex Variable, Roboto Mono) declared in DESIGN.md and asserted in tests/store.test.ts"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "android/app/src/main/assets/public/index.html"
+        ],
+        "createdAt": "2026-12-22T17:56:49.295Z",
+        "reason": "Claude decided: generated, gitignored build copy; line 55 is the Reload button, styled fixed-paper on fixed-ink in app.css, which the checker does not resolve"
       }
     ]
   }

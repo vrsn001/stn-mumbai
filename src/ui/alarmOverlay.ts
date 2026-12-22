@@ -7,8 +7,13 @@ export interface AlarmOverlayCallbacks {
 }
 
 export interface AlarmOverlayController {
-  trigger: (status: AlarmStatus, mode?: AlarmMode, exitGuide?: string | null) => void;
+  /** `silent` shows the alarm without sound, for when the phone itself rings. */
+  trigger: (status: AlarmStatus, mode?: AlarmMode, exitGuide?: string | null, silent?: boolean) => void;
+  /** Starts the sound of an open alarm. */
+  sound: () => void;
   stop: () => void;
+  /** Same as pressing the alarm's button. */
+  dismiss: () => void;
   isOpen: () => boolean;
   unlockAudio: () => void;
   destroy: () => void;
@@ -209,7 +214,23 @@ export function mountAlarmOverlay(
     }
   };
 
-  const trigger = (status: AlarmStatus, mode: AlarmMode = 'loud', exitGuide?: string | null): void => {
+  const sound = (): void => {
+    if (!isOpen() || pulseTimer !== null) return;
+    const chime = currentMode === 'chime';
+    vibrateDevice(chime ? [200, 150, 200] : [400, 200, 400, 200, 800]);
+    beep(currentMode);
+    pulseTimer = setInterval(() => {
+      beep(currentMode);
+      vibrateDevice(chime ? 180 : 300);
+    }, chime ? 1400 : 900);
+  };
+
+  const trigger = (
+    status: AlarmStatus,
+    mode: AlarmMode = 'loud',
+    exitGuide?: string | null,
+    silent = false,
+  ): void => {
     if (!status.active || !status.targetName) return;
 
     const kind: AlarmKind = status.kind ?? 'final';
@@ -258,17 +279,13 @@ export function mountAlarmOverlay(
       dismissBtn.focus();
     }
 
-    vibrateDevice(mode === 'chime' ? [200, 150, 200] : [400, 200, 400, 200, 800]);
-    beep(currentMode);
+    if (silent) return;
+    sound();
     sendStopNotification(kind, status.targetName);
-
-    pulseTimer = setInterval(() => {
-      beep(currentMode);
-      vibrateDevice(mode === 'chime' ? 180 : 300);
-    }, mode === 'chime' ? 1400 : 900);
   };
 
   const onDismissClick = (): void => {
+    if (!isOpen()) return;
     const dismissedKind = currentKind;
     stop();
     callbacks.onDismiss(dismissedKind);
@@ -304,5 +321,5 @@ export function mountAlarmOverlay(
     container.innerHTML = '';
   };
 
-  return { trigger, stop, isOpen, unlockAudio, destroy };
+  return { trigger, sound, stop, dismiss: onDismissClick, isOpen, unlockAudio, destroy };
 }

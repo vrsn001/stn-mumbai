@@ -1,3 +1,4 @@
+import { shareBase } from './platform';
 import { walkMinutes } from './geo';
 import type { IndexedLine, NetworkIndex } from './networkIndex';
 import { planRoute, type RouteOptions, type RoutePlan } from './router';
@@ -940,7 +941,7 @@ export function routeShareUrl(tab: 'map' | 'route', fromId: string, toId: string
   const params = new URLSearchParams({ from: fromId, to: toId });
   const hash = `#${tab}?${params.toString()}`;
   if (typeof window !== 'undefined' && window.location) {
-    return `${window.location.origin}${window.location.pathname}${hash}`;
+    return `${shareBase()}${hash}`;
   }
   return hash;
 }

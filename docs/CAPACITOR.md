@@ -1,23 +1,20 @@
-# Native Android & iOS Build (Capacitor)
+# Native Android Build (Capacitor)
 
-Wrap the exact offline-first Vite app into a native **Google Play Store** / **App Store** build to unlock:
-- **Google Play Services Fused Location** (~0.5 s GPS lock vs 10–30 s in mobile browsers)
-- **Android Foreground Service** lock-screen live trip notifications (Swiggy/Rapido style)
-- **Reliable background wake-up alarms** even when the phone is locked
+The `android/` project wraps the same offline-first Vite app. A small native service
+(`TripAlarmService.java`) follows the trip and rings the stop alarm with the screen off.
 
-## 1. Install Capacitor
+## 1. Build the web app into Android
 ```bash
-npm install @capacitor/core @capacitor/geolocation @capacitor/haptics
-npm install -D @capacitor/cli @capacitor/android
-```
-
-## 2. Build & Add Android
-```bash
+npm install
 npm run build
-npx cap add android
 npx cap sync android
-npx cap open android
 ```
+Repeat the last two after every change to the web code.
+
+## 2. Run it on a phone
+Open the `android` folder (not the main folder) in Android Studio, connect a phone with
+USB debugging on, and press Run. Or build the APK with `./gradlew assembleDebug` inside `android`;
+it lands in `android/app/build/outputs/apk/debug/`.
 
 ## 3. Global Corridor Status Persistence (Optional)
 In **Vercel Project Settings → Environment Variables**, link **Upstash Redis** or **Vercel KV** (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`). `api/corridor.ts` automatically upgrades from in-memory fallback to persistent global storage with a 45-minute TTL.

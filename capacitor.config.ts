@@ -1,21 +1,13 @@
-/**
- * Capacitor configuration for wrapping STN. Mumbai into native Android & iOS apps
- * (Play Store / App Store) with native Fused Location & Foreground Service notifications.
- *
- * Install steps: see docs/CAPACITOR.md
- */
-const config = {
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
   appId: 'in.stnmumbai.app',
   appName: 'STN. Mumbai',
   webDir: 'dist',
-  server: {
-    androidScheme: 'https',
-  },
+  backgroundColor: '#0f1012',
   plugins: {
-    SplashScreen: {
-      launchShowDuration: 0,
-      backgroundColor: '#0f1012',
-    },
+    // Sends requests through Android, so community reports from the live site load here too.
+    CapacitorHttp: { enabled: true },
   },
 };
 

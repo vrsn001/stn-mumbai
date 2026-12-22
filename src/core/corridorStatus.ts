@@ -1,3 +1,4 @@
+import { siteUrl } from './platform';
 export type CorridorTag = 'smooth' | 'delayed' | 'block';
 
 export interface CorridorNote {
@@ -13,7 +14,7 @@ export const CORRIDOR_NOTE_TTL_MS = 60 * 60_000;
  * Lightweight Vercel serverless endpoint for anonymous community corridor tags (45-min TTL).
  * All requests fail silently so the app stays 100% offline-first.
  */
-export const CORRIDOR_API_URL: string | null = '/api/corridor';
+export const CORRIDOR_API_URL: string | null = siteUrl('/api/corridor');
 
 function readAll(): Record<string, CorridorNote> {
   try {

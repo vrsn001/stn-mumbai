@@ -1,3 +1,4 @@
+import { siteUrl } from './platform';
 export type CrowdLevel = 'light' | 'packed' | 'crowded';
 
 export interface CrowdEntry {
@@ -8,7 +9,7 @@ export interface CrowdEntry {
 
 const STORAGE_KEY = 'stn-station-crowd';
 export const CROWD_TTL_MS = 30 * 60_000;
-export const STATION_CROWD_API_URL: string | null = '/api/station-crowd';
+export const STATION_CROWD_API_URL: string | null = siteUrl('/api/station-crowd');
 
 const ALLOWED_LEVELS = new Set<CrowdLevel>(['light', 'packed', 'crowded']);
 const SYNC_THROTTLE_MS = 60_000;

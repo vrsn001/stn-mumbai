@@ -1,3 +1,4 @@
+import { isNative } from '../core/platform';
 import type { AlarmStatus } from '../core/alarm';
 import {
   coachCard,
@@ -463,7 +464,8 @@ export function mountHere(
     setText(wakeBtn, active ? 'Screen kept on' : 'Screen on');
     wakeBtn.classList.toggle('inv', active);
     wakeBtn.setAttribute('aria-pressed', String(active));
-    wakeWarnEl.classList.toggle('on', wakeWarnVisible);
+    // The Android app rings with the screen off, so there is nothing to warn about.
+    wakeWarnEl.classList.toggle('on', wakeWarnVisible && !isNative);
   };
 
   const attachSentinelListener = (sentinel: WakeLockSentinelLike): void => {
@@ -1528,7 +1530,7 @@ export function mountHere(
       const kind = qtBtn.dataset.quickTile;
       if (kind === 'home' || kind === 'work') {
         void requestNotificationPermission();
-        if (qtBtn.hasAttribute('data-start-commute') && 'wakeLock' in navigator && !wakeSentinel) {
+        if (!isNative && qtBtn.hasAttribute('data-start-commute') && 'wakeLock' in navigator && !wakeSentinel) {
           // The alarm needs the screen on, so starting the commute asks for that too.
           userWantsWakeLock = true;
           void requestWakeLock(true);

@@ -22,8 +22,11 @@ interface StopMatch {
   atStop: boolean;
 }
 
-const DISTANCE_FALLBACK_M = 1300;
-const DISTANCE_FALLBACK_2_STOP_M = 2200;
+/** How far out to ring when counting stops is not possible. */
+export const RING_DISTANCE_M = { 1: 1300, 2: 2200 } as const;
+
+/** Boarding this close to the stop, "one stop before" would ring on the platform. Fast trains can run 12 km to it. */
+export const ringsByDistance = (leg: RideLeg, leadStops: 1 | 2): boolean => leg.path.length - 1 <= leadStops;
 const CUM_TOLERANCE_M = 1;
 
 function inactiveStatus(): AlarmStatus {
@@ -353,6 +356,7 @@ export function evaluateTripAlarm(
   const coord = getTrackerCoord(tracker);
   const distM = coord && targetSt ? hav(coord.lat, coord.lng, targetSt.lat, targetSt.lng) : null;
 
+  const thresholdM = RING_DISTANCE_M[leadStops];
   const stopMatch = evaluateStopCount(idx, leg, targetId, tracker);
   if (stopMatch) {
     const stopsLeft =
@@ -361,12 +365,14 @@ export function evaluateTripAlarm(
         : stopMatch.atStop
           ? stopMatch.left
           : stopMatch.left + 1;
-    const rawHit = stopMatch.atStop
+    const nearEnough =
+      !leg || !ringsByDistance(leg, leadStops) || (distM !== null && distM < thresholdM);
+    const dueByStops = stopMatch.atStop
       ? stopMatch.left >= 0 && stopMatch.left <= leadStops
       : stopMatch.left >= 0 && stopMatch.left <= leadStops - 1;
     return {
       active: true,
-      hit: !alreadyAlerted && rawHit,
+      hit: !alreadyAlerted && dueByStops && nearEnough,
       kind,
       targetId,
       targetName,
@@ -376,7 +382,6 @@ export function evaluateTripAlarm(
     };
   }
 
-  const thresholdM = leadStops === 2 ? DISTANCE_FALLBACK_2_STOP_M : DISTANCE_FALLBACK_M;
   const rawDistHit = distM !== null && distM < thresholdM && tracker.mode !== 'manual';
   return {
     active: true,

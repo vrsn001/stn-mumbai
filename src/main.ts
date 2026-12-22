@@ -8,7 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 import network from './data/network.json';
 import type { NetworkData } from './data/types';
 import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
-import { createGpsController, type GpsPermissionState } from './core/gpsController';
+import { createGpsController, type GpsFixPayload, type GpsPermissionState } from './core/gpsController';
 import { buildIndex, isLineEnabled } from './core/networkIndex';
 import { planRoute, type RideLeg, type RoutePlan } from './core/router';
 import {
@@ -42,12 +42,15 @@ import { exitTip } from './core/gates';
 import { createRideDetectState, detectRideMode, type RideDetectFix } from './core/rideDetect';
 import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
+import { isNative } from './core/platform';
+import { listenToPhone, phoneAsked, phonePermissions, previewOnPhone, retryTripAlarm, ringOnPhone, silencePhone, syncTripAlarm } from './core/tripAlarm';
+import { legStopId, singleStopId, tripStops } from './core/tripStops';
 import { advanceTripLeg, createActiveTrip, hasBoardedNextLeg, isNearStation, nextChange } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountChangeGuide } from './ui/changeGuide';
 import { mountCoachGuide } from './ui/coachGuide';
 import { mountCoachPicker } from './ui/coachPicker';
-import { haptic, showToast, warmDialog } from './ui/dom';
+import { closeDialogSafe, haptic, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
@@ -55,6 +58,7 @@ import { mountHere } from './ui/here';
 import { mountLines } from './ui/lines';
 import { mountMap } from './ui/map';
 import { initMaterialWeb } from './ui/material';
+import { initBackButton, syncSystemBars } from './ui/nativeShell';
 import { mountRoute } from './ui/route';
 import { mountSettings } from './ui/settings';
 import { mountSheet } from './ui/sheet';
@@ -174,6 +178,11 @@ function applyTab(next: Tab): void {
   renderAll();
 }
 
+function stopRinging(): void {
+  overlay.stop();
+  silencePhone();
+}
+
 function runTestAlarm(): void {
   overlay.unlockAudio();
   overlay.trigger(
@@ -188,9 +197,12 @@ function runTestAlarm(): void {
       message: 'Previewing your alert mode.',
     },
     store.alarmMode,
+    null,
+    isNative,
   );
+  if (isNative) previewOnPhone(store.alarmMode);
   setTimeout(() => {
-    overlay.stop();
+    stopRinging();
     renderAll();
   }, 2200);
 }
@@ -230,7 +242,7 @@ function openLocHelp(): void {
   const blocked = gpsPerm === 'denied' || gpsError === 'Location blocked';
   const title = blocked ? 'Allow live location' : 'Enable live location';
   const lead = blocked
-    ? 'Location is blocked for this site. Turn it back on in your browser or phone settings:'
+    ? `Location is blocked for this ${isNative ? 'app' : 'site'}. Turn it back on in your ${isNative ? '' : 'browser or '}phone settings:`
     : 'STN. uses your phone GPS on-device to track stops and alert you before you arrive. Nothing is uploaded.';
   locHelpDlg.className = 'sheet loc-help-dlg';
   locHelpDlg.innerHTML = `
@@ -241,8 +253,8 @@ function openLocHelp(): void {
       </div>
       <p class="loc-help-lead">${lead}</p>
       <ul class="loc-help-steps">
-        <li><b>Android / Chrome:</b> Tap the lock or tune icon beside the URL → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li>
-        <li><b>iPhone / Safari:</b> Settings → Apps → Safari → <b>Location</b> → <b>Allow</b> (and turn on Location Services).</li>
+        ${isNative ? '<li>Phone Settings → <b>Apps</b> → <b>STN. Mumbai</b> → <b>Permissions</b> → <b>Location</b> → <b>Allow while using the app</b>, with <b>precise location</b> on.</li>' : `<li><b>Android / Chrome:</b> Tap the lock or tune icon beside the URL → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li>
+        <li><b>iPhone / Safari:</b> Settings → Apps → Safari → <b>Location</b> → <b>Allow</b> (and turn on Location Services).</li>`}
       </ul>
       <div class="loc-help-acts">
         <button type="button" class="inv" data-loc-act="retry">${blocked ? 'Try again' : 'Allow location'}</button>
@@ -329,10 +341,24 @@ function hydrateLastFix(): void {
   }
 }
 
+/** False until this GPS session has a real position. The one saved from last time may be another station. */
+let freshPosition = false;
+
+function onPosition(fix: GpsFixPayload): void {
+  freshPosition = true;
+  retryTripAlarm();
+  persistLastFix(fix);
+  tracker = onGpsFix(tracker, idx, fix, locOpts());
+  autoDetectRide(fix);
+  watchForNextTrain(fix);
+  if (pendingCommute && tracker.state) startCommute(pendingCommute.target);
+  renderAll();
+}
+
 const gps = createGpsController({
   isSecureContext: () => typeof window === 'undefined' || window.isSecureContext !== false,
   getGeolocation: () => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? navigator.geolocation : undefined),
-  getPermissions: () => (typeof navigator !== 'undefined' ? (navigator as Navigator & { permissions?: Permissions }).permissions : undefined),
+  getPermissions: () => isNative ? phonePermissions : (typeof navigator !== 'undefined' ? (navigator as Navigator & { permissions?: Permissions }).permissions : undefined),
   isBatterySaver: () => store.batterySaver,
   hasActiveFix: () => Boolean(tracker.fix),
   isActive: () => tracker.gpsActive,
@@ -343,16 +369,10 @@ const gps = createGpsController({
   setUserPaused: writeGpsPaused,
   onStart: () => {
     stopDemo();
+    if (!tracker.gpsActive) freshPosition = false;
     tracker = { ...tracker, gpsActive: true, mode: tracker.mode === 'demo' ? null : tracker.mode };
   },
-  onFix: (fix) => {
-    persistLastFix(fix);
-    tracker = onGpsFix(tracker, idx, fix, locOpts());
-    autoDetectRide(fix);
-    watchForNextTrain(fix);
-    if (pendingCommute && tracker.state) startCommute(pendingCommute.target);
-    renderAll();
-  },
+  onFix: onPosition,
   onStop: () => {
     tracker = stopGps(tracker);
   },
@@ -484,7 +504,7 @@ const header = mountHeader($('hdr'), {
 
 const overlay = mountAlarmOverlay($('boom'), {
   onDismiss: (kind) => {
-    overlay.stop();
+    stopRinging();
     if (kind === 'interchange' && store.activeTrip) {
       const legs = store.activeTrip.plan.legs;
       const walkLeg = legs.slice(store.activeTrip.activeLegIndex + 1).find((l) => l.kind === 'walk');
@@ -532,7 +552,7 @@ function watchForNextTrain(fix: Parameters<typeof onGpsFix>[2]): void {
   nextTrain = { key, tracker: probe };
   if (!hasBoardedNextLeg(idx, trip, probe)) return;
   nextTrain = null;
-  overlay.stop();
+  stopRinging();
   boardNextLeg();
   tracker = { ...probe, gpsActive: tracker.gpsActive };
   toast('On the next train · alarm moved on');
@@ -732,7 +752,11 @@ function startTrip(plan: RoutePlan): void {
   const first = plan.legs.find((leg) => leg.kind === 'ride');
   if (first?.kind === 'ride') followLeg(first);
   // The alarm can only ring if the app knows where the train is.
-  if (!tracker.gpsActive && tracker.mode !== 'demo') handleGpsAction();
+  const startGps = (): void => {
+    if (!tracker.gpsActive && tracker.mode !== 'demo') handleGpsAction();
+  };
+  if (isNative) void phoneAsked().then(startGps);
+  else startGps();
   void requestNotificationPermission();
   overlay.unlockAudio();
   haptic(16);
@@ -742,7 +766,7 @@ function startTrip(plan: RoutePlan): void {
 
 function clearAlarm(): void {
   singleFired = false;
-  overlay.stop();
+  stopRinging();
   setStore({ activeTrip: null, singleDest: null });
 }
 
@@ -1054,8 +1078,21 @@ function evaluateAlarm(): void {
     tracker,
     store.alarmLeadStops,
   );
+  if (tracker.mode === 'gps' && !freshPosition) alarm = { ...alarm, hit: false };
   if (!alarm.hit) return;
-  overlay.trigger(alarm, store.alarmMode, resolveAlarmExitGuide(alarm.targetId));
+  overlay.trigger(alarm, store.alarmMode, resolveAlarmExitGuide(alarm.targetId), isNative);
+  if (isNative) {
+    // The phone rings at alarm volume. If it cannot, the page makes the sound.
+    const { activeTrip, singleDest } = store;
+    const id = activeTrip ? legStopId(activeTrip, activeTrip.activeLegIndex) : singleStopId(singleDest!);
+    void ringOnPhone(id).then((rang) => {
+      if (!rang) overlay.sound();
+    });
+  }
+  markAlerted();
+}
+
+function markAlerted(): void {
   if (store.activeTrip) {
     const alerted = [...store.activeTrip.alertedLegs];
     alerted[store.activeTrip.activeLegIndex] = true;
@@ -1064,6 +1101,60 @@ function evaluateAlarm(): void {
     singleFired = true;
   }
 }
+
+/** Keeps the phone's own alarm in step with the trip on screen. */
+function syncPhone(): void {
+  const single = store.singleDest ? { stationId: store.singleDest, fired: singleFired } : null;
+  syncTripAlarm(tripStops(idx, store.activeTrip, single, store.alarmLeadStops), store.alarmMode, () =>
+    toast('Allow precise location, or the alarm cannot ring with the screen off'),
+  );
+}
+
+/** The phone rang first, usually with the screen off. Brings the page to the same point. */
+function onPhoneRang(id: string): void {
+  let trip = store.activeTrip;
+  if (trip) {
+    const leg = trip.plan.legs.findIndex((_, i) => legStopId(trip!, i) === id);
+    if (leg < trip.activeLegIndex || trip.alertedLegs[leg]) return;
+    // The rider changed trains without telling the app.
+    while (trip.activeLegIndex < leg) {
+      const next = advanceTripLeg(trip);
+      if (!next) return;
+      trip = next;
+    }
+    if (trip !== store.activeTrip) {
+      stopWalkTimer();
+      store = patchStore(idx, store, { activeTrip: trip });
+      const ride = trip.plan.legs[leg];
+      if (ride.kind === 'ride') followLeg(ride);
+    }
+  } else if (!store.singleDest || singleFired || singleStopId(store.singleDest) !== id) return;
+  alarm = evaluateTripAlarm(idx, store.activeTrip, store.singleDest, singleFired, tracker, store.alarmLeadStops);
+  overlay.trigger(alarm, store.alarmMode, resolveAlarmExitGuide(alarm.targetId), true);
+  markAlerted();
+  renderAll();
+}
+
+listenToPhone({
+  // On screen the page has its own GPS. With the screen off, only the phone's service keeps going.
+  location: (fix) => {
+    if (document.hidden && tracker.gpsActive) onPosition({ ...fix, time: Date.now() });
+  },
+  ring: onPhoneRang,
+  silenced: () => overlay.dismiss(),
+  ended: clearAlarm,
+});
+
+/** Closes whatever is on top. False when already on the first screen. */
+initBackButton(() => {
+  if (overlay.isOpen()) return true;
+  const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open]')].pop();
+  if (dialog) closeDialogSafe(dialog);
+  else if (here.isPageOpen()) here.closePages();
+  else if (tab !== 'here') navigate('here');
+  else return false;
+  return true;
+});
 
 function syncLiveTripNotification(): void {
   if (!alarm.active || !alarm.targetName) {
@@ -1114,6 +1205,8 @@ function renderAll(): void {
   evaluateAlarm();
   changeGuide.update(store.activeTrip, walkLeftSec());
   syncLiveTripNotification();
+  syncPhone();
+  syncSystemBars(overlay.isOpen() ? 'dark' : effectiveTheme(store.theme));
   header.render({ tracker, gpsError, rideMode: store.rideMode, showSwitch: store.networks === 'both' && tab !== 'bus', rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
   document.documentElement.lang = store.lang ?? 'en';
@@ -1222,7 +1315,8 @@ document.addEventListener('keydown', (ev) => {
 // ---- PWA update banner (non-blocking) ------------------------------------
 // The new service worker activates immediately (skipWaiting + clientsClaim), which also evicts the
 // legacy v1 worker. If a worker takes over a page that was already running, offer a reload.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The Android app already carries its files, so it needs no worker.
+if (!isNative && 'serviceWorker' in navigator && import.meta.env.PROD) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) $('swBar').classList.add('on');

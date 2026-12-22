@@ -1,0 +1,301 @@
+package in.stnmumbai.app;
+
+import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Log;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Follows the trip and rings the stop alarm, with the screen off and without the web page's help.
+ * Runs only while an alarm is set, and always shows a notification.
+ */
+public class TripAlarmService extends Service {
+
+    interface Listener {
+        void onLocation(Location location);
+
+        void onRing(String id);
+
+        void onSilenced();
+
+        void onEnded();
+    }
+
+    static final String ARM = "arm";
+    static final String RING = "ring";
+    static final String SILENCE = "silence";
+    static final String DISARM = "disarm";
+    /** "End trip" pressed in the notification. */
+    static final String END = "end";
+    static final String PREFS = "trip";
+
+    private static final String TAG = "TripAlarm";
+    private static final String TRIP_CHANNEL = "trip";
+    private static final String ALARM_CHANNEL = "alarm";
+    private static final int TRIP_NOTE = 1;
+    private static final int ALARM_NOTE = 2;
+    private static final long FIX_EVERY_MS = 3_000;
+    private static final long RING_FOR_MS = 120_000;
+    private static final long TRIP_MAX_MS = 5 * 60 * 60_000L;
+
+    static volatile Listener listener;
+    static volatile boolean running;
+    /** The stop ringing now, or null. */
+    static volatile String ringing;
+
+    private final TripWatch watch = new TripWatch();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private String mode = "loud";
+    private LocationManager locations;
+    private PowerManager.WakeLock wakeLock;
+    private Ringer ringer;
+
+    private final LocationListener onFix = new LocationListener() {
+        @Override
+        public void onLocationChanged(Location location) {
+            handleFix(location);
+        }
+
+        // Called on older Android versions, where the defaults are missing.
+        @Override
+        public void onStatusChanged(String provider, int status, Bundle extras) {}
+
+        @Override
+        public void onProviderEnabled(String provider) {}
+
+        @Override
+        public void onProviderDisabled(String provider) {}
+    };
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        ringer = new Ringer(this);
+        locations = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        NotificationManager notes = getSystemService(NotificationManager.class);
+        NotificationChannel trip = new NotificationChannel(TRIP_CHANNEL, "Trip in progress", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel alarm = new NotificationChannel(ALARM_CHANNEL, "Stop alarm", NotificationManager.IMPORTANCE_HIGH);
+        // The service plays the sound itself, so it can loop at alarm volume.
+        alarm.setSound(null, null);
+        alarm.enableVibration(false);
+        alarm.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        notes.createNotificationChannel(trip);
+        notes.createNotificationChannel(alarm);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? DISARM : intent.getAction();
+        if (ARM.equals(action)) {
+            arm(intent);
+        } else if (RING.equals(action)) {
+            TripWatch.Stop stop = watch.find(intent.getStringExtra("id"));
+            if (stop != null) ring(stop);
+        } else if (SILENCE.equals(action)) {
+            silence();
+        } else {
+            if (END.equals(action)) endByRider();
+            stopEverything();
+        }
+        return START_NOT_STICKY;
+    }
+
+    /** Remembered on the phone too, in case the page is not there to hear it. */
+    private void endByRider() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(END, true).apply();
+        Listener l = listener;
+        if (l != null) l.onEnded();
+    }
+
+    private void arm(Intent intent) {
+        try {
+            if (!running) ServiceCompat.startForeground(
+                this,
+                TRIP_NOTE,
+                tripNote("Trip alarm on", "Finding your train"),
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0
+            );
+            watch.setStops(parse(intent.getStringExtra("stops")));
+        } catch (JSONException | RuntimeException e) {
+            // Without location permission Android refuses to start the service.
+            Log.e(TAG, "Could not start the trip alarm", e);
+            stopEverything();
+            return;
+        }
+        mode = intent.getStringExtra("mode");
+        if (!running) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(END).apply();
+            startWatching();
+        }
+        running = true;
+        TripWatch.Stop next = watch.next();
+        if (next == null && ringing == null) stopEverything();
+        else if (next != null) updateTripNote(next, null);
+    }
+
+    static List<TripWatch.Stop> parse(String json) throws JSONException {
+        List<TripWatch.Stop> stops = new ArrayList<>();
+        JSONArray list = new JSONArray(json);
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject o = list.getJSONObject(i);
+            JSONArray pts = o.getJSONArray("points");
+            List<TripWatch.Point> points = new ArrayList<>();
+            for (int j = 0; j < pts.length(); j++) {
+                JSONObject p = pts.getJSONObject(j);
+                points.add(new TripWatch.Point(p.getDouble("lat"), p.getDouble("lng"), p.getDouble("radiusM")));
+            }
+            stops.add(new TripWatch.Stop(o.getString("id"), o.getString("title"), o.getString("body"), points));
+        }
+        return stops;
+    }
+
+    @SuppressLint("MissingPermission")
+    private void startWatching() {
+        wakeLock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stn:trip");
+        wakeLock.acquire(TRIP_MAX_MS);
+        // GPS is exact outdoors. The network keeps a rough position going in stations and cuttings.
+        for (String provider : new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER }) {
+            try {
+                if (locations.getAllProviders().contains(provider)) {
+                    locations.requestLocationUpdates(provider, FIX_EVERY_MS, 0, onFix, Looper.getMainLooper());
+                }
+            } catch (SecurityException e) {
+                Log.w(TAG, "No permission for " + provider, e);
+            }
+        }
+        handler.postDelayed(
+            () -> {
+                endByRider();
+                stopEverything();
+            },
+            TRIP_MAX_MS
+        );
+    }
+
+    private void handleFix(Location fix) {
+        Listener l = listener;
+        if (l != null) l.onLocation(fix);
+        float accuracy = fix.hasAccuracy() ? fix.getAccuracy() : TripWatch.MAX_ACCURACY_M;
+        TripWatch.Stop due = watch.dueAt(fix.getLatitude(), fix.getLongitude(), accuracy);
+        if (due != null) ring(due);
+        TripWatch.Stop next = watch.next();
+        if (next != null) updateTripNote(next, fix);
+    }
+
+    private void ring(TripWatch.Stop stop) {
+        if (!watch.markRung(stop.id)) return;
+        ringing = stop.id;
+        PendingIntent open = openApp();
+        Notification note = new NotificationCompat.Builder(this, ALARM_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_train)
+            .setContentTitle(stop.title)
+            .setContentText(stop.body)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .addAction(0, "Stop alarm", command(SILENCE))
+            .build();
+        getSystemService(NotificationManager.class).notify(ALARM_NOTE, note);
+        ringer.start(mode);
+        handler.removeCallbacks(quietDown);
+        handler.postDelayed(quietDown, RING_FOR_MS);
+        Listener l = listener;
+        if (l != null) l.onRing(stop.id);
+    }
+
+    /** Goes quiet after a while but leaves the notification, in case nobody was there to stop it. */
+    private final Runnable quietDown = () -> ringer.stop();
+
+    private void silence() {
+        boolean was = ringing != null;
+        ringing = null;
+        handler.removeCallbacks(quietDown);
+        ringer.stop();
+        getSystemService(NotificationManager.class).cancel(ALARM_NOTE);
+        Listener l = listener;
+        if (was && l != null) l.onSilenced();
+        if (watch.next() == null) stopEverything();
+    }
+
+    private void stopEverything() {
+        running = false;
+        ringing = null;
+        handler.removeCallbacksAndMessages(null);
+        ringer.stop();
+        locations.removeUpdates(onFix);
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        getSystemService(NotificationManager.class).cancel(ALARM_NOTE);
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (running) stopEverything();
+        super.onDestroy();
+    }
+
+    private void updateTripNote(TripWatch.Stop next, Location fix) {
+        String text = "The alarm rings before your stop, even with the screen off";
+        if (fix != null) {
+            TripWatch.Point end = next.points.get(next.points.size() - 1);
+            double m = TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng);
+            text = m >= 1000 ? String.format(java.util.Locale.ENGLISH, "%.1f km away", m / 1000) : Math.round(m / 10) * 10 + " m away";
+        }
+        getSystemService(NotificationManager.class).notify(TRIP_NOTE, tripNote(next.title, text));
+    }
+
+    private Notification tripNote(String title, String text) {
+        return new NotificationCompat.Builder(this, TRIP_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_train)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(openApp())
+            .addAction(0, "End trip", command(END))
+            .build();
+    }
+
+    private PendingIntent openApp() {
+        Intent intent = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private PendingIntent command(String action) {
+        Intent intent = new Intent(this, TripAlarmService.class).setAction(action);
+        return PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+}
