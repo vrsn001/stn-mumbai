@@ -1,5 +1,9 @@
 :root,
 :root[data-theme="light"] {
+  --bus-road: #cfc8b8;
+  --bus-line: #c62828;
+  --bus-casing: #ffffff;
+  --bus-ink: #ffffff;
   color-scheme: light;
 
   /* ---- Material 3 Color Roles (Brand-matched STN Mumbai: warm paper, ink, transit yellow) ---- */
@@ -69,6 +73,10 @@
 }
 
 :root[data-theme="dark"] {
+  --bus-road: #343a42;
+  --bus-line: #ff6f61;
+  --bus-casing: #1a0d0b;
+  --bus-ink: #2b0907;
   color-scheme: dark;
 
   --md-sys-color-primary: #ffd400;
@@ -134,6 +142,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
+    --bus-road: #343a42;
+    --bus-line: #ff6f61;
+    --bus-casing: #1a0d0b;
+    --bus-ink: #2b0907;
     color-scheme: dark;
 
     --md-sys-color-primary: #ffd400;
@@ -261,6 +273,10 @@
 
 /* ---- True AMOLED Pure-Black OLED Theme ---- */
 :root[data-theme="amoled"] {
+  --bus-road: #343a42;
+  --bus-line: #ff6f61;
+  --bus-casing: #1a0d0b;
+  --bus-ink: #2b0907;
   color-scheme: dark;
 
   --md-sys-color-primary: var(--accent, #ffd400);

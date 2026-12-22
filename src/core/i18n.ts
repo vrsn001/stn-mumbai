@@ -25,6 +25,7 @@ export interface UiStrings {
   travelTips: string;
   travelBy: string;
   both: string;
+  bus: string;
   tripTools: string;
   coachGuide: string;
   towardsTown: string;
@@ -68,6 +69,7 @@ const EN: UiStrings = {
   travelTips: 'Travel tips',
   travelBy: 'I travel by',
   both: 'Both',
+  bus: 'Bus',
   tripTools: 'Trip tools',
   coachGuide: 'Coach guide (12-car typical)',
   towardsTown: 'Towards city',
@@ -111,6 +113,7 @@ const MR: UiStrings = {
   travelTips: 'प्रवास टिप्स',
   travelBy: 'माझा प्रवास',
   both: 'दोन्ही',
+  bus: 'बस',
   tripTools: 'प्रवास साधने',
   coachGuide: 'डब्यांची स्थिती (१२ डबे अंदाजे)',
   towardsTown: 'शहराकडे',
@@ -154,6 +157,7 @@ const HI: UiStrings = {
   travelTips: 'यात्रा टिप्स',
   travelBy: 'मेरी यात्रा',
   both: 'दोनों',
+  bus: 'बस',
   tripTools: 'यात्रा टूल्स',
   coachGuide: 'कोच स्थिति (12 डिब्बे अनुमानित)',
   towardsTown: 'शहर की ओर',

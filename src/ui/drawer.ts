@@ -15,7 +15,7 @@ export type DrawerItem =
   | 'about';
 
 export interface DrawerController {
-  open: (state: { dark: boolean; lang?: UiLang; networks?: NetworkChoice }) => void;
+  open: (state: { dark: boolean; lang?: UiLang; networks?: NetworkChoice | 'bus' }) => void;
   close: () => void;
 }
 
@@ -56,7 +56,7 @@ function groups(dark: boolean, lang: UiLang): { title: string; rows: Row[] }[] {
 export function mountDrawer(
   dialogEl: HTMLElement,
   onSelect: (item: DrawerItem) => void,
-  onNetworks?: (choice: NetworkChoice) => void,
+  onNetworks?: (choice: NetworkChoice | 'bus') => void,
 ): DrawerController {
   dialogEl.classList.add('drawer');
   dialogEl.setAttribute('aria-label', 'Menu');
@@ -67,11 +67,12 @@ export function mountDrawer(
     const target = ev.target as HTMLElement;
     const choice = target.closest<HTMLElement>('[data-networks]');
     if (choice) {
-      // Stays open, so the change is visible and easy to undo.
+      // Bus is a page of its own. The others stay open, so the change is easy to undo.
+      if (choice.dataset.networks === 'bus') close();
       for (const btn of dialogEl.querySelectorAll('[data-networks]')) {
         btn.setAttribute('aria-pressed', String(btn === choice));
       }
-      onNetworks?.(choice.dataset.networks as NetworkChoice);
+      onNetworks?.(choice.dataset.networks as NetworkChoice | 'bus');
       return;
     }
     const item = target.closest<HTMLElement>('[data-drawer]')?.dataset.drawer as DrawerItem | undefined;
@@ -87,10 +88,11 @@ export function mountDrawer(
   return {
     open: ({ dark, lang = 'en', networks = 'both' }) => {
       const s = t(lang);
-      const choices: [NetworkChoice, string][] = [
+      const choices: [NetworkChoice | 'bus', string][] = [
         ['both', s.both],
         ['local', s.local],
         ['metro', s.metro],
+        ['bus', s.bus],
       ];
       morphHtml(
         dialogEl,

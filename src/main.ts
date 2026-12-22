@@ -46,6 +46,7 @@ import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountCoachGuide } from './ui/coachGuide';
 import { haptic, showToast } from './ui/dom';
+import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
@@ -57,8 +58,8 @@ import { mountSettings } from './ui/settings';
 import { mountSheet } from './ui/sheet';
 import { mountTicket } from './ui/ticket';
 
-type Tab = 'here' | 'route' | 'map' | 'lines';
-const TABS: Tab[] = ['here', 'route', 'map', 'lines'];
+type Tab = 'here' | 'route' | 'map' | 'lines' | 'bus';
+const TABS: Tab[] = ['here', 'route', 'map', 'lines', 'bus'];
 const DR_TICK_MS = 5_000;
 /** After the rider picks a network by hand, leave it alone for this long. */
 const RIDE_MANUAL_HOLD_MS = 20 * 60_000;
@@ -381,7 +382,12 @@ function switchRide(rideMode: StoreData['rideMode']): void {
 }
 
 /** Menu choice: show both networks, or make the whole app Local-only or Metro-only. */
-function chooseNetworks(networks: NetworkChoice): void {
+function chooseNetworks(networks: NetworkChoice | 'bus'): void {
+  if (networks === 'bus') {
+    navigate('bus');
+    return;
+  }
+  if (tab === 'bus') navigate('here');
   if (networks === store.networks) return;
   const before = store.rideMode;
   rideDetected = false;
@@ -457,7 +463,7 @@ const drawer = mountDrawer($('drawer'), (item) => {
 }, chooseNetworks);
 
 const header = mountHeader($('hdr'), {
-  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang, networks: store.networks }),
+  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang, networks: tab === 'bus' ? 'bus' : store.networks }),
   onOpenTicket: () => openTicket(),
   onGpsAction: handleGpsAction,
   onRideMode: switchRide,
@@ -824,6 +830,7 @@ const here = mountHere($('v-here'), idx, {
       route: s.tabRoute,
       map: s.tabMap,
       lines: s.tabLines,
+      bus: s.bus,
     };
     document.querySelectorAll<HTMLElement>('.tabs [data-tab]').forEach((el) => {
       const key = el.dataset.tab as Tab;
@@ -869,6 +876,8 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
   },
   onToast: toast,
 });
+
+const bus = mountBus($('v-bus'), idx, { onRequestGps: handleGpsAction });
 
 const map = mountMap($('v-map'), idx, {
   onSelectStation: openSheet,
@@ -1008,7 +1017,7 @@ function renderHere(): void {
 function renderAll(): void {
   evaluateAlarm();
   syncLiveTripNotification();
-  header.render({ tracker, gpsError, rideMode: store.rideMode, showSwitch: store.networks === 'both', rideDetected, lang: store.lang });
+  header.render({ tracker, gpsError, rideMode: store.rideMode, showSwitch: store.networks === 'both' && tab !== 'bus', rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
   document.documentElement.lang = store.lang ?? 'en';
   const navLabels = t(store.lang ?? 'en');
@@ -1027,6 +1036,7 @@ function renderAll(): void {
   else if (tab === 'map') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
   } else if (tab === 'lines') lines.render({ store });
+  else if (tab === 'bus') bus.render({ coord: tracker.estCoord ?? tracker.fix });
 }
 
 let lastRenderMinute = Math.floor(Date.now() / 60_000);
