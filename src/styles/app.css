@@ -644,14 +644,15 @@ button.inv:focus-visible,
 
 .strip .s {
   flex: none;
-  width: 84px;
+  width: var(--cell);
   text-align: center;
   font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: var(--md-ref-typeface-weight-medium);
   line-height: var(--lh-snug);
   position: relative;
   scroll-snap-align: center;
-  padding: 0 4px 2px;
+  padding: 0 2px 2px;
+  transition: color 400ms var(--md-sys-motion-easing-standard);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -709,7 +710,7 @@ button.inv:focus-visible,
 }
 
 .strip .s.me {
-  font-size: var(--md-sys-typescale-body-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
 }
 
 .here-lower {
@@ -739,13 +740,19 @@ button.inv:focus-visible,
 .wakelock-warn {
   display: none;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background: var(--warn);
-  color: var(--fixed-ink);
-  border-bottom: var(--b);
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 10px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: color-mix(in srgb, var(--warn) 20%, var(--card-bg));
+  color: var(--ink);
   font-weight: var(--md-ref-typeface-weight-medium);
   font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--lh-snug);
+}
+
+.wakelock-warn svg {
+  flex: none;
 }
 
 .wakelock-warn.on {
@@ -1543,17 +1550,38 @@ button.inv:focus-visible,
   opacity: 0.25;
 }
 
+/* Sized with --k, so the rider's dot is equally easy to find at every zoom. */
 #svg .me {
+  r: calc(7px * var(--k, 1));
   fill: var(--hi);
   stroke: var(--ink);
+  stroke-width: calc(3px * var(--k, 1));
+}
+
+#svg .me-rim {
+  r: calc(11px * var(--k, 1));
+  fill: var(--bg);
+}
+
+/* One slow ring that fades as it spreads. The dot itself stays solid and easy to find. */
+#svg .me-pulse {
+  r: calc(11px * var(--k, 1));
+  fill: var(--hi);
+  pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
-  animation: me-pulse 1.8s ease-in-out infinite;
+  animation: me-pulse 2.6s cubic-bezier(0.2, 0, 0.2, 1) infinite;
 }
 
 @keyframes me-pulse {
-  50% {
-    opacity: 0.55;
+  0% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
   }
 }
 
@@ -1592,11 +1620,11 @@ button.inv:focus-visible,
   pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
-  animation: sonar-ripple 1.6s var(--md-sys-motion-easing-emphasized-decel) infinite;
+  animation: sonar-ripple 2.4s var(--md-sys-motion-easing-emphasized-decel) infinite;
 }
 
 #svg .map-pick-pulse.delay {
-  animation-delay: 0.8s;
+  animation-delay: 1.2s;
 }
 
 #svg .map-pick-marker,
@@ -1642,6 +1670,7 @@ button.inv:focus-visible,
 }
 
 #svg .me-arrow {
+  transform: scale(var(--k, 1));
   pointer-events: none;
 }
 
@@ -3958,10 +3987,7 @@ input:focus {
 
 #svg .me-halo {
   fill: var(--hi);
-  fill-opacity: 0.18;
-  stroke: var(--hi);
-  stroke-opacity: 0.55;
-  stroke-width: 1.5;
+  fill-opacity: 0.14;
   pointer-events: none;
 }
 
@@ -3973,7 +3999,7 @@ input:focus {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(340px, calc(100% - 110px));
+  max-width: min(360px, calc(100% - 80px));
   padding: 8px 10px 8px 12px;
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--card-bg);
@@ -4043,7 +4069,8 @@ input:focus {
   border: 0;
 }
 
-.map-live-follow.on {
+.map-live-follow.on,
+#mapBox .map-live-follow.on:is(:hover, :active, :focus-visible) {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
@@ -5954,8 +5981,9 @@ a:focus:not(:focus-visible) {
   border-color: color-mix(in srgb, var(--lc) 35%, var(--md-sys-color-outline-variant));
 }
 
-/* Station strip: gliding train, faded stops behind it. 84px is the .s width. */
+/* Station strip: gliding train, faded stops behind it. */
 .strip {
+  --cell: 96px;
   position: relative;
   padding-top: 8px;
 }
@@ -5970,6 +5998,15 @@ a:focus:not(:focus-visible) {
 
 .strip .s.passed {
   color: var(--mut);
+}
+
+.strip .s::before,
+.strip .s i {
+  transition: opacity 400ms, background 300ms, transform 360ms var(--md-sys-motion-spring);
+}
+
+.strip .s.dest i {
+  transform: scale(1.2);
 }
 
 .strip .s.passed::before,
@@ -5990,8 +6027,9 @@ a:focus:not(:focus-visible) {
   background: var(--ink);
   color: var(--bg);
   box-shadow: 0 0 0 3px var(--hi);
-  transform: translateX(calc((var(--at, 0) + 0.5) * 84px - 15px));
-  transition: transform 900ms var(--md-sys-motion-easing-standard);
+  transform: translateX(calc((var(--at, 0) + 0.5) * var(--cell) - 15px));
+  /* Even speed, lasting until the next position: easing here would stop and start the train. */
+  transition: transform var(--glide, 900ms) linear;
   pointer-events: none;
 }
 
@@ -6058,6 +6096,13 @@ a:focus:not(:focus-visible) {
   background: transparent;
   box-shadow: none;
   overflow: visible;
+}
+
+.journey > .walk {
+  padding-left: 32px;
+  margin-left: 0;
+  border-left: 0;
+  border-radius: 0;
 }
 
 .journey > .jn-end {
@@ -6271,17 +6316,33 @@ a:focus:not(:focus-visible) {
 
 .live-eta-fill {
   flex: none;
+  position: relative;
   height: 12px;
   border-radius: 0;
+  overflow: hidden;
+  background: transparent;
+  transition: width 900ms var(--md-sys-motion-easing-emphasized);
+}
+
+/* The wave slides as one layer, so the browser never redraws it. */
+.live-eta-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -24px;
+  /* Text colour, so the wave shows on the yellow card too. */
+  background: var(--md-sys-color-on-primary-container);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
-  animation: wave-run 1.6s linear infinite;
+  animation: wave-run 1.8s linear infinite;
+}
+
+.alarm.arrived .live-eta-track {
+  display: none;
 }
 
 @keyframes wave-run {
   to {
-    -webkit-mask-position: 24px 0;
-    mask-position: 24px 0;
+    transform: translateX(24px);
   }
 }
 
@@ -7437,4 +7498,121 @@ details[open]::details-content {
   background: transparent;
   color: var(--ink);
   text-align: left;
+}
+
+/* The alarm card opens and closes in place, so the page below it slides instead of jumping. */
+.alarm {
+  overflow: clip;
+  transition: height 340ms var(--md-sys-motion-easing-emphasized), padding 340ms var(--md-sys-motion-easing-emphasized),
+    opacity 220ms, display 340ms allow-discrete;
+}
+.alarm.active {
+  animation: none;
+}
+.alarm[hidden] {
+  height: 0;
+  padding-block: 0;
+  opacity: 0;
+}
+@starting-style {
+  .alarm:not([hidden]) {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+}
+
+/* ===== Exits and gates ===== */
+.leg-gate {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-snug);
+}
+.gate-change {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+.gate-change > span {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.gate-change > .gate-use {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.gate-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.gate-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container);
+  color: var(--ink);
+  text-align: left;
+  transition: background 200ms, color 200ms;
+}
+.gate-row[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.gate-no {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.gate-near {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  font-weight: var(--md-ref-typeface-weight-regular);
+  line-height: var(--lh-snug);
+}
+.gate-mine {
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+.gate-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 8px;
+}
+.gate-form-row > * {
+  min-height: 48px;
+}
+.gate-form input {
+  width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+.gate-foot {
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--lh-text);
+  color: var(--md-sys-color-on-surface-variant);
 }

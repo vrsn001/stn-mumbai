@@ -22,6 +22,7 @@ import {
   syncCommunityCorridorReports,
   type CorridorTag,
 } from '../core/corridorStatus';
+import { gateLabel, myGate } from '../core/gates';
 import { fmtDist, fmtWalkOrDist, lumContrast } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
@@ -172,32 +173,42 @@ function formatTripHeadline(trip: ActiveTrip | null, alarm: AlarmStatus): string
     : `Final stop · ${alarm.targetName}`;
 }
 
-function isTrackingOrAlarming(input: HereRenderInput | null): boolean {
-  if (!input) return false;
-  return Boolean(
-    input.tracker.gpsActive ||
-      input.tracker.estimating ||
-      input.tracker.mode === 'demo' ||
-      input.alarm.active,
-  );
+/** Train position along the strip in station units: 2.5 is halfway from the third stop to the fourth. */
+/** The screen warning only matters when an alarm could be missed. */
+function alarmIsSet(input: { alarm: AlarmStatus } | null): boolean {
+  return Boolean(input?.alarm.active);
 }
 
-/** Train position along the strip in station units: 2.5 is halfway from the third stop to the fourth. */
+/** Until the train has moved, take the direction from the trip leg being ridden. */
+function withTripDirection(input: HereRenderInput, line: IndexedLine | null): HereRenderInput {
+  const { tracker, store } = input;
+  const leg = store.activeTrip?.plan.legs[store.activeTrip.activeLegIndex];
+  if (tracker.dir !== 0 || !line || !leg || leg.kind !== 'ride' || leg.lineId !== line.id || tracker.t === null) return input;
+  const start = line.stations.indexOf(leg.fromId);
+  const end = line.stations.indexOf(leg.toId);
+  if (start < 0 || end < 0 || start === end) return input;
+  const dir = end > start ? 1 : -1;
+  // Already at or past the last stop: the trip says nothing about where the train goes now.
+  if ((line.cumDist[end] - tracker.t) * dir <= 0) return input;
+  return { ...input, tracker: { ...tracker, dir } };
+}
+
 function stripPosition(tracker: TrackerState, line: IndexedLine): number | null {
   const r = tracker.state;
   if (!r || r.state === 'off') return null;
-  if (r.state === 'at' && r.stationId) {
-    const i = line.stations.indexOf(r.stationId);
-    if (i >= 0) return i;
-  }
+  const atStop = r.state === 'at' && r.stationId ? line.stations.indexOf(r.stationId) : -1;
   const at = tracker.t;
-  if (at == null || !Number.isFinite(at)) return null;
+  if (at == null || !Number.isFinite(at)) return atStop >= 0 ? atStop : null;
   const last = line.cumDist.length - 1;
   if (at <= line.cumDist[0]) return 0;
   for (let i = 0; i < last; i++) {
     const from = line.cumDist[i];
     const to = line.cumDist[i + 1];
-    if (at <= to) return to > from ? i + (at - from) / (to - from) : i;
+    if (at <= to) {
+      const u = to > from ? (at - from) / (to - from) : 0;
+      // Lingers at each stop and hurries in between, so the train never half-covers a stop's dot.
+      return i + u ** 3 / (u ** 3 + (1 - u) ** 3);
+    }
   }
   return last;
 }
@@ -315,7 +326,7 @@ export function mountHere(
       <div class="here-main">
         <div class="wakelock-warn" role="alert">
           ${iconAlert(16)}
-          <span>Screen unlocked or in the background. Keep this tab open for the alarm.</span>
+          <span>Keep STN. open with the screen on, or the alarm may not ring.</span>
         </div>
         <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
         <div class="commute-bar" hidden></div>
@@ -436,6 +447,7 @@ export function mountHere(
     el.classList.add(cls);
   };
   let stripLineId: string | null = null;
+  let lastTrainMove = 0;
   let lastScrolledStationId: string | null = null;
   let userWantsWakeLock = false;
   let wakeSentinel: WakeLockSentinelLike | null = null;
@@ -458,7 +470,7 @@ export function mountHere(
       if (wakeSentinel === sentinel) {
         wakeSentinel = null;
       }
-      if (!manualReleasing && (isTrackingOrAlarming(lastInput) || userWantsWakeLock)) {
+      if (!manualReleasing && (alarmIsSet(lastInput) || userWantsWakeLock)) {
         wakeWarnVisible = true;
       }
       manualReleasing = false;
@@ -482,7 +494,7 @@ export function mountHere(
       wakeWarnVisible = false;
       attachSentinelListener(sentinel);
     } catch {
-      if (isTrackingOrAlarming(lastInput)) {
+      if (alarmIsSet(lastInput)) {
         wakeWarnVisible = true;
       }
       callbacks.onToast?.('Could not keep screen awake');
@@ -510,7 +522,7 @@ export function mountHere(
   const onVisibilityChange = (): void => {
     if (typeof document === 'undefined') return;
     if (document.visibilityState === 'hidden') {
-      if (userWantsWakeLock || isTrackingOrAlarming(lastInput)) {
+      if (userWantsWakeLock || alarmIsSet(lastInput)) {
         wakeWarnVisible = true;
         syncWakeUi();
       }
@@ -711,11 +723,18 @@ export function mountHere(
       const sid = line.stations[i];
       el.classList.toggle('me', sid === curStationId);
       el.classList.toggle('dest', sid === destId);
-      el.classList.toggle('passed', at !== null && tracker.dir !== 0 && (i - at) * tracker.dir < 0);
+      el.classList.toggle('passed', at !== null && tracker.dir !== 0 && sid !== curStationId && (i - at) * tracker.dir < 0);
     });
     const trainEl = stripEl.querySelector<HTMLElement>('.strip-train')!;
     trainEl.hidden = at === null;
-    if (at !== null) trainEl.style.setProperty('--at', at.toFixed(3));
+    if (at !== null && at.toFixed(3) !== trainEl.style.getPropertyValue('--at')) {
+      // Glide for as long as positions usually take to arrive, so one move runs into the next.
+      const now = performance.now();
+      const gap = Math.max(400, Math.min(5200, now - lastTrainMove));
+      lastTrainMove = now;
+      trainEl.style.setProperty('--glide', `${Math.round(gap)}ms`);
+      trainEl.style.setProperty('--at', at.toFixed(3));
+    }
 
     if (curStationId && curStationId !== lastScrolledStationId) {
       lastScrolledStationId = curStationId;
@@ -856,7 +875,8 @@ export function mountHere(
     heroCrowdEl.title = `Platform crowd: ${label} · ${crowd.count} ${noun} · ${formatCrowdAge(crowd.updatedAt, nowMs)}`;
   };
 
-  const render = (input: HereRenderInput): void => {
+  const render = (raw: HereRenderInput): void => {
+    const input = withTripDirection(raw, raw.tracker.line ? idx.lineMap.get(raw.tracker.line) ?? null : null);
     lastInput = input;
     void syncStationCrowd().then((map) => {
       const sig = JSON.stringify(map);
@@ -1010,7 +1030,10 @@ export function mountHere(
       morphHtml(cellDistEl, `${esc(fmtDist(distM))}${isEst ? '<span class="est-badge">Estimated</span>' : ''}`);
     } else {
       setText(cellDistLabEl, 'Distance');
-      setText(cellDistEl, !isEst && Number.isFinite(r.distM) ? fmtDist(r.distM) : '—');
+      // Between stops `distM` is the distance to the track, not to the station named above.
+      const named = r.state === 'between' ? closestSegmentEnd(r) : null;
+      const toNamed = named ? r.nearby.find((n) => n.stationId === named)?.distM : r.distM;
+      setText(cellDistEl, !isEst && toNamed !== undefined && Number.isFinite(toNamed) ? fmtDist(toNamed) : '—');
     }
 
     if (isEst && line) {
@@ -1096,7 +1119,7 @@ export function mountHere(
     else if (thirdBtn.parentElement !== moreActsEl) moreActsEl.append(thirdBtn);
     actsEl.hidden = !showGpsPrimary && !showThirdPrimary;
 
-    if (!isTrackingOrAlarming(input) && !userWantsWakeLock) {
+    if (!alarmIsSet(input) && !userWantsWakeLock) {
       wakeWarnVisible = false;
     }
     syncWakeUi();
@@ -1134,10 +1157,14 @@ export function mountHere(
       : 'Off until you tap the stop where you get down.');
 
     // Live ETA slim animated progress bar inside active trip alarm
+    let arrived = false;
+    const tripGoesOn = Boolean(trip && hasMoreRideLegs(trip));
+    const gateHere = alarm.targetId ? myGate(alarm.targetId) : null;
     if (alarm.active) {
       const totalStops = trip?.plan.totalStops ?? 0;
       // Unknown until the direction of travel is known. Never read that as arriving.
       const left = alarm.stopsLeft ?? null;
+      arrived = left !== null && left <= 0 && r?.state === 'at' && r.stationId === alarm.targetId;
       const pct =
         left === null
           ? 8
@@ -1151,6 +1178,10 @@ export function mountHere(
           ? totalStops > 0
             ? `${totalStops} ${totalStops === 1 ? 'stop' : 'stops'} · starts when you move`
             : 'Starts when you move'
+          : arrived
+          ? tripGoesOn
+            ? 'Change trains here'
+            : `You have arrived${gateHere ? ` · take ${gateLabel(gateHere)}` : ''}`
           : left <= 0
           ? 'Arriving now'
           : tracker.speedMps != null && tracker.speedMps > 1 && alarm.distM != null && alarm.distM > 0
@@ -1178,8 +1209,9 @@ export function mountHere(
       alarmBtns.push('<button type="button" data-action="next-leg">Next leg</button>');
     }
     if (alarm.active) {
-      alarmBtns.push('<button type="button" data-action="clear-alarm">Clear</button>');
+      alarmBtns.push(`<button type="button" data-action="clear-alarm">${arrived && !tripGoesOn ? 'Done' : 'Clear'}</button>`);
     }
+    alarmEl.classList.toggle('arrived', arrived);
     morphHtml(alarmActsEl, alarmBtns.join(''));
 
     // Multi-leg journey progress bar

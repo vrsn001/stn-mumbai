@@ -37,7 +37,8 @@ import {
   toggleEstimating,
   type TrackerState,
 } from './core/tracker';
-import { fareBreakdown, missedStop, platformExitGuide } from './core/everyday';
+import { fareBreakdown, missedStop } from './core/everyday';
+import { exitTip } from './core/gates';
 import { createRideDetectState, detectRideMode, type RideDetectFix } from './core/rideDetect';
 import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
@@ -952,7 +953,9 @@ const lines = mountLines($('v-lines'), idx, {
 
 // ---- render loop --------------------------------------------------------
 function resolveAlarmExitGuide(targetId: string | null): string | null {
-  return platformExitGuide(targetId);
+  const trip = store.activeTrip;
+  const next = trip?.plan.legs[trip.activeLegIndex + 1];
+  return exitTip(targetId, next?.kind === 'walk' && next.fromId === targetId ? next.toId : null);
 }
 
 function evaluateAlarm(): void {

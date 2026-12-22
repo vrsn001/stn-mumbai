@@ -11,13 +11,13 @@ import {
   lastTrainBanner,
   leaveByText,
   localLabel,
-  platformExitGuide,
   routeShareText,
   routeShareUrl,
   shortLoopTrap,
   stationMatchesQuery,
   stationQueryRank,
 } from '../core/everyday';
+import { exitTip } from '../core/gates';
 import { lumContrast } from '../core/geo';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
@@ -195,10 +195,11 @@ export function mountRoute(
 
   const legHtml = (leg: RouteLeg, i: number, startMs: number, isChange: boolean): string => {
     if (leg.kind === 'walk') {
-      const tip = platformExitGuide(leg.fromId);
+      const tip = exitTip(leg.fromId, leg.toId);
       return `<li class="leg walk"><div class="c"></div><div class="b">
         ${nodeHtml(leg.fromId, startMs)}
-        <div class="leg-meta">Walk ~${fmtMin(leg.minutes)} min · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}${tip ? `<br>${esc(tip)}` : ''}</div>
+        <div class="leg-meta">Walk ~${fmtMin(leg.minutes)} min · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}</div>
+        ${tip ? `<div class="leg-gate">${esc(tip)}</div>` : ''}
       </div></li>`;
     }
     const line = idx.lineMap.get(leg.lineId);

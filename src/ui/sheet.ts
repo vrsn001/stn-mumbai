@@ -8,6 +8,7 @@ import {
   stationGuide,
   stepFreeNote,
 } from '../core/everyday';
+import { MY_GATE_MAX, changeGateNote, myGate, setMyGate, stationGates } from '../core/gates';
 import { lumContrast } from '../core/geo';
 import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
@@ -143,8 +144,9 @@ export function mountSheet(
         'station',
         [
           { id: 'go', label: 'Go', body: goHtml },
+          { id: 'exits', label: 'Exits', body: '<div class="sheet-guide sheet-exits"></div>' },
           { id: 'crowd', label: 'Crowd', body: crowdHtml },
-          { id: 'info', label: 'Info', body: '<div class="sheet-guide"></div>' },
+          { id: 'info', label: 'Info', body: '<div class="sheet-guide sheet-info"></div>' },
           { id: 'save', label: 'Save', body: saveHtml },
         ],
         'go',
@@ -157,7 +159,8 @@ export function mountSheet(
   const subEl = dialogEl.querySelector<HTMLElement>('.sheet-sub')!;
   const nameEl = dialogEl.querySelector<HTMLElement>('.hd .big')!;
   const linesEl = dialogEl.querySelector<HTMLElement>('.sheet-lines')!;
-  const guideEl = dialogEl.querySelector<HTMLElement>('.sheet-guide')!;
+  const guideEl = dialogEl.querySelector<HTMLElement>('.sheet-info')!;
+  const exitsEl = dialogEl.querySelector<HTMLElement>('.sheet-exits')!;
   const crowdStatusEl = dialogEl.querySelector<HTMLElement>('.crowd-status')!;
   const crowdRowEl = dialogEl.querySelector<HTMLElement>('.crowd-row')!;
   const crowdButtons = Array.from(dialogEl.querySelectorAll<HTMLButtonElement>('[data-crowd-level]'));
@@ -315,7 +318,6 @@ export function mountSheet(
     const trap = shortLoopTrap(stationId);
     if (trap) guideBits.push(`<div><span class="lab">Watch the board</span>${esc(trap)}</div>`);
     const exitGuide = platformExitGuide(stationId);
-    if (exitGuide) guideBits.push(`<div><span class="lab">Exit &amp; FOB (typical)</span>${esc(exitGuide)}</div>`);
     const guide = stationGuide(stationId);
     if (guide && guide !== exitGuide) guideBits.push(`<div>${esc(guide)}</div>`);
     if (primaryLine) {
@@ -336,6 +338,7 @@ export function mountSheet(
       );
     }
     guideEl.innerHTML = guideBits.join('') || '<div>No extra details for this station yet.</div>';
+    renderExits(stationId);
     selectTab(dialogEl, 'station', 'go');
 
     dirGridEl.hidden = true;
@@ -347,6 +350,56 @@ export function mountSheet(
     });
     openDialogSafe(dialogEl);
   };
+
+  const renderExits = (stationId: string): void => {
+    const mine = myGate(stationId);
+    const gates = stationGates(stationId);
+    const parts: string[] = [];
+    const changes = idx.transfersByStation.get(stationId) ?? [];
+    for (const c of changes) {
+      const to = idx.stationMap.get(c.to);
+      if (!to) continue;
+      const lineNames = [...new Set([...(idx.byStation.get(c.to) ?? [])].map((id) => shortLineName(idx.lineMap.get(id)?.name ?? id)))];
+      parts.push(
+        `<div class="gate-change"><b>Change to ${esc(to.name)}</b><span>${esc(lineNames.join(', '))} · ~${c.walkMin} min walk</span><span class="gate-use">${esc(changeGateNote(stationId, c.to) ?? 'Follow the station signs. No confirmed gate for this change.')}</span></div>`,
+      );
+    }
+    const usual = platformExitGuide(stationId);
+    if (usual) parts.push(`<div><span class="lab">Good to know</span>${esc(usual)}</div>`);
+    if (gates.length > 0) {
+      const rows = gates.map((gate) => {
+        const about = [gate.near, gate.stepFree ? 'Step-free' : '', gate.closed ? 'Reported closed' : ''].filter(Boolean).join(' · ');
+        return `<button type="button" class="gate-row" data-gate="${esc(gate.no)}" aria-pressed="${mine === gate.no}"><span class="gate-no">${esc(gate.no)}</span><span class="gate-near">${esc(about || 'Landmark not listed')}</span><span class="gate-mine">${mine === gate.no ? 'My gate' : ''}</span></button>`;
+      });
+      parts.push(`<div><span class="lab">Gates · tap the one you use</span><div class="gate-list">${rows.join('')}</div></div>`);
+    }
+    const typed = mine && !gates.some((gate) => gate.no === mine) ? mine : '';
+    parts.push(
+      `<form class="gate-form"><label class="lab" for="myGateInput">${gates.length > 0 ? 'Not listed? Add yours' : 'Your usual exit'}</label><div class="gate-form-row"><input id="myGateInput" name="gate" maxlength="${MY_GATE_MAX}" autocomplete="off" placeholder="B2 or West exit" value="${esc(typed)}"><button type="submit">Save</button></div></form>`,
+      `<p class="gate-foot">${gates.length > 0 ? 'This list may be incomplete, and gates open and close, so check the signs. Gate details: © OpenStreetMap contributors, Wikipedia (CC BY-SA), Free Press Journal.' : 'There is no published gate list for this station here yet.'} Your exit is shown when the alarm rings.</p>`,
+    );
+    exitsEl.innerHTML = parts.join('');
+  };
+
+  const onExitsClick = (event: Event): void => {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-gate]');
+    if (!row || !currentStationId) return;
+    const gate = row.dataset.gate!;
+    setMyGate(currentStationId, myGate(currentStationId) === gate ? null : gate);
+    renderExits(currentStationId);
+    exitsEl.querySelector<HTMLButtonElement>(`[data-gate="${gate}"]`)?.focus({ preventScroll: true });
+  };
+
+  const onExitsSubmit = (event: Event): void => {
+    event.preventDefault();
+    if (!currentStationId) return;
+    setMyGate(currentStationId, exitsEl.querySelector<HTMLInputElement>('input')!.value);
+    renderExits(currentStationId);
+    const saved = myGate(currentStationId);
+    exitsEl.querySelector<HTMLButtonElement>('.gate-form button')!.textContent = saved ? 'Saved' : 'Cleared';
+  };
+  exitsEl.addEventListener('click', onExitsClick);
+  exitsEl.addEventListener('submit', onExitsSubmit);
 
   const onDirGridClick = (event: Event): void => {
     const target = event.target as HTMLElement | null;

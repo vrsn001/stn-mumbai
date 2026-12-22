@@ -6,7 +6,6 @@ import {
   fastDecision,
   localLabel,
   nightNote,
-  platformExitGuide,
   routeShareText,
   routeShareUrl,
   shortLoopTrap,
@@ -836,12 +835,12 @@ export function mountMap(
       const markerAt = (id: string, role: 'from' | 'change' | 'to'): void => {
         const st = idx.stationMap.get(id);
         if (!st) return;
-        const fill = role === 'to' ? 'var(--ink)' : role === 'from' ? 'var(--hi)' : 'var(--bg)';
+        const fill = role === 'to' ? 'var(--ink)' : 'var(--bg)';
         const r = role === 'change' ? 6 : 7.5;
         const pulse =
-          role === 'change'
-            ? ''
-            : `<circle class="route-marker-pulse ${role}" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="${role === 'from' ? 'var(--hi)' : 'var(--ink)'}" stroke-width="2.2"/>`;
+          role === 'to'
+            ? `<circle class="route-marker-pulse to" cx="${st.mx}" cy="${st.my}" r="11" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`
+            : '';
         markers.push(
           `${pulse}<circle class="route-marker ${role}" cx="${st.mx}" cy="${st.my}" r="${r}" fill="${fill}" stroke="var(--ink)" stroke-width="2.6"/>`,
         );
@@ -1220,20 +1219,12 @@ export function mountMap(
       }
     }
 
-    const targetIdForExit =
-      st.state === 'at'
-        ? (st.stationId ?? null)
-        : st.state === 'between'
-          ? (tracker.dir < 0 ? (st.fromId ?? null) : (st.toId ?? null))
-          : (st.nearby[0]?.stationId ?? null);
-    const exitHint = platformExitGuide(targetIdForExit);
     const metaParts: string[] = [];
     if (nextDistM != null && Number.isFinite(nextDistM) && nextDistM > 0) {
       metaParts.push(fmtDist(nextDistM));
     }
-    if (speedLabel) metaParts.push(speedLabel);
     if (etaLabel) metaParts.push(etaLabel);
-    if (exitHint) metaParts.push(exitHint.split('.')[0] ?? exitHint);
+    if (speedLabel) metaParts.push(speedLabel);
 
     liveHudEl.hidden = false;
     liveHudEl.dataset.mode = badgeMode;
@@ -1250,12 +1241,22 @@ export function mountMap(
     );
   };
 
+  let meDrawn: { x: number; y: number; at: number } | null = null;
+  let meGlide: Animation | null = null;
   const renderMe = (tracker: TrackerState): void => {
     mePt = meSchematicPoint(idx, tracker);
     if (!mePt) {
-      setHtml(meLayerEl, '');
+      meLayerEl.replaceChildren();
+      meDrawn = null;
       return;
     }
+    const { x, y } = mePt;
+    if (!meLayerEl.firstElementChild) {
+      // The pulsing ring stays in place across updates, so its beat never restarts.
+      meLayerEl.innerHTML =
+        '<g class="me-move"><g class="me-around"></g><circle class="me-pulse" r="11"/><circle class="me-rim" r="11"/><circle class="me" r="7"/></g>';
+    }
+    const moveEl = meLayerEl.querySelector<SVGGElement>('.me-move')!;
     let halo = '';
     if (tracker.fix?.acc != null && Number.isFinite(tracker.fix.acc)) {
       const r = Math.min(42, Math.max(14, Math.round(tracker.fix.acc * 0.35)));
@@ -1266,10 +1267,30 @@ export function mountMap(
       const ahead = schematicPoint(idx, tracker.line, tracker.t + tracker.dir * 250);
       if (ahead && (ahead.x !== mePt.x || ahead.y !== mePt.y)) {
         const deg = (Math.atan2(ahead.y - mePt.y, ahead.x - mePt.x) * 180) / Math.PI;
-        arrow = `<path class="me-arrow" d="M 16 0 L 8 -7 L 10 0 L 8 7 Z" transform="translate(${mePt.x} ${mePt.y}) rotate(${deg.toFixed(1)})" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.2"/>`;
+        arrow = `<g transform="translate(${mePt.x} ${mePt.y}) rotate(${deg.toFixed(1)})"><path class="me-arrow" d="M 21 0 L 11 -8 L 13 0 L 11 8 Z" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.4"/></g>`;
       }
     }
-    setHtml(meLayerEl, `${halo}${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`);
+    setHtml(moveEl.querySelector<SVGGElement>('.me-around')!, `${halo}${arrow}`);
+    if (meDrawn && meDrawn.x === x && meDrawn.y === y) return;
+    for (const el of moveEl.querySelectorAll('.me, .me-rim, .me-pulse')) {
+      el.setAttribute('cx', String(x));
+      el.setAttribute('cy', String(y));
+    }
+    const now = performance.now();
+    if (meDrawn && typeof moveEl.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Glide from wherever the dot is on screen now. Long jumps (a new line, a new fix) just land.
+      const shown = new DOMMatrixReadOnly(getComputedStyle(moveEl).transform);
+      const dx = meDrawn.x + shown.e - x;
+      const dy = meDrawn.y + shown.f - y;
+      meGlide?.cancel();
+      if (Math.hypot(dx, dy) < 160) {
+        meGlide = moveEl.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0px, 0px)' }],
+          { duration: Math.max(400, Math.min(5200, now - meDrawn.at)), easing: 'linear' },
+        );
+      }
+    }
+    meDrawn = { x, y, at: now };
   };
 
   /** The trip's extent, padded so short hops keep some surroundings and end labels fit. */
