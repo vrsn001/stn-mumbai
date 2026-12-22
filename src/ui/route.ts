@@ -34,7 +34,7 @@ import {
   plainLabel,
   restoreFocusKey,
 } from './dom';
-import { iconClose, iconSearch, iconSwap } from './icons';
+import { iconClose, iconHome, iconSearch, iconSwap, iconWork } from './icons';
 
 export interface StationEntry {
   /** Primary station (first one with this name). */
@@ -48,6 +48,8 @@ export interface RouteRenderInput {
   store: StoreData;
   /** Nearest station to the rider's current (GPS or estimated) position, if known. */
   meStationId?: string | null;
+  /** Closest stations to the rider, nearest first. */
+  nearbyIds?: readonly string[];
 }
 
 export interface RouteCallbacks {
@@ -69,6 +71,7 @@ export interface RouteController {
 }
 
 const MAX_PICKER_ROWS = 80;
+const MAX_SUGGESTED = 3;
 
 function buildEntries(idx: NetworkIndex, opts?: LocateOptions): StationEntry[] {
   const groups = new Map<string, StationEntry>();
@@ -153,7 +156,7 @@ export function mountRoute(
       <input type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Station or line (e.g. Dadar, L3)" aria-label="Search stations">
       <button type="button" data-picker="close" aria-label="Close">${iconClose(18)}</button>
     </div>
-    <div class="picker-context"><span class="lab">Pick from</span></div>
+    <div class="picker-context"><span class="lab">Pick start</span></div>
     <div class="picker-quick"></div>
     <div class="picker-list" role="listbox" aria-label="Stations"></div>
   `;
@@ -362,9 +365,12 @@ export function mountRoute(
   const renderQuick = (): void => {
     const store = last?.store;
     const chips: string[] = [];
-    if (last?.meStationId) chips.push('<button type="button" data-quick="me">Me</button>');
-    if (store?.home) chips.push('<button type="button" data-quick="home">Home</button>');
-    if (store?.work) chips.push('<button type="button" data-quick="work">Work</button>');
+    const saved = (kind: 'home' | 'work', label: string, id: string): string =>
+      `<button type="button" data-quick="${kind}">${kind === 'home' ? iconHome(16) : iconWork(16)}<span>${label} · ${esc(stationName(id))}</span></button>`;
+    const startsAtMe = !customPickCb && pickerFor === 'to' && last?.meStationId === store?.routeFrom;
+    if (last?.meStationId && !startsAtMe) chips.push('<button type="button" data-quick="me">Me</button>');
+    if (store?.home) chips.push(saved('home', 'Home', store.home));
+    if (store?.work) chips.push(saved('work', 'Work', store.work));
     for (const pin of store?.pins ?? []) {
       chips.push(`<button type="button" data-quick="pin" data-pin="${esc(pin.stationId)}">${esc(pin.label)}</button>`);
     }
@@ -385,19 +391,41 @@ export function mountRoute(
       return;
     }
     const selectedId = customPickCb ? null : pickerFor === 'from' ? last?.store.routeFrom : last?.store.routeTo;
-    listEl.innerHTML = entries
-      .slice(0, MAX_PICKER_ROWS)
-      .map(
-        (e) => {
+    const rowHtml = (e: StationEntry): string => {
           const local = last?.store.showLocalNames ? localLabel(e.station.id) : null;
           const selected = Boolean(selectedId && e.ids.includes(selectedId));
           return `<div class="row" role="option" aria-selected="${selected}" tabindex="0" data-station="${esc(e.station.id)}">
           <div class="n">${esc(e.station.name)}${local ? `<div class="local-name">${esc(local)}</div>` : ''}</div>
           <div class="d">${chipsForLines(e.lines)}</div>
         </div>`;
-        },
-      )
-      .join('');
+    };
+    const allHtml = entries.slice(0, MAX_PICKER_ROWS).map(rowHtml).join('');
+    if (inputEl.value.trim()) {
+      listEl.innerHTML = allHtml;
+      return;
+    }
+
+    // Nothing typed yet: recent trips and nearby stations before the full A–Z list.
+    const otherEnd = customPickCb ? null : pickerFor === 'to' ? last?.store.routeFrom : last?.store.routeTo;
+    const used = new Set<StationEntry>();
+    const section = (title: string, ids: readonly string[]): string => {
+      const picked: StationEntry[] = [];
+      for (const id of ids) {
+        const entry = entries.find((e) => e.ids.includes(id));
+        if (!entry || used.has(entry) || (otherEnd && entry.ids.includes(otherEnd))) continue;
+        used.add(entry);
+        picked.push(entry);
+        if (picked.length === MAX_SUGGESTED) break;
+      }
+      return picked.length > 0
+        ? `<div class="picker-sec" role="presentation">${title}</div>${picked.map(rowHtml).join('')}`
+        : '';
+    };
+    const recentIds = loadRecentRoutes().map((r) => (pickerFor === 'from' && !customPickCb ? r.fromId : r.toId));
+    const suggestedHtml = section('Recent', recentIds) + section('Nearby', last?.nearbyIds ?? []);
+    listEl.innerHTML = suggestedHtml
+      ? `${suggestedHtml}<div class="picker-sec" role="presentation">All stations</div>${allHtml}`
+      : allHtml;
   };
 
   const closePicker = (): void => {
@@ -408,7 +436,7 @@ export function mountRoute(
   const openPicker = (which: 'from' | 'to'): void => {
     customPickCb = null;
     pickerFor = which;
-    pickerContextEl.textContent = which === 'from' ? 'Pick from' : 'Pick to';
+    pickerContextEl.textContent = which === 'from' ? 'Pick start' : 'Pick destination';
     pickerEl.setAttribute('aria-label', which === 'from' ? 'Pick start station' : 'Pick destination station');
     inputEl.value = '';
     renderQuick();
@@ -531,20 +559,17 @@ export function mountRoute(
   const onPickerKey = (ev: KeyboardEvent): void => {
     const target = ev.target as HTMLElement | null;
     const row = target?.closest<HTMLElement>('[data-station]');
+    const rows = Array.from(listEl.querySelectorAll<HTMLElement>('[data-station]'));
+    const rowAt = row ? rows.indexOf(row) : -1;
     if (ev.key === 'Escape') {
       closePicker();
     } else if (ev.key === 'ArrowDown') {
       ev.preventDefault();
-      const next = row
-        ? row.nextElementSibling?.closest<HTMLElement>('[data-station]')
-        : listEl.querySelector<HTMLElement>('[data-station]');
-      next?.focus();
+      rows[rowAt + 1]?.focus();
     } else if (ev.key === 'ArrowUp') {
       if (row) {
         ev.preventDefault();
-        const prev = row.previousElementSibling?.closest<HTMLElement>('[data-station]');
-        if (prev) prev.focus();
-        else inputEl.focus();
+        (rows[rowAt - 1] ?? inputEl).focus();
       }
     } else if (ev.key === 'Enter' || (ev.key === ' ' && row)) {
       const first = row ?? listEl.querySelector<HTMLElement>('[data-station]');

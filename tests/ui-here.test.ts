@@ -344,13 +344,11 @@ describe('Here View (here.ts)', () => {
     expect(callbacks.onNextLeg).toHaveBeenCalledTimes(1);
     expect(callbacks.onClearAlarm).toHaveBeenCalledTimes(1);
 
-    // Quick commute bar
-    const commuteBar = container.querySelector<HTMLElement>('.commute-bar')!;
-    expect(commuteBar.hidden).toBe(false);
-    const homeBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="home"]')!;
-    const workBtn = commuteBar.querySelector<HTMLButtonElement>('[data-commute="work"]')!;
-    expect(homeBtn.textContent).toContain('→ Home: Andheri');
-    expect(workBtn.textContent).toContain('→ Work: BKC');
+    // Home / Work tiles
+    const homeBtn = container.querySelector<HTMLButtonElement>('[data-quick-tile="home"]')!;
+    const workBtn = container.querySelector<HTMLButtonElement>('[data-quick-tile="work"]')!;
+    expect(homeBtn.textContent).toContain('Andheri');
+    expect(workBtn.textContent).toContain('BKC');
     homeBtn.click();
     workBtn.click();
     expect(callbacks.onQuickCommute).toHaveBeenNthCalledWith(1, 'home');
@@ -483,7 +481,7 @@ describe('Here View (here.ts)', () => {
     const firstTile = view.querySelector<HTMLElement>('.quick-tile')!;
     expect(firstTile.dataset.quickTile).toBe('work');
     expect(firstTile.classList.contains('is-suggested')).toBe(true);
-    expect(firstTile.textContent).toMatch(/Churchgate · ~\d+ min/);
+    expect(firstTile.textContent).toMatch(/~\d+ min · Churchgate/);
 
     localStorage.setItem(
       'stn-station-crowd',
@@ -499,6 +497,19 @@ describe('Here View (here.ts)', () => {
     expect(view.querySelector('.is-suggested')).toBeNull();
 
     localStorage.removeItem('stn-station-crowd');
+    here.destroy();
+  });
+
+  it('does not claim to be arriving while the stops left are unknown', () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const here = mountHere(view, idx, makeNoopHereCallbacks());
+    const base = evaluateTripAlarm(idx, null, null, false, createTrackerState());
+    const alarm = { ...base, active: true, targetId: 'r_andheri', targetName: 'Andheri', stopsLeft: null };
+    here.render({ tracker: createTrackerState(), store: defaultStore(), alarm });
+    expect(view.querySelector('.live-eta-meta')?.textContent).toBe('Starts when you move');
+    here.render({ tracker: createTrackerState(), store: defaultStore(), alarm: { ...alarm, stopsLeft: 0 } });
+    expect(view.querySelector('.live-eta-meta')?.textContent).toBe('Arriving now');
     here.destroy();
   });
 

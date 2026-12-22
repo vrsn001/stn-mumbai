@@ -656,8 +656,7 @@ const here = mountHere($('v-here'), idx, {
   onOpenRouteSearch: () => {
     const from = currentStationId();
     if (from) setStore({ routeFrom: from });
-    navigate('route');
-    route.openPicker('to');
+    openDestinationSearch();
   },
   onPinCommute: (stationId) => {
     const from = currentStationId();
@@ -889,6 +888,21 @@ function syncLiveTripNotification(): void {
   });
 }
 
+function renderRoute(): void {
+  route.render({
+    store,
+    meStationId: currentStationId(),
+    nearbyIds: tracker.state?.nearby.map((n) => n.stationId) ?? [],
+  });
+}
+
+/** Opens Route with the destination picker up. The tab switches on hashchange, so render first. */
+function openDestinationSearch(): void {
+  renderRoute();
+  navigate('route');
+  route.openPicker('to');
+}
+
 function renderAll(): void {
   evaluateAlarm();
   syncLiveTripNotification();
@@ -910,7 +924,7 @@ function renderAll(): void {
     }
   });
   if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
-  else if (tab === 'route') route.render({ store, meStationId: currentStationId() });
+  else if (tab === 'route') renderRoute();
   else if (tab === 'map') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
   } else lines.render({ store });
@@ -985,8 +999,7 @@ document.addEventListener('keydown', (ev) => {
         map.focusStation(stationId);
       });
     } else {
-      navigate('route');
-      route.openPicker('to');
+      openDestinationSearch();
     }
   } else if (ev.key === 't' || ev.key === 'T') {
     setStore({ theme: effectiveTheme(store.theme) === 'dark' ? 'light' : 'dark' });

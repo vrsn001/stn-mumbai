@@ -202,77 +202,82 @@ export function mountHere(
   callbacks: HereCallbacks,
 ): HereController {
   container.innerHTML = `
-    <div class="status">
-      <span class="status-label">No position yet</span>
-      <span class="status-acc"></span>
+    <div class="here-top">
+      <button type="button" class="where-to-pill" data-action="open-route" aria-label="Where are you going? Search for a destination station">
+        <span class="where-to-ic" aria-hidden="true">${iconSearch(18)}</span>
+        <span class="where-to-copy">
+          <span class="where-to-title">Where are you going?</span>
+          <span class="where-to-sub">Search a station · fastest route</span>
+        </span>
+        <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
+      </button>
+      <div class="quick-grid" role="group" aria-label="Saved trips"></div>
     </div>
-    <div class="corridor-bar" hidden></div>
-    <div class="hero">
-      <div class="lab hero-pre">Standby</div>
-      <div class="hero-title">
-        <div class="big hero-name">Start tracking</div>
-        <span class="leg-crowd hero-crowd" hidden></span>
+    <div class="first-hint" hidden>
+      <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
+      <button type="button" class="first-hint-close" data-action="dismiss-hint" aria-label="Dismiss tip">×</button>
+    </div>
+    <div class="live-card">
+      <div class="status">
+        <span class="status-label">No position yet</span>
+        <span class="status-acc"></span>
       </div>
-      <div class="hero-local local-name"></div>
-      <div class="lines hero-lines"></div>
-      <div class="hero-snap"></div>
+      <div class="night-banner here-night" role="status" hidden></div>
+      <div class="hero">
+        <div class="lab hero-pre">Standby</div>
+        <div class="hero-title">
+          <div class="big hero-name">Start tracking</div>
+          <span class="leg-crowd hero-crowd" hidden></span>
+        </div>
+        <div class="hero-local local-name"></div>
+        <div class="lines hero-lines"></div>
+        <div class="hero-snap"></div>
+        <div class="corridor-bar" hidden></div>
+      </div>
+      <div class="cells" hidden>
+        <div><div class="lab">Next</div><div class="val cell-next">—</div></div>
+        <div><div class="lab cell-dist-lab">Distance</div><div class="val cell-dist">—</div></div>
+        <div><div class="lab">Speed</div><div class="val cell-spd">—</div></div>
+      </div>
     </div>
-    <div class="night-banner here-night" role="status" hidden></div>
+    <div class="acts">
+      <button type="button" class="inv" data-action="toggle-gps">Start GPS</button>
+    </div>
+    <div class="walk-timer-bar" hidden role="status" aria-live="polite">
+      <div class="walk-timer-main">
+        <span class="lab walk-timer-label">Transfer walk</span>
+        <span class="walk-timer-time">0:00</span>
+      </div>
+      <div class="walk-timer-acts">
+        <button type="button" data-action="walk-next">Next leg</button>
+        <button type="button" data-action="walk-stop">Dismiss</button>
+      </div>
+    </div>
+    <div class="alarm">
+      <div class="t">
+        <div class="lab alarm-kind-lab">Stop alarm</div>
+        <div class="big alarm-title">Off</div>
+        <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
+      </div>
+      <div class="alarm-acts"></div>
+      <div class="trip-progress" hidden aria-label="Trip progress"></div>
+    </div>
     <p class="ride-cue"></p>
-    <div class="cells">
-      <div><div class="lab">Next</div><div class="val cell-next">—</div></div>
-      <div><div class="lab cell-dist-lab">Distance</div><div class="val cell-dist">—</div></div>
-      <div><div class="lab">Speed</div><div class="val cell-spd">—</div></div>
-    </div>
     <div class="strip-lab lab" hidden>Tap your stop below. That is the only tap that matters.</div>
     <div class="strip" style="display:none"></div>
     <div class="here-lower">
       <div class="here-main">
-        <button type="button" class="where-to-pill" data-action="open-route" aria-label="Where are you going? Search for a destination station">
-          <span class="where-to-ic" aria-hidden="true">${iconSearch(18)}</span>
-          <span class="where-to-copy">
-            <span class="where-to-title">Where are you going?</span>
-            <span class="where-to-sub">Search a station · fastest route</span>
-          </span>
-          <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
-        </button>
-        <div class="first-hint" hidden>
-          <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
-          <button type="button" class="first-hint-close" data-action="dismiss-hint" aria-label="Dismiss tip">×</button>
-        </div>
-        <div class="acts">
-          <button type="button" class="inv" data-action="toggle-gps">Start GPS</button>
-        </div>
         <div class="wakelock-warn" role="alert">
           ${iconAlert(16)}
           <span>Screen unlocked or in the background. Keep this tab open for the alarm.</span>
         </div>
-        <div class="walk-timer-bar" hidden role="status" aria-live="polite">
-          <div class="walk-timer-main">
-            <span class="lab walk-timer-label">Transfer walk</span>
-            <span class="walk-timer-time">0:00</span>
-          </div>
-          <div class="walk-timer-acts">
-            <button type="button" data-action="walk-next">Next leg</button>
-            <button type="button" data-action="walk-stop">Dismiss</button>
-          </div>
-        </div>
-        <div class="alarm">
-          <div class="t">
-            <div class="lab alarm-kind-lab">Stop alarm</div>
-            <div class="big alarm-title">Off</div>
-            <div class="lab alarm-msg">Pick a station or plan a route: it buzzes one stop before.</div>
-          </div>
-          <div class="alarm-acts"></div>
-          <div class="trip-progress" hidden aria-label="Trip progress"></div>
-        </div>
         <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
-        <div class="quick-grid" aria-label="Quick actions"></div>
         <div class="smart-commute-cue" hidden></div>
         <div class="commute-bar" hidden></div>
         <details class="more-tools">
           <summary>More</summary>
           <div class="more-acts">
+            <button type="button" data-action="open-coach-guide">Coach guide</button>
             <button type="button" data-action="toggle-wake" aria-pressed="false">Screen on</button>
             <button type="button" data-action="act-third">Demo ride</button>
             <button type="button" data-action="test-alarm">Test alarm</button>
@@ -354,6 +359,7 @@ export function mountHere(
     nearbyFoldEl.open = true;
   }
   const actsEl = container.querySelector<HTMLElement>('.acts')!;
+  const cellsEl = container.querySelector<HTMLElement>('.cells')!;
   const cellNextEl = container.querySelector<HTMLElement>('.cell-next')!;
   const cellDistLabEl = container.querySelector<HTMLElement>('.cell-dist-lab')!;
   const cellDistEl = container.querySelector<HTMLElement>('.cell-dist')!;
@@ -497,7 +503,7 @@ export function mountHere(
       return;
     }
 
-    const parts: string[] = ['<span class="lab">Corridor</span>'];
+    const parts: string[] = [];
 
     if (ambiguousId) {
       const altLine = idx.lineMap.get(ambiguousId);
@@ -530,27 +536,15 @@ export function mountHere(
     corridorEl.hidden = false;
   };
 
+  /** Extra saved stations. Home and Work live in the quick tiles at the top. */
   const renderCommuteBar = (store: StoreData): void => {
-    const homeSt = store.home ? idx.stationMap.get(store.home) : undefined;
-    const workSt = store.work ? idx.stationMap.get(store.work) : undefined;
-
-    if (!homeSt && !workSt && store.pins.length === 0) {
+    if (store.pins.length === 0) {
       commuteEl.hidden = true;
       commuteEl.innerHTML = '';
       return;
     }
 
     const buttons: string[] = [];
-    if (homeSt) {
-      buttons.push(
-        `<button type="button" data-commute="home">${iconHome(16)}<span>→ Home: ${esc(homeSt.name)}</span></button>`,
-      );
-    }
-    if (workSt) {
-      buttons.push(
-        `<button type="button" data-commute="work">${iconWork(16)}<span>→ Work: ${esc(workSt.name)}</span></button>`,
-      );
-    }
     for (const pin of store.pins) {
       const pinSt = idx.stationMap.get(pin.stationId);
       if (!pinSt) continue;
@@ -952,6 +946,7 @@ export function mountHere(
     }
 
     // 4. Metric cells
+    cellsEl.hidden = !r;
     cellNextEl.textContent = nextStation
       ? nextStation.name
       : r?.state === 'between' && r.toId
@@ -1082,15 +1077,22 @@ export function mountHere(
     // Live ETA slim animated progress bar inside active trip alarm
     if (alarm.active) {
       const totalStops = trip?.plan.totalStops ?? 0;
-      const left = alarm.stopsLeft ?? 0;
+      // Unknown until the direction of travel is known. Never read that as arriving.
+      const left = alarm.stopsLeft ?? null;
       const pct =
-        totalStops > 0
+        left === null
+          ? 8
+          : totalStops > 0
           ? Math.max(8, Math.min(100, Math.round(((totalStops - Math.max(0, left)) / totalStops) * 100)))
           : left <= 1
             ? 92
             : 45;
       const etaText =
-        left <= 0
+        left === null
+          ? totalStops > 0
+            ? `${totalStops} ${totalStops === 1 ? 'stop' : 'stops'} · starts when you move`
+            : 'Starts when you move'
+          : left <= 0
           ? 'Arriving now'
           : tracker.speedMps != null && tracker.speedMps > 1 && alarm.distM != null && alarm.distM > 0
             ? `~${Math.max(1, Math.round(alarm.distM / tracker.speedMps / 60))} min · ${left} ${left === 1 ? 'stop' : 'stops'} left`
@@ -1187,7 +1189,7 @@ export function mountHere(
       coachCardEl.innerHTML = '';
     }
 
-    // Blinkit / Swiggy-style 2x2 Quick Action Grid with live ETAs
+    // Home / Work tiles with live ETAs
     const curId =
       r && r.state !== 'off'
         ? r.state === 'at'
@@ -1217,26 +1219,18 @@ export function mountHere(
         : null;
     const suggested = promoted && store[promoted] ? promoted : null;
     const commuteTile = (target: 'home' | 'work'): string => {
-      const destName = target === suggested ? idx.stationMap.get(store[target] ?? '')?.name : null;
+      const destName = idx.stationMap.get(store[target] ?? '')?.name;
       const eta = etaFor(store[target]);
-      const sub = destName && destName !== eta ? `${destName} · ${eta}` : eta;
+      const sub = destName && destName !== eta ? `${eta} · ${destName}` : eta;
       return `
       <button type="button" class="quick-tile${target === suggested ? ' is-suggested' : ''}" data-quick-tile="${target}">
+        <span class="qt-ic" aria-hidden="true">${target === 'home' ? iconHome(18) : iconWork(18)}</span>
         <span class="qt-lab">${target === 'home' ? 'Go Home' : 'Go Work'}</span>
         <span class="qt-sub">${esc(sub)}</span>
       </button>`;
     };
-    const quickHtml = `
-      ${suggested === 'work' ? commuteTile('work') + commuteTile('home') : commuteTile('home') + commuteTile('work')}
-      <button type="button" class="quick-tile" data-action="open-coach-guide">
-        <span class="qt-lab">Coach guide</span>
-        <span class="qt-sub">Ladies · 1st · D</span>
-      </button>
-      <button type="button" class="quick-tile" data-quick-tile="map">
-        <span class="qt-lab">Live Map</span>
-        <span class="qt-sub">Local + Metro</span>
-      </button>
-    `;
+    const quickHtml =
+      suggested === 'work' ? commuteTile('work') + commuteTile('home') : commuteTile('home') + commuteTile('work');
     if (quickGridEl.dataset.sig !== quickHtml) {
       quickGridEl.dataset.sig = quickHtml;
       quickGridEl.innerHTML = quickHtml;
@@ -1384,9 +1378,8 @@ export function mountHere(
     if (qtBtn) {
       const kind = qtBtn.dataset.quickTile;
       if (kind === 'home' || kind === 'work') {
-        callbacks.onQuickCommute?.(kind);
-      } else if (kind === 'map') {
-        if (typeof location !== 'undefined') location.hash = '#map';
+        void requestNotificationPermission();
+        callbacks.onQuickCommute(kind);
       }
       return;
     }

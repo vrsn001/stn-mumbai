@@ -134,7 +134,7 @@ describe('Route station picker', () => {
     const { container, picker, cb } = mountRouteHarness({ routeFrom: 'r_churchgate' });
 
     container.querySelector<HTMLElement>('[data-pick="from"]')!.click();
-    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick from');
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick start');
     const input = picker.querySelector<HTMLInputElement>('input')!;
     input.value = 'Churchgate';
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -152,8 +152,51 @@ describe('Route station picker', () => {
     expect(document.activeElement).toBe(container.querySelector('[data-pick="from"]'));
 
     container.querySelector<HTMLElement>('[data-pick="to"]')!.click();
-    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick to');
+    expect(picker.querySelector('.picker-context .lab')?.textContent).toBe('Pick destination');
     expect(picker.getAttribute('aria-label')).toBe('Pick destination station');
+  });
+
+  it('lists recent and nearby stations before A–Z, and only until you type', () => {
+    localStorage.setItem(
+      'stn-recent-routes',
+      JSON.stringify([{ fromId: 'r_andheri', toId: 'r_dadar', ts: 1 }]),
+    );
+    const container = document.createElement('section');
+    const picker = document.createElement('dialog');
+    document.body.append(container, picker);
+    const route = mountRoute(container, picker, idx, {
+      onPatch: vi.fn(),
+      onStartTrip: vi.fn(),
+      onShowOnMap: vi.fn(),
+      onOpenTicket: vi.fn(),
+    });
+    route.render({
+      store: { ...defaultStore(), routeFrom: 'r_andheri', home: 'r_borivali' },
+      meStationId: 'r_andheri',
+      nearbyIds: ['r_andheri', 'r_dadar', 'r_jogeshwari'],
+    });
+    route.openPicker('to');
+
+    const titles = () => [...picker.querySelectorAll('.picker-sec')].map((el) => el.textContent);
+    const ids = () => [...picker.querySelectorAll<HTMLElement>('[data-station]')].map((el) => el.dataset.station);
+    expect(titles()).toEqual(['Recent', 'Nearby', 'All stations']);
+    // The start station is skipped, and Dadar is not repeated under Nearby.
+    expect(ids().slice(0, 2)).toEqual(['r_dadar', 'r_jogeshwari']);
+    expect(picker.querySelector('[data-quick="home"]')?.textContent).toBe('Home · Borivali');
+    expect(picker.querySelector('[data-quick="me"]')).toBeNull();
+
+    // Arrow keys step over section headings.
+    const rows = [...picker.querySelectorAll<HTMLElement>('[data-station]')];
+    rows[0].focus();
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(rows[1]);
+
+    const input = picker.querySelector<HTMLInputElement>('input')!;
+    input.value = 'thane';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(titles()).toEqual([]);
+    localStorage.removeItem('stn-recent-routes');
+    route.destroy();
   });
 
   it('restores focus to the SHOW STOPS control after toggling stops', () => {
