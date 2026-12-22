@@ -9,3 +9,4 @@ coverage/
 .impeccable/hook.cache.json
 .vercel
 .env*
+.idea/
