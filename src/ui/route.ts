@@ -30,6 +30,7 @@ import {
   closeDialogSafe,
   esc,
   isDialogOpen,
+  morphHtml,
   openDialogSafe,
   plainLabel,
   restoreFocusKey,
@@ -244,6 +245,10 @@ export function mountRoute(
     </ol>`;
   };
 
+  /** One tappable row: the short answer up front, the explanation inside. */
+  const fold = (answer: string, about: string, bodyHtml: string): string =>
+    `<details class="info-fold"><summary><span class="info-copy"><span class="lab">${esc(about)}</span><span class="info-answer">${esc(answer)}</span></span></summary><div class="info-body">${bodyHtml}</div></details>`;
+
   const emptyState = (kicker: string, title: string, copy: string): string =>
     `<div class="res-empty"><div class="lab">${esc(kicker)}</div><div class="empty-title">${esc(title)}</div><p class="empty-copy">${esc(copy)}</p></div>`;
 
@@ -330,19 +335,27 @@ export function mountRoute(
           <button type="button" data-route-action="ticket">Buy in Mumbai One</button>
           <button type="button" data-route-action="share">Share route</button>
         </div>
-        ${decision ? `<div class="day-note"><span class="lab">${esc(plainLabel(decision.verdict))}</span>${esc(decision.detail)}</div>` : ''}
-        ${trap ? `<div class="day-note"><span class="lab">Watch the board</span>${esc(trap)}</div>` : ''}
-        <div class="day-note"><span class="lab">Fare estimate</span>${fareHtml}</div>
-        <div class="leave-row">
-          <label class="lab" for="arriveBy">Arrive by</label>
-          <input id="arriveBy" type="time" data-arrive value="${esc(arriveBy)}" aria-label="Arrive by">
-        </div>
-        <div class="day-note leave-by">${esc(leave)}</div>`;
+        <div class="more-info">
+          ${decision ? fold(plainLabel(decision.verdict), 'Fast or slow', esc(decision.detail)) : ''}
+          ${trap ? fold('Check the board', 'Before you board', esc(trap)) : ''}
+          ${fold(fares.summary, 'Fare estimate', fareHtml)}
+          ${fold(
+            'Plan by arrival time',
+            'When to leave',
+            `<div class="leave-row">
+              <label class="lab" for="arriveBy">Arrive by</label>
+              <input id="arriveBy" type="time" data-arrive value="${esc(arriveBy)}" aria-label="Arrive by">
+            </div>
+            <div class="leave-by">${esc(leave)}</div>`,
+          )}
+        </div>`;
     }
 
     const fromName = stationName(store.routeFrom);
     const toName = stationName(store.routeTo);
-    container.innerHTML = `
+    morphHtml(
+      container,
+      `
       <div class="form">
         <div class="r-title">Route</div>
         <div class="route-fields">
@@ -364,12 +377,12 @@ export function mountRoute(
           <button type="button" data-speed="slow" data-focus-key="speed-slow" class="${store.trainSpeed === 'slow' ? 'on' : ''}" aria-pressed="${store.trainSpeed === 'slow'}">Slow only</button>
         </div>`
         }
-        ${store.lastTrip ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);min-height:46px">Reverse last trip</button>' : ''}
+        ${store.lastTrip && !plan ? '<button type="button" data-route-action="reverse" data-focus-key="reverse" style="width:100%;border:var(--b);min-height:46px">Reverse last trip</button>' : ''}
         ${(() => {
           const recents = loadRecentRoutes().filter(
             (r) => idx.stationMap.has(r.fromId) && idx.stationMap.has(r.toId),
           );
-          if (recents.length === 0) return '';
+          if (plan || recents.length === 0) return '';
           return `<div class="recent-routes" aria-label="Recent trips">${recents
             .map((r) => {
               const fn = idx.stationMap.get(r.fromId)?.name ?? r.fromId;
@@ -394,8 +407,9 @@ export function mountRoute(
         if (alerts.length === 0) return '';
         return `<div class="route-live-alert" role="status">Live rider reports: ${esc(alerts.join(' · '))}. Consider Slow or allow extra buffer.</div>`;
       })()}
-      <div class="res">${results}</div>
-    `;
+      <div class="res" data-key="${esc([store.routeFrom, store.routeTo, store.trainSpeed].join('|'))}">${results}</div>
+    `,
+    );
     restoreFocusKey(container, focusKey);
   };
 

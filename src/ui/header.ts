@@ -1,13 +1,11 @@
 import { t, type UiLang } from '../core/i18n';
 import type { RideMode } from '../core/locate';
-import type { ThemeMode } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { msr } from './m3Icon';
 
 export interface HeaderRenderInput {
   tracker: TrackerState;
   gpsError?: string | null;
-  theme: ThemeMode;
   rideMode?: RideMode;
   /** True while the current mode came from GPS rather than a tap. */
   rideDetected?: boolean;
@@ -15,9 +13,8 @@ export interface HeaderRenderInput {
 }
 
 export interface HeaderCallbacks {
-  onToggleTheme: () => void;
+  onOpenMenu?: () => void;
   onOpenTicket: () => void;
-  onOpenSettings?: () => void;
   onGpsAction?: () => void;
   onRideMode?: (mode: RideMode) => void;
 }
@@ -30,22 +27,6 @@ export interface HeaderController {
 interface PillStatus {
   dotClass: string;
   label: string;
-}
-
-function escLabel(val: string): string {
-  return val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function resolveEffectiveTheme(theme: ThemeMode): 'light' | 'dark' {
-  if (theme === 'dark' || theme === 'amoled') return 'dark';
-  if (theme === 'auto') {
-    const prefersDark =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
-    return prefersDark ? 'dark' : 'light';
-  }
-  return 'light';
 }
 
 function resolveGpsPill(tracker: TrackerState, gpsError?: string | null): PillStatus {
@@ -68,7 +49,7 @@ function resolveGpsPill(tracker: TrackerState, gpsError?: string | null): PillSt
 }
 
 /**
- * Mounts the sticky signal-box header bar with live GPS pill, theme toggle, and Mumbai One ticket button.
+ * Mounts the sticky signal-box header bar with menu button, live GPS pill and Mumbai One ticket button.
  */
 export function mountHeader(
   headerEl: HTMLElement,
@@ -77,15 +58,14 @@ export function mountHeader(
   headerEl.classList.add('top');
   headerEl.innerHTML = `
     <div class="top-row">
+      <button type="button" class="menu-btn" aria-label="Open menu">
+        ${msr('menu')}
+      </button>
       <div class="brand">STN.</div>
       <button type="button" class="gps" aria-label="Start live location" title="Tap to start or check live location">
         <span class="dot"></span>
         <md-circular-progress class="gps-spin" indeterminate hidden aria-hidden="true"></md-circular-progress>
         <span class="gps-text">GPS off</span>
-      </button>
-      <button type="button" class="theme-btn" aria-label="Switch theme"></button>
-      <button type="button" class="settings-btn" aria-label="Open Settings" title="Settings">
-        ${msr('settings')}
       </button>
       <button type="button" class="ticket-btn" aria-label="Buy ticket in Mumbai One">
         ${msr('confirmation_number')}<span>Ticket</span>
@@ -98,19 +78,16 @@ export function mountHeader(
     <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
 
+  headerEl.querySelector<HTMLElement>('.menu-btn')!.addEventListener('click', () => callbacks.onOpenMenu?.());
   const gpsBtn = headerEl.querySelector<HTMLButtonElement>('.gps')!;
   const dotEl = headerEl.querySelector<HTMLElement>('.dot')!;
   const spinEl = headerEl.querySelector<HTMLElement>('.gps-spin')!;
   const gpsTextEl = headerEl.querySelector<HTMLElement>('.gps-text')!;
-  const themeBtn = headerEl.querySelector<HTMLButtonElement>('.theme-btn')!;
-  const settingsBtn = headerEl.querySelector<HTMLButtonElement>('.settings-btn')!;
   const ticketBtn = headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!;
   const switchEl = headerEl.querySelector<HTMLElement>('.ride-switch')!;
   const noteEl = headerEl.querySelector<HTMLElement>('.ride-note')!;
 
   const onGpsClick = () => callbacks.onGpsAction?.();
-  const onThemeClick = () => callbacks.onToggleTheme();
-  const onSettingsClick = () => callbacks.onOpenSettings?.();
   const onTicketClick = () => callbacks.onOpenTicket();
   const onSwitchClick = (ev: Event): void => {
     if (suppressNextClick) {
@@ -166,8 +143,6 @@ export function mountHeader(
   };
 
   gpsBtn.addEventListener('click', onGpsClick);
-  themeBtn.addEventListener('click', onThemeClick);
-  settingsBtn.addEventListener('click', onSettingsClick);
   ticketBtn.addEventListener('click', onTicketClick);
   switchEl.addEventListener('click', onSwitchClick);
   switchEl.addEventListener('pointerdown', onSwitchDown);
@@ -190,6 +165,7 @@ export function mountHeader(
     }
     const ticketLabel = ticketBtn.querySelector('span:not(.msr)');
     if (ticketLabel) ticketLabel.textContent = s.ticket;
+    noteEl.classList.toggle('is-detected', Boolean(input.rideDetected));
     noteEl.textContent = input.rideDetected
       ? `${rideMode === 'metro' ? s.metro : s.local} detected from your GPS. Tap to change.`
       : rideMode === 'metro'
@@ -225,21 +201,10 @@ export function mountHeader(
           : 'Enable live location permission',
     );
     gpsBtn.classList.toggle('is-err', Boolean(input.gpsError));
-
-    const effective = resolveEffectiveTheme(input.theme);
-    if (effective === 'dark') {
-      themeBtn.innerHTML = `${msr('light_mode')}<span>${escLabel(s.day)}</span>`;
-      themeBtn.setAttribute('aria-label', 'Switch to Daylight theme');
-    } else {
-      themeBtn.innerHTML = `${msr('dark_mode')}<span>${escLabel(s.night)}</span>`;
-      themeBtn.setAttribute('aria-label', 'Switch to Night Coach theme');
-    }
   };
 
   const destroy = (): void => {
     gpsBtn.removeEventListener('click', onGpsClick);
-    themeBtn.removeEventListener('click', onThemeClick);
-    settingsBtn.removeEventListener('click', onSettingsClick);
     ticketBtn.removeEventListener('click', onTicketClick);
     switchEl.removeEventListener('click', onSwitchClick);
     switchEl.removeEventListener('pointerdown', onSwitchDown);

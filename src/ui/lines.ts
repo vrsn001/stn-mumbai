@@ -7,7 +7,7 @@ import { lineTimetable } from '../core/everyday';
 import { lumContrast } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
-import { captureFocusKey, esc, restoreFocusKey, shortLineName } from './dom';
+import { captureFocusKey, esc, morphHtml, restoreFocusKey, shortLineName } from './dom';
 
 export interface LinesRenderInput {
   store: StoreData;
@@ -16,7 +16,6 @@ export interface LinesRenderInput {
 export interface LinesCallbacks {
   onPatch: (patch: Partial<StoreData>) => void;
   onSelectStation: (stationId: string) => void;
-  onOpenCoachGuide?: () => void;
 }
 
 export interface LinesController {
@@ -73,17 +72,15 @@ export function mountLines(
     );
     const metroToggles =
       store.rideMode === 'metro'
-        ? `<div class="ln-toggles">
+        ? `<details class="info-fold ln-filter"><summary><span class="info-answer">Upcoming and suspended lines</span></summary><div class="ln-toggles">
         <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">Show upcoming (Line 4)</button>
         <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Include suspended (Monorail)</button>
-      </div>`
+      </div></details>`
         : '';
-    const coachBtn = callbacks.onOpenCoachGuide
-      ? `<div class="ln-toggles"><button type="button" data-open-coach-guide class="cg-lines-launch">Coach &amp; Ladies guide (Local + Metro)</button></div>`
-      : '';
     void syncCommunityCorridorReports();
-    container.innerHTML = `
-      ${coachBtn}
+    morphHtml(
+      container,
+      `
       ${metroToggles}
       ${lines
         .map((line) => {
@@ -96,10 +93,6 @@ export function mountLines(
           const liveBadge = community
             ? `<span class="ln-live-badge tag-${esc(community.tag)}">${esc(corridorTagLabel(community.tag))} (${community.count})</span>`
             : '';
-          const hoursBadge =
-            tt && tt.firstTrain !== '—'
-              ? `<span class="ln-hours">${esc(tt.firstTrain)}–${esc(tt.lastTrain)}</span>`
-              : '';
           const noteText = compactStatusNote(line, first, lastName);
           const ttRow =
             isOpen && tt
@@ -119,25 +112,21 @@ export function mountLines(
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
               <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
                 <span class="sw" style="background:${esc(line.color)};color:${lumContrast(line.color)}">${esc(line.code)}</span>
-                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}${liveBadge}</b><span>${esc(first)} – ${esc(lastName)}${esc(noteText)}${hoursBadge}</span></span>
+                <span class="nm"><b>${esc(shortLineName(line.name))}${statusBadge(line)}${liveBadge}</b><span>${esc(first)} – ${esc(lastName)}${esc(noteText)}</span></span>
                 <span class="ct" aria-label="${line.stations.length} stations">${line.stations.length}</span>
               </button>
               <div class="list" id="${esc(listId)}">${stationRows}</div>
             </div>`;
         })
         .join('')}
-    `;
+    `,
+    );
     restoreFocusKey(container, focusKey);
   };
 
   const onClick = (ev: Event): void => {
     const target = ev.target as HTMLElement | null;
     if (!target) return;
-
-    if (target.closest('[data-open-coach-guide]')) {
-      callbacks.onOpenCoachGuide?.();
-      return;
-    }
 
     const toggle = target.closest<HTMLElement>('[data-toggle]');
     if (toggle && last) {

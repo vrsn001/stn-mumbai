@@ -14,7 +14,8 @@ import {
   toggleEstimating,
 } from '../src/core/tracker';
 import { advanceTripLeg, createActiveTrip } from '../src/core/trip';
-import { closeDialogSafe, esc, lineChipsHtml, openDialogSafe, showToast } from '../src/ui/dom';
+import { closeDialogSafe, esc, lineChipsHtml, morphHtml, openDialogSafe, showToast } from '../src/ui/dom';
+import { mountDrawer } from '../src/ui/drawer';
 import { mountHeader } from '../src/ui/header';
 import { mountHere } from '../src/ui/here';
 import { mountSheet } from '../src/ui/sheet';
@@ -133,20 +134,19 @@ describe('Sticky Header (header.ts)', () => {
     document.body.innerHTML = '<header class="top"></header>';
   });
 
-  it('renders brand, live status pills, theme button, and ticket button', () => {
+  it('renders brand, live status pills, menu button, and ticket button', () => {
     const headerEl = document.querySelector<HTMLElement>('header.top')!;
-    const onToggleTheme = vi.fn();
+    const onOpenMenu = vi.fn();
     const onOpenTicket = vi.fn();
     const onGpsAction = vi.fn();
 
-    const header = mountHeader(headerEl, { onToggleTheme, onOpenTicket, onGpsAction });
+    const header = mountHeader(headerEl, { onOpenMenu, onOpenTicket, onGpsAction });
 
     const base = createTrackerState();
-    header.render({ tracker: base, theme: 'light' });
+    header.render({ tracker: base });
     expect(headerEl.querySelector('.brand')?.textContent).toBe('STN.');
     expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS off');
-    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('Night');
-    expect(headerEl.querySelector('.theme-btn .msr')).not.toBeNull();
+    expect(headerEl.querySelector('.menu-btn .msr')).not.toBeNull();
     expect(headerEl.querySelector('.ticket-btn')?.textContent).toContain('Ticket');
     expect(headerEl.querySelector('.ticket-btn .msr')).not.toBeNull();
     expect(headerEl.querySelector('.ride-switch')?.getAttribute('data-mode')).toBe('local');
@@ -159,39 +159,38 @@ describe('Sticky Header (header.ts)', () => {
       idx,
       { lat: versova.lat, lng: versova.lng, acc: 15, time: 1_000 },
     );
-    header.render({ tracker: liveTracker, theme: 'dark' });
+    header.render({ tracker: liveTracker });
     expect(headerEl.querySelector('.gps')?.textContent).toContain('GPS live');
     expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
-    expect(headerEl.querySelector('.theme-btn')?.textContent).toContain('Day');
 
     // ESTIMATED
     const manualEst = setManualPosition(base, idx, 'm3_bkc', 'L3', 1, 1_000);
-    header.render({ tracker: manualEst, theme: 'light' });
+    header.render({ tracker: manualEst });
     expect(headerEl.querySelector('.gps')?.textContent).toContain('Estimated');
     expect(headerEl.querySelector('.dot')?.classList.contains('est')).toBe(true);
 
     // MANUAL (static)
     const manualStatic = setManualPosition(base, idx, 'm3_bkc', 'L3', 0, 1_000);
-    header.render({ tracker: manualStatic, theme: 'light' });
+    header.render({ tracker: manualStatic });
     expect(headerEl.querySelector('.gps')?.textContent).toContain('Manual');
     expect(headerEl.querySelector('.dot')?.classList.contains('manual')).toBe(true);
 
     // DEMO RIDE
     const demoTracker = onGpsFix(base, idx, { lat: versova.lat, lng: versova.lng, acc: 10, time: 1_000 }, undefined, 'demo');
-    header.render({ tracker: demoTracker, theme: 'light' });
+    header.render({ tracker: demoTracker });
     expect(headerEl.querySelector('.gps')?.textContent).toContain('Demo ride');
     expect(headerEl.querySelector('.dot')?.classList.contains('on')).toBe(true);
 
     // GPS ERROR
-    header.render({ tracker: base, gpsError: 'Location blocked', theme: 'light' });
+    header.render({ tracker: base, gpsError: 'Location blocked' });
     expect(headerEl.querySelector('.gps')?.textContent).toContain('Location blocked');
     expect(headerEl.querySelector('.dot')?.classList.contains('err')).toBe(true);
     headerEl.querySelector<HTMLButtonElement>('.gps')!.click();
     expect(onGpsAction).toHaveBeenCalledTimes(1);
 
-    headerEl.querySelector<HTMLButtonElement>('.theme-btn')!.click();
+    headerEl.querySelector<HTMLButtonElement>('.menu-btn')!.click();
     headerEl.querySelector<HTMLButtonElement>('.ticket-btn')!.click();
-    expect(onToggleTheme).toHaveBeenCalledTimes(1);
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
     expect(onOpenTicket).toHaveBeenCalledTimes(1);
 
     header.destroy();
@@ -575,33 +574,78 @@ describe('Here View (here.ts)', () => {
     here.destroy();
   });
 
-  it('opens NEARBY by default on desktop but not on mobile', () => {
-    const makeMatchMedia = (matchesDesktop: boolean): typeof window.matchMedia =>
-      vi.fn((query: string) => ({
-        matches: matchesDesktop && query.includes('min-width: 1024px'),
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })) as unknown as typeof window.matchMedia;
+  it('keeps Nearby, Tips, Tools and Helplines on their own pages until opened', () => {
+    const container = document.querySelector<HTMLElement>('#v-here')!;
+    const here = mountHere(container, idx, makeNoopHereCallbacks());
+    const page = (id: string): HTMLElement => container.querySelector<HTMLElement>(`[data-page="${id}"]`)!;
 
-    try {
-      const container = document.querySelector<HTMLElement>('#v-here')!;
-      vi.stubGlobal('matchMedia', makeMatchMedia(true));
-      const desktop = mountHere(container, idx, makeNoopHereCallbacks());
-      expect(container.querySelector<HTMLDetailsElement>('.nearby-fold')!.open).toBe(true);
-      desktop.destroy();
+    expect(here.isPageOpen()).toBe(false);
+    container.querySelector<HTMLButtonElement>('[data-open-page="nearby"]')!.click();
+    expect(page('nearby').hasAttribute('open')).toBe(true);
 
-      vi.stubGlobal('matchMedia', makeMatchMedia(false));
-      const mobile = mountHere(container, idx, makeNoopHereCallbacks());
-      expect(container.querySelector<HTMLDetailsElement>('.nearby-fold')!.open).toBe(false);
-      mobile.destroy();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    here.openPage('help');
+    expect(page('nearby').hasAttribute('open')).toBe(false);
+    expect(page('help').querySelector('a[href="tel:112"]')).not.toBeNull();
+
+    page('help').querySelector<HTMLButtonElement>('[data-action="close-page"]')!.click();
+    expect(here.isPageOpen()).toBe(false);
+    here.destroy();
+  });
+});
+
+describe('Navigation drawer (drawer.ts)', () => {
+  it('opens, reports the chosen item and closes', () => {
+    document.body.innerHTML = '<dialog id="drawer"></dialog>';
+    const el = document.querySelector<HTMLElement>('#drawer')!;
+    const onSelect = vi.fn();
+    const drawer = mountDrawer(el, onSelect);
+    drawer.open({ dark: false });
+    expect(el.hasAttribute('open')).toBe(true);
+    expect(el.querySelector('[data-drawer="theme"]')?.textContent).toContain('Night');
+    el.querySelector<HTMLButtonElement>('[data-drawer="settings"]')!.click();
+    expect(onSelect).toHaveBeenCalledWith('settings');
+    expect(el.hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('morphHtml (dom.ts)', () => {
+  it('keeps unchanged elements, open folds and ripples in place', () => {
+    const el = document.createElement('div');
+    morphHtml(el, '<details><summary>A</summary>1</details><button class="x">Go</button>');
+    const details = el.querySelector('details')!;
+    const btn = el.querySelector('button')!;
+    details.open = true;
+    btn.dataset.mdRipple = '1';
+    btn.append(document.createElement('md-ripple'));
+
+    morphHtml(el, '<details><summary>A</summary>2</details><button class="y">Stop</button><p>new</p>');
+    expect(el.querySelector('details')).toBe(details);
+    expect(details.open).toBe(true);
+    expect(details.textContent).toBe('A2');
+    expect(el.querySelector('button')).toBe(btn);
+    expect(btn.className).toBe('y');
+    expect(btn.textContent).toBe('Stop');
+    expect(btn.querySelector('md-ripple')).not.toBeNull();
+    expect(el.querySelector('p')?.textContent).toBe('new');
+  });
+
+  it('replaces an element whose data-key changed, and drops extras', () => {
+    const el = document.createElement('div');
+    morphHtml(el, '<div data-key="a">x</div><i></i>');
+    const first = el.firstElementChild;
+    morphHtml(el, '<div data-key="b">x</div>');
+    expect(el.firstElementChild).not.toBe(first);
+    expect(el.children).toHaveLength(1);
+  });
+
+  it('creates SVG children in the SVG namespace', () => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    morphHtml(g, '<circle r="2"/>');
+    const circle = g.firstElementChild!;
+    expect(circle.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    morphHtml(g, '<circle r="3"/>');
+    expect(g.firstElementChild).toBe(circle);
+    expect(circle.getAttribute('r')).toBe('3');
   });
 });
 

@@ -22,6 +22,8 @@ export interface UiStrings {
   helplines: string;
   testAlarm: string;
   batterySaver: string;
+  travelTips: string;
+  tripTools: string;
   coachGuide: string;
   towardsTown: string;
   awayFromTown: string;
@@ -58,9 +60,11 @@ const EN: UiStrings = {
   stopDemo: 'Stop demo',
   more: 'More',
   nearby: 'Nearby',
-  helplines: 'Helplines & free info',
+  helplines: 'Helplines & SOS',
   testAlarm: 'Test alarm',
   batterySaver: 'Battery saver',
+  travelTips: 'Travel tips',
+  tripTools: 'Trip tools',
   coachGuide: 'Coach guide (12-car typical)',
   towardsTown: 'Towards city',
   awayFromTown: 'Away from city',
@@ -100,6 +104,8 @@ const MR: UiStrings = {
   helplines: 'हेल्पलाईन व मोफत माहिती',
   testAlarm: 'अलार्म तपासा',
   batterySaver: 'बॅटरी बचत',
+  travelTips: 'प्रवास टिप्स',
+  tripTools: 'प्रवास साधने',
   coachGuide: 'डब्यांची स्थिती (१२ डबे अंदाजे)',
   towardsTown: 'शहराकडे',
   awayFromTown: 'शहराबाहेर',
@@ -139,6 +145,8 @@ const HI: UiStrings = {
   helplines: 'हेल्पलाइन व मुफ्त जानकारी',
   testAlarm: 'अलार्म जांचें',
   batterySaver: 'बैटरी सेवर',
+  travelTips: 'यात्रा टिप्स',
+  tripTools: 'यात्रा टूल्स',
   coachGuide: 'कोच स्थिति (12 डिब्बे अनुमानित)',
   towardsTown: 'शहर की ओर',
   awayFromTown: 'शहर से बाहर',

@@ -925,10 +925,6 @@ button.inv:focus-visible,
   list-style: none;
 }
 
-.more-tools summary::-webkit-details-marker {
-  display: none;
-}
-
 .more-tools summary::before {
   content: '+';
   display: inline-block;
@@ -4067,48 +4063,6 @@ input:focus {
   color: var(--md-sys-color-on-primary);
 }
 
-.map-nearby-split {
-  position: absolute;
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
-  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
-  z-index: 5;
-  max-width: 480px;
-  margin-inline: auto;
-  display: flex;
-  gap: 6px;
-}
-
-.map-nearby-split[hidden] {
-  display: none;
-}
-
-.map-nearby-split-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 36px;
-  padding: 5px 10px;
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--card-bg);
-  color: var(--ink);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: var(--md-sys-elevation-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.map-nearby-split:not([hidden]) ~ .map-pick-pill {
-  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 110px);
-}
-
-.map-nearby-split:not([hidden]) ~ .mctl {
-  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 160px);
-  max-height: calc(100% - 220px);
-}
-
 /* Here: side-by-side Local & Metro nearby cards */
 .nb-split {
   display: grid;
@@ -6482,6 +6436,378 @@ a:focus:not(:focus-visible) {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* ===== Navigation drawer, sub-pages and folds ===== */
+.top .menu-btn {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+}
+.top .gps {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+.ride-note:not(.is-detected) {
+  display: none;
+}
+:root {
+  --header-h: 104px;
+}
+:root:has(.ride-note.is-detected) {
+  --header-h: 134px;
+}
+
+.drawer,
+.subpage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+}
+.drawer:not([open]),
+.subpage:not([open]) {
+  display: none;
+}
+.drawer::backdrop,
+.subpage::backdrop {
+  background: var(--md-sys-color-scrim);
+}
+.drawer-card {
+  width: min(320px, 84vw);
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--md-sys-elevation-4);
+  animation: drawer-in var(--dur-slow) var(--md-sys-motion-easing-emphasized-decel);
+}
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes subpage-in {
+  from { transform: translateX(48px); opacity: 0; }
+}
+.drawer-hd {
+  padding: 8px 16px 12px;
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.drawer-group + .drawer-group {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.drawer-title {
+  padding: 8px 16px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.drawer-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  text-align: left;
+}
+
+/* A sub-page opened from another tab shows only the page, not Here behind it. */
+#v-here.page-open:not(.on) {
+  display: block;
+}
+#v-here.page-open:not(.on) > :not(dialog) {
+  display: none !important;
+}
+.subpage-card {
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: subpage-in var(--dur-slow) var(--md-sys-motion-easing-emphasized-decel);
+}
+.subpage-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+}
+.subpage-hd h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.subpage-back {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+}
+.subpage-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 4px calc(24px + env(safe-area-inset-bottom));
+}
+
+.here-lower {
+  display: block;
+}
+.here-lower .here-main {
+  border-right: 0;
+}
+.page-links {
+  display: grid;
+  margin: 12px 12px 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.page-link {
+  min-height: 60px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.page-link + .page-link {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.page-link-ic {
+  flex: none;
+  display: inline-flex;
+  color: var(--md-sys-color-primary);
+}
+.page-link-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.page-link-title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.page-link-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.info-fold {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.info-fold > summary,
+.coach-fold > summary {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.info-fold > summary {
+  padding: 8px 16px;
+}
+.info-fold > summary::-webkit-details-marker,
+.coach-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.info-fold > summary::after,
+.coach-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px 0;
+  border: solid var(--md-sys-color-on-surface-variant);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 260ms var(--md-sys-motion-spring);
+}
+.info-fold[open] > summary::after,
+.coach-fold[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.info-copy {
+  min-width: 0;
+  display: grid;
+}
+.info-body {
+  padding: 0 16px 14px;
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+}
+.info-body .leave-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.info-body .leave-by {
+  margin-top: 8px;
+}
+.ln-filter .ln-toggles {
+  margin: 0;
+  padding: 0 12px 12px;
+}
+.coach-bar-card {
+  padding-block: 4px;
+}
+
+/* Map: one options button, everything else is behind it. */
+.map-key-toggle {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-key-wrap .map-layer-pill {
+  position: relative;
+  inset: auto;
+  pointer-events: auto;
+}
+.map-key-toggle[aria-expanded="false"] ~ .map-layer-pill,
+.map-pick-pill[hidden] {
+  display: none;
+}
+.map-live-hud {
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+}
+@media (max-width: 1023px) {
+  .mctl {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+  }
+  #mapBox:has(.map-pick-pill:not([hidden])) .mctl {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 126px);
+  }
+  .mctl button {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  /* Pinch zooms on a phone. The buttons stay available with the options open. */
+  #mapBox:has(.map-key-toggle[aria-expanded="false"]) .mctl :is([data-map="zoom-in"], [data-map="zoom-out"], [data-map="frame"]) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  :root,
+  :root:has(.ride-note.is-detected) {
+    --header-h: 110px;
+  }
+  .page-links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 1023px) {
+  #mapBox:has(.map-key-toggle[aria-expanded="true"]) .map-live-hud {
+    display: none;
+  }
+  #mapBox:has(.map-key-toggle[aria-expanded="true"]) .mctl {
+    display: flex;
+    max-height: none;
+  }
+  .map-pick-text {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+@media (min-width: 1024px) {
+  #mapBox {
+    height: calc(100dvh - var(--header-h) - env(safe-area-inset-top));
+  }
+  .page-link:nth-child(2) {
+    border-top: 0;
+  }
+}
+.subpage .day-board {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.help-acts .help-sos,
+.help-acts .help-sos:hover:not(:disabled) {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+/* The map fills the screen exactly, so the page behind it never scrolls. */
+main:has(> #v-map.on) {
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  main:has(> #v-map.on) {
+    padding-bottom: 0;
+  }
+}
+
+/* Snackbars use the top layer, so undo the browser's popover box. */
+.toast[popover] {
+  top: auto;
+  width: auto;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-card,
+  .subpage-card {
+    animation: none;
   }
 }
 

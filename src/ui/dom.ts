@@ -134,6 +134,66 @@ export function openDialogSafe(dlg: HTMLElement | null | undefined): void {
   dlg.classList.add('on');
 }
 
+/** Sets text only when it differs, so live ticks leave a settled page alone. */
+export function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/** Added by the ripple installer, never part of rendered markup. */
+const isRipple = (n: Node): boolean => n.nodeName === 'MD-RIPPLE';
+
+function canPatch(a: Node, b: Node): boolean {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+  if (!(a instanceof Element) || !(b instanceof Element)) return true;
+  return a.id === b.id && a.getAttribute('data-key') === b.getAttribute('data-key');
+}
+
+function patchAttributes(el: Element, next: Element): void {
+  const focused = el === document.activeElement;
+  for (const { name, value } of [...next.attributes]) {
+    if (el.getAttribute(name) === value) continue;
+    el.setAttribute(name, value);
+    if (name === 'value' && el instanceof HTMLInputElement && !focused) el.value = value;
+  }
+  for (const { name } of [...el.attributes]) {
+    // Whether a fold is open belongs to the reader, not the renderer.
+    const keep = name === 'data-md-ripple' || (name === 'open' && el.nodeName === 'DETAILS');
+    if (!keep && !next.hasAttribute(name)) el.removeAttribute(name);
+  }
+}
+
+function patchChildren(el: Element, next: ParentNode & Node): void {
+  const old = [...el.childNodes].filter((n) => !isRipple(n));
+  const tail = [...el.childNodes].find(isRipple) ?? null;
+  const fresh = [...next.childNodes];
+  fresh.forEach((node, i) => {
+    const cur = old[i];
+    if (!cur) {
+      el.insertBefore(node, tail);
+    } else if (!canPatch(cur, node)) {
+      el.replaceChild(node, cur);
+    } else if (cur instanceof Element && node instanceof Element) {
+      patchAttributes(cur, node);
+      patchChildren(cur, node);
+    } else if (cur.nodeValue !== node.nodeValue) {
+      cur.nodeValue = node.nodeValue;
+    }
+  });
+  for (const extra of old.slice(fresh.length)) extra.remove();
+}
+
+/**
+ * Like setting `innerHTML`, but touches only what changed. Live updates then never restart
+ * animations, drop focus, close folds or make the page blink. Give an element a `data-key`
+ * to force a fresh one when it stands for something new.
+ */
+export function morphHtml(el: Element, html: string): void {
+  const tpl = document.createElement('template');
+  const isSvg = el.namespaceURI === 'http://www.w3.org/2000/svg';
+  tpl.innerHTML = isSvg ? `<svg>${html}</svg>` : html;
+  patchChildren(el, isSvg ? tpl.content.firstElementChild! : tpl.content);
+}
+
 /**
  * Closes a `<dialog>` (or fallback overlay) safely across browsers and jsdom.
  */
@@ -208,6 +268,16 @@ export function showToast(
     toastEl.append(btn);
   }
   toastEl.classList.add('on');
+  // Top layer, so it also shows above an open sub-page.
+  if (typeof toastEl.showPopover === 'function') {
+    toastEl.popover = 'manual';
+    try {
+      toastEl.hidePopover();
+      toastEl.showPopover();
+    } catch {
+      // Not connected yet. The class alone still shows it.
+    }
+  }
 
   const existingTimer = toastTimers.get(toastEl);
   if (existingTimer !== undefined) {

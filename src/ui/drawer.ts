@@ -1,0 +1,101 @@
+import { t, type UiLang } from '../core/i18n';
+import { closeDialogSafe, esc, morphHtml, openDialogSafe } from './dom';
+import { msr } from './m3Icon';
+
+export type DrawerItem =
+  | 'nearby'
+  | 'tips'
+  | 'coach'
+  | 'ticket'
+  | 'help'
+  | 'tools'
+  | 'theme'
+  | 'settings'
+  | 'about';
+
+export interface DrawerController {
+  open: (state: { dark: boolean; lang?: UiLang }) => void;
+  close: () => void;
+}
+
+interface Row {
+  id: DrawerItem;
+  icon: string;
+  label: string;
+}
+
+function groups(dark: boolean, lang: UiLang): { title: string; rows: Row[] }[] {
+  const s = t(lang);
+  return [
+    {
+      title: 'Travel',
+      rows: [
+        { id: 'nearby', icon: 'location_on', label: s.nearby },
+        { id: 'tips', icon: 'alt_route', label: s.travelTips },
+        { id: 'coach', icon: 'train', label: s.coachGuide },
+        { id: 'ticket', icon: 'confirmation_number', label: s.ticket },
+      ],
+    },
+    { title: 'Safety', rows: [{ id: 'help', icon: 'verified_user', label: s.helplines }] },
+    {
+      title: 'App',
+      rows: [
+        { id: 'tools', icon: 'notifications_active', label: s.tripTools },
+        dark
+          ? { id: 'theme', icon: 'light_mode', label: s.day }
+          : { id: 'theme', icon: 'dark_mode', label: s.night },
+        { id: 'settings', icon: 'settings', label: 'Settings' },
+        { id: 'about', icon: 'info', label: 'About' },
+      ],
+    },
+  ];
+}
+
+/** Mounts the Material 3 navigation drawer: everything that is not one of the four main tabs. */
+export function mountDrawer(
+  dialogEl: HTMLElement,
+  onSelect: (item: DrawerItem) => void,
+): DrawerController {
+  dialogEl.classList.add('drawer');
+  dialogEl.setAttribute('aria-label', 'Menu');
+
+  const close = (): void => closeDialogSafe(dialogEl);
+
+  dialogEl.addEventListener('click', (ev) => {
+    const target = ev.target as HTMLElement;
+    const item = target.closest<HTMLElement>('[data-drawer]')?.dataset.drawer as DrawerItem | undefined;
+    if (item) {
+      close();
+      onSelect(item);
+    } else if (target === dialogEl) {
+      close();
+    }
+  });
+  dialogEl.addEventListener('close', () => dialogEl.classList.remove('on'));
+
+  return {
+    open: ({ dark, lang = 'en' }) => {
+      morphHtml(
+        dialogEl,
+        `<nav class="drawer-card" aria-label="Menu">
+          <div class="drawer-hd">STN. Mumbai</div>
+          ${groups(dark, lang)
+            .map(
+              (g) => `<div class="drawer-group">
+                <div class="drawer-title">${esc(g.title)}</div>
+                ${g.rows
+                  .map(
+                    (r) =>
+                      `<button type="button" class="drawer-row" data-drawer="${r.id}">${msr(r.icon)}<span>${esc(r.label)}</span></button>`,
+                  )
+                  .join('')}
+              </div>`,
+            )
+            .join('')}
+        </nav>`,
+      );
+      openDialogSafe(dialogEl);
+    },
+    close,
+  };
+}

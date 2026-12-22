@@ -44,6 +44,7 @@ import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountCoachGuide } from './ui/coachGuide';
 import { haptic, showToast } from './ui/dom';
+import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
 import { mountLines } from './ui/lines';
@@ -147,6 +148,7 @@ function setStore(patch: Partial<StoreData>): void {
 }
 
 function navigate(next: Tab): void {
+  here.closePages();
   if (location.hash !== `#${next}`) location.hash = `#${next}`;
   else applyTab(next);
 }
@@ -394,12 +396,31 @@ function handleGpsAction(): void {
   gps.handleAction();
 }
 
+const drawer = mountDrawer($('drawer'), (item) => {
+  switch (item) {
+    case 'coach':
+      coachGuide.open(tracker.line ?? (store.rideMode === 'metro' ? 'L1' : 'WR'));
+      break;
+    case 'ticket':
+      openTicket();
+      break;
+    case 'theme':
+      setStore({ theme: effectiveTheme(store.theme) === 'dark' ? 'light' : 'dark' });
+      break;
+    case 'settings':
+      settings.open(store);
+      break;
+    case 'about':
+      settings.open(store, 'about');
+      break;
+    default:
+      renderHere();
+      here.openPage(item);
+  }
+});
+
 const header = mountHeader($('hdr'), {
-  onToggleTheme: () => {
-    const cur = effectiveTheme(store.theme);
-    setStore({ theme: cur === 'dark' ? 'light' : 'dark' });
-  },
-  onOpenSettings: () => settings.open(store),
+  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang }),
   onOpenTicket: () => openTicket(),
   onGpsAction: handleGpsAction,
   onRideMode: (rideMode) => {
@@ -879,7 +900,6 @@ const map = mountMap($('v-map'), idx, {
 const lines = mountLines($('v-lines'), idx, {
   onPatch: setStore,
   onSelectStation: openSheet,
-  onOpenCoachGuide: () => coachGuide.open(store.rideMode === 'metro' ? 'L1' : 'WR'),
 });
 
 // ---- render loop --------------------------------------------------------
@@ -945,13 +965,17 @@ function openDestinationSearch(): void {
   route.openPicker('to');
 }
 
-function renderAll(): void {
-  evaluateAlarm();
-  syncLiveTripNotification();
+function renderHere(): void {
   const nowMs = Date.now();
   const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
-  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode, rideDetected, lang: store.lang });
+  here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
+}
+
+function renderAll(): void {
+  evaluateAlarm();
+  syncLiveTripNotification();
+  header.render({ tracker, gpsError, rideMode: store.rideMode, rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
   document.documentElement.lang = store.lang ?? 'en';
   const navLabels = t(store.lang ?? 'en');
@@ -965,11 +989,11 @@ function renderAll(): void {
       else if (!lab && el.textContent !== text) el.textContent = text;
     }
   });
-  if (tab === 'here') here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
-  else if (tab === 'route') renderRoute();
+  if (tab === 'here' || here.isPageOpen()) renderHere();
+  if (tab === 'route') renderRoute();
   else if (tab === 'map') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
-  } else lines.render({ store });
+  } else if (tab === 'lines') lines.render({ store });
 }
 
 let lastRenderMinute = Math.floor(Date.now() / 60_000);

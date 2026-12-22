@@ -13,12 +13,11 @@ import {
   sundayBlockNote,
 } from '../core/everyday';
 import { fmtDist, hav, lumContrast, walkMinutes, WALK_MAX_M } from '../core/geo';
-import { nearestStations } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
-import { esc, shortLineName, stationPrimaryLine } from './dom';
+import { esc, morphHtml, shortLineName, stationPrimaryLine } from './dom';
 import { iconSwap } from './icons';
 import { msr } from './m3Icon';
 
@@ -301,6 +300,24 @@ function compactLocalName(stationId: string): string | null {
   return parts[parts.length - 1] ?? full;
 }
 
+const MAP_HINT_KEY = 'stn-map-hint-done';
+
+function mapHintSeen(): boolean {
+  try {
+    return localStorage.getItem(MAP_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markMapHintSeen(): void {
+  try {
+    localStorage.setItem(MAP_HINT_KEY, '1');
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 /**
  * Mounts the octilinear schematic SVG map with zoom/pan/pinch, collapsible map key, tap-to-route pill, nearby stop bar, route overlay and live rider dot.
  */
@@ -310,7 +327,7 @@ export function mountMap(
   callbacks: MapCallbacks,
 ): MapController {
   const supportsRoutePick = typeof callbacks.onPlanRoute === 'function';
-  let keyOpen = typeof window === 'undefined' ? true : window.innerWidth >= 640;
+  let keyOpen = false;
   let mapMode: 'route' | 'inspect' = supportsRoutePick ? 'route' : 'inspect';
   let layerFilter: 'all' | 'local' | 'metro' = 'all';
   let pickFrom: string | null = null;
@@ -325,15 +342,8 @@ export function mountMap(
         <g class="layer-pick"></g>
         <g class="layer-me"></g>
       </svg>
-      <div class="map-layer-pill" role="group" aria-label="Map network filter" data-layer-idx="0">
-        <span class="layer-thumb" aria-hidden="true"></span>
-        <button type="button" data-map-layer="all" class="on" aria-pressed="true">All</button>
-        <button type="button" data-map-layer="local" aria-pressed="false">Local</button>
-        <button type="button" data-map-layer="metro" aria-pressed="false">Metro</button>
-      </div>
       <div class="map-live-hud" role="status" aria-live="polite" hidden></div>
       <div class="map-route-card" role="region" aria-label="Route summary" hidden></div>
-      <div class="map-nearby-split" role="group" aria-label="Nearest local and metro" hidden></div>
       <div class="map-pick-pill" role="region" aria-label="Map route selection"></div>
       <div class="mctl">
         ${callbacks.onOpenSearch ? `<button type="button" data-map="search" aria-label="Search stations">${msr('search')}</button>` : ''}
@@ -343,7 +353,13 @@ export function mountMap(
         <button type="button" data-map="frame" aria-label="Show full MMR network" aria-pressed="false">MMR</button>
       </div>
       <div class="map-key-wrap">
-        <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card">${keyOpen ? 'Hide key' : 'Map key'}</button>
+        <button type="button" class="map-key-toggle" data-map-key-toggle aria-expanded="${keyOpen}" aria-controls="map-key-card" aria-label="Map options">${msr('layers')}</button>
+        <div class="map-layer-pill" role="group" aria-label="Map network filter" data-layer-idx="0">
+          <span class="layer-thumb" aria-hidden="true"></span>
+          <button type="button" data-map-layer="all" class="on" aria-pressed="true">All</button>
+          <button type="button" data-map-layer="local" aria-pressed="false">Local</button>
+          <button type="button" data-map-layer="metro" aria-pressed="false">Metro</button>
+        </div>
         <div id="map-key-card" class="map-key" data-open="${keyOpen}"></div>
       </div>
       <button type="button" class="map-nearby empty" disabled aria-live="polite">Start GPS to see your nearest stop</button>
@@ -361,7 +377,6 @@ export function mountMap(
   const pickPillEl = container.querySelector<HTMLElement>('.map-pick-pill')!;
   const keyToggleEl = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
   const keyCardEl = container.querySelector<HTMLElement>('.map-key')!;
-  const nearbySplitEl = container.querySelector<HTMLElement>('.map-nearby-split')!;
   const nearbyEl = container.querySelector<HTMLButtonElement>('.map-nearby')!;
 
   // Prevent blinking/flickering/animation resets by only touching DOM when markup actually changes.
@@ -369,7 +384,7 @@ export function mountMap(
   const setHtml = (el: Element, html: string): void => {
     if (htmlCache.get(el) === html) return;
     htmlCache.set(el, html);
-    el.innerHTML = html;
+    morphHtml(el, html);
   };
 
   const hiddenFamilies = new Set<string>();
@@ -911,7 +926,6 @@ export function mountMap(
 
     keyCardEl.dataset.open = String(keyOpen);
     keyToggleEl.setAttribute('aria-expanded', String(keyOpen));
-    keyToggleEl.textContent = keyOpen ? 'Hide key' : 'Map key';
     keyCardEl.innerHTML = `
       <div class="map-key-hd"><span>Map key</span><span class="map-key-pulse">${esc(pulseText)}</span></div>
       ${filtersHtml}
@@ -996,6 +1010,9 @@ export function mountMap(
     }
 
     const hasSelection = Boolean(fromId || toId || input.activeRoute);
+    if (hasSelection) markMapHintSeen();
+    // Once the rider knows the trick, keep the map clear until it is needed.
+    pickPillEl.hidden = !hasSelection && mapMode === 'route' && !keyOpen && mapHintSeen();
     const modeLabel = mapMode === 'route' ? 'Inspect' : 'Route';
     const clearBtn = hasSelection
       ? `<button type="button" class="map-pick-clear" data-map-clear-route>Clear</button>`
@@ -1055,52 +1072,6 @@ export function mountMap(
 
   const renderNearby = (input: MapRenderInput): void => {
     const { tracker, store } = input;
-    const coord = tracker.estCoord ?? tracker.fix;
-    if (coord) {
-      const optsBase = {
-        includeUpcoming: store.includeUpcoming,
-        includeSuspended: store.includeSuspended,
-      };
-      const nearestLocal = nearestStations(idx, coord.lat, coord.lng, 1, {
-        ...optsBase,
-        rideMode: 'local',
-      })[0];
-      const nearestMetro = nearestStations(idx, coord.lat, coord.lng, 1, {
-        ...optsBase,
-        rideMode: 'metro',
-      })[0];
-      const localSt = nearestLocal ? idx.stationMap.get(nearestLocal.stationId) : undefined;
-      const metroSt = nearestMetro ? idx.stationMap.get(nearestMetro.stationId) : undefined;
-      if (nearestLocal && nearestMetro && localSt && metroSt && localSt.id !== metroSt.id) {
-        const localTitle =
-          nearestLocal.distM <= WALK_MAX_M ? `${walkMinutes(nearestLocal.distM)} min walk` : fmtDist(nearestLocal.distM);
-        const metroTitle =
-          nearestMetro.distM <= WALK_MAX_M ? `${walkMinutes(nearestMetro.distM)} min walk` : fmtDist(nearestMetro.distM);
-        const localAria =
-          nearestLocal.distM <= WALK_MAX_M
-            ? `Local: ${localSt.name}, ${fmtDist(nearestLocal.distM)}, about ${walkMinutes(nearestLocal.distM)} min walk`
-            : `Local: ${localSt.name}, ${fmtDist(nearestLocal.distM)} away`;
-        const metroAria =
-          nearestMetro.distM <= WALK_MAX_M
-            ? `Metro: ${metroSt.name}, ${fmtDist(nearestMetro.distM)}, about ${walkMinutes(nearestMetro.distM)} min walk`
-            : `Metro: ${metroSt.name}, ${fmtDist(nearestMetro.distM)} away`;
-        nearbySplitEl.hidden = false;
-        setHtml(
-          nearbySplitEl,
-          `
-          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(localSt.id)}" title="${esc(localTitle)}" aria-label="${esc(localAria)}">Local · ${esc(localSt.name)} · ${esc(fmtDist(nearestLocal.distM))}</button>
-          <button type="button" class="map-nearby-split-btn" data-nearby-station="${esc(metroSt.id)}" title="${esc(metroTitle)}" aria-label="${esc(metroAria)}">Metro · ${esc(metroSt.name)} · ${esc(fmtDist(nearestMetro.distM))}</button>
-        `,
-        );
-      } else {
-        nearbySplitEl.hidden = true;
-        setHtml(nearbySplitEl, '');
-      }
-    } else {
-      nearbySplitEl.hidden = true;
-      setHtml(nearbySplitEl, '');
-    }
-
     const nearest = tracker.state?.nearby[0];
     const st = nearest ? idx.stationMap.get(nearest.stationId) : undefined;
     if (!nearest || !st) {
@@ -1546,7 +1517,7 @@ export function mountMap(
       keyOpen = !keyOpen;
       keyCardEl.dataset.open = String(keyOpen);
       keyToggleEl.setAttribute('aria-expanded', String(keyOpen));
-      keyToggleEl.textContent = keyOpen ? 'Hide key' : 'Map key';
+      if (last) renderPickPill(last);
       declutterLabels();
       return;
     }

@@ -533,9 +533,12 @@ describe('Octilinear schematic Map', () => {
 
     const toggle = container.querySelector<HTMLButtonElement>('.map-key-toggle')!;
     const card = container.querySelector<HTMLElement>('.map-key')!;
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-controls')).toBe('map-key-card');
-    expect(toggle.textContent).toBe('Hide key');
+    expect(toggle.getAttribute('aria-label')).toBe('Map options');
+    expect(card.dataset.open).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(card.dataset.open).toBe('true');
     expect(card.querySelector('[data-key-group="suburban"]')).not.toBeNull();
     expect(card.querySelector('[data-key-group="metro"]')).not.toBeNull();
@@ -545,7 +548,6 @@ describe('Octilinear schematic Map', () => {
 
     toggle.click();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.textContent).toBe('Map key');
     expect(card.dataset.open).toBe('false');
 
     toggle.click();

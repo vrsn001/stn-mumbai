@@ -5,6 +5,7 @@ import {
   closeDialogSafe,
   esc,
   isDialogOpen,
+  morphHtml,
   openDialogSafe,
   restoreFocusKey,
 } from './dom';
@@ -510,12 +511,15 @@ export function mountSettings(
         <span class="set-hdr-spacer" aria-hidden="true"></span>
       `;
 
-    dialogEl.innerHTML = `
+    morphHtml(
+      dialogEl,
+      `
       <div class="set-card">
         <div class="set-hdr">${headerHtml}</div>
-        <div class="set-body">${bodyHtml}</div>
+        <div class="set-body" data-key="${currentPage}">${bodyHtml}</div>
       </div>
-    `;
+    `,
+    );
 
     restoreFocusKey(dialogEl, focusKey);
   };
