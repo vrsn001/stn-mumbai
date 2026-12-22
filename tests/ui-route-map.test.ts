@@ -92,6 +92,16 @@ describe('Route station picker', () => {
     expect(picker.hasAttribute('open') || picker.classList.contains('on')).toBe(false);
   });
 
+  it('still finds a metro trip while in Local mode, like the Map does', () => {
+    const { container } = mountRouteHarness({
+      rideMode: 'local',
+      routeFrom: 'm2a_loweroshiwara',
+      routeTo: 'm1_ghatkopar',
+    });
+    expect(container.querySelector('.res-empty')).toBeNull();
+    expect(container.querySelector('.journey')?.textContent).toContain('Lower Oshiwara');
+  });
+
   it('FAST / SLOW toggle patches trainSpeed and recalculates the route summary', () => {
     const { container, cb } = mountRouteHarness({
       routeFrom: 'r_churchgate',
@@ -899,6 +909,12 @@ describe('Octilinear schematic Map', () => {
     expect(card.hidden).toBe(false);
     expect(card.textContent).toContain('Andheri → Churchgate');
     expect(card.textContent).toContain('min');
+    expect(card.dataset.collapsed).toBe('true');
+    expect(card.textContent).not.toContain('Est. Rail 2nd');
+    // The card is the only thing on the bottom edge while a trip is planned
+    expect(container.querySelector<HTMLElement>('.map-pick-pill')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('.map-nearby')!.hidden).toBe(true);
+    card.querySelector<HTMLButtonElement>('[data-route-act="fold"]')!.click();
     expect(card.textContent).toContain('Est. Rail 2nd');
     expect(container.querySelector('.hi-route-flow')).not.toBeNull();
 
@@ -938,6 +954,18 @@ describe('Octilinear schematic Map', () => {
     expect(container.querySelector('[data-map-layer="all"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('polyline[data-line="L1"]')?.classList.contains('dim')).toBe(false);
     expect(container.querySelector('polyline[data-line="CRK"]')?.classList.contains('dim')).toBe(false);
+  });
+
+  it('keeps a half-picked new trip when a live update arrives', () => {
+    const { container, ctrl } = mountMapHarness({ onPlanRoute: vi.fn() });
+    const plan = planRoute(idx, 'r_andheri', 'r_churchgate', { trainSpeed: 'fast' })!;
+    const input = { tracker: createTrackerState(), store: defaultStore(), activeRoute: plan };
+    ctrl.render(input);
+    tapStation(container, 'r_dadar');
+    ctrl.render(input);
+    expect(container.querySelector('.map-pick-text')?.textContent).toBe('From Dadar · Tap destination');
+    expect(container.querySelector<HTMLElement>('.map-pick-pill')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('.map-route-card')!.hidden).toBe(true);
   });
 
   it('updates the Nearby Stop footer bar from tracker position and opens station info on click', () => {

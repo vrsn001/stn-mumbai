@@ -35,6 +35,7 @@ import {
   plainLabel,
   restoreFocusKey,
 } from './dom';
+import { bindTabs, tabsHtml } from './tabs';
 import { iconClose, iconHome, iconSearch, iconSwap, iconWork } from './icons';
 
 export interface StationEntry {
@@ -249,6 +250,11 @@ export function mountRoute(
   const fold = (answer: string, about: string, bodyHtml: string): string =>
     `<details class="info-fold"><summary><span class="info-copy"><span class="lab">${esc(about)}</span><span class="info-answer">${esc(answer)}</span></span></summary><div class="info-body">${bodyHtml}</div></details>`;
 
+  let resultTab = 'journey';
+  const unbindTabs = bindTabs(container, (_group, id) => {
+    resultTab = id;
+  });
+
   const emptyState = (kicker: string, title: string, copy: string): string =>
     `<div class="res-empty"><div class="lab">${esc(kicker)}</div><div class="empty-title">${esc(title)}</div><p class="empty-copy">${esc(copy)}</p></div>`;
 
@@ -266,10 +272,16 @@ export function mountRoute(
     const focusKey = captureFocusKey(container);
     plan =
       store.routeFrom && store.routeTo
-        ? planRoute(idx, store.routeFrom, store.routeTo, {
+        ? (planRoute(idx, store.routeFrom, store.routeTo, {
             trainSpeed: store.trainSpeed,
             ...locOpts(),
-          })
+          }) ??
+          // Nothing in the chosen mode: the Map plans across Local and Metro, so match it.
+          planRoute(idx, store.routeFrom, store.routeTo, {
+            trainSpeed: store.trainSpeed,
+            ...locOpts(),
+            rideMode: undefined,
+          }))
         : null;
 
     let results: string;
@@ -318,23 +330,14 @@ export function mountRoute(
       const nightBannerHtml = routeNight
         ? `<div class="night-banner route-night" role="status">${esc(routeNight)}</div>`
         : '';
-      results = `
-        ${nightBannerHtml}
-        <div class="sum">
-          <div class="lab">Arrive about</div>
-          <div class="val sum-arrive">${clock(startMs + plan.totalMinutes * 60_000)}</div>
-          <div class="sum-meta">${fmtMin(plan.totalMinutes)} min · ${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'} · ${
-            plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`
-          }</div>
-          <div class="sum-note">If you board now. Waiting time is extra.</div>
-        </div>
-        ${journeyHtml(plan, startMs)}
+      const tripHtml = `${journeyHtml(plan, startMs)}
         <div class="route-acts">
           <button type="button" class="inv" data-route-action="alarm">Start trip alarm</button>
           <button type="button" data-route-action="map">Show on map</button>
           <button type="button" data-route-action="ticket">Buy in Mumbai One</button>
           <button type="button" data-route-action="share">Share route</button>
-        </div>
+        </div>`;
+      const infoHtml = `
         <div class="more-info">
           ${decision ? fold(plainLabel(decision.verdict), 'Fast or slow', esc(decision.detail)) : ''}
           ${trap ? fold('Check the board', 'Before you board', esc(trap)) : ''}
@@ -349,6 +352,24 @@ export function mountRoute(
             <div class="leave-by">${esc(leave)}</div>`,
           )}
         </div>`;
+      results = `
+        ${nightBannerHtml}
+        <div class="sum">
+          <div class="lab">Arrive about</div>
+          <div class="val sum-arrive">${clock(startMs + plan.totalMinutes * 60_000)}</div>
+          <div class="sum-meta">${fmtMin(plan.totalMinutes)} min · ${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'} · ${
+            plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`
+          }</div>
+          <div class="sum-note">If you board now. Waiting time is extra.</div>
+        </div>
+        ${tabsHtml(
+          'route',
+          [
+            { id: 'journey', label: 'Journey', body: tripHtml },
+            { id: 'info', label: 'Fare & tips', body: infoHtml },
+          ],
+          resultTab,
+        )}`;
     }
 
     const fromName = stationName(store.routeFrom);
@@ -658,6 +679,7 @@ export function mountRoute(
     closePicker,
     destroy: () => {
       container.removeEventListener('click', onContainerClick);
+    unbindTabs();
       container.removeEventListener('input', onArrive);
       pickerEl.removeEventListener('click', onPickerClick);
       pickerEl.removeEventListener('keydown', onPickerKey);

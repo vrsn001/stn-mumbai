@@ -6797,6 +6797,147 @@ main:has(> #v-map.on) {
   }
 }
 
+/* Tabs inside a page or sheet */
+.tab-strip {
+  display: flex;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.tab-strip [role="tab"] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tab-strip [aria-selected="true"] {
+  color: var(--ink);
+}
+.tab-strip [aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--md-sys-color-primary);
+}
+.tab-panel[hidden] {
+  display: none;
+}
+
+.sheet .tab-panel {
+  min-height: 180px;
+}
+.sheet .hd {
+  position: relative;
+  padding-right: 72px;
+  border-bottom: 0;
+}
+.sheet-close,
+.map-route-close {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+}
+.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+}
+.sheet .sheet-guide,
+.sheet .sheet-crowd {
+  border-bottom: 0;
+}
+.sheet-guide {
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px 20px;
+}
+.sheet-guide .info-fold {
+  margin: 0;
+}
+.info-body p {
+  margin: 0 0 6px;
+}
+.ticket-card .tab-strip {
+  margin: 0;
+}
+.ticket-card .tab-panel:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.ln .tab-strip {
+  margin: 0;
+}
+.ticket-card .ticket-wa-group {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Map with a planned trip: one card at the bottom, nothing repeated. */
+.map-route-card {
+  top: auto;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: 10px;
+  width: auto;
+  max-width: 480px;
+  margin-inline: auto;
+  max-height: calc(100% - 84px);
+  gap: 10px;
+}
+.map-route-title {
+  min-width: 0;
+  font-size: var(--fs-body);
+}
+.map-route-main {
+  display: flex;
+  gap: 8px;
+}
+.map-route-main button {
+  flex: 1 1 0;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--fs-label);
+}
+.map-route-main .inv {
+  flex-grow: 2;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.map-route-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.map-route-acts button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+}
+@media (max-width: 1023px) {
+  #mapBox[data-route-card] .mctl {
+    bottom: calc(var(--route-card-h, 170px) + 22px);
+  }
+  #mapBox:has(.map-route-fold[aria-expanded="true"]) .mctl {
+    display: none;
+  }
+}
+
 /* Snackbars use the top layer, so undo the browser's popover box. */
 .toast[popover] {
   top: auto;

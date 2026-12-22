@@ -1,6 +1,7 @@
 import { clearTicketQr, loadTicketQr, saveTicketQr, type SavedTicketQr } from '../core/ticketWallet';
 import { closeDialogSafe, esc, isDialogOpen, openDialogSafe } from './dom';
 import { iconClose, iconTicket } from './icons';
+import { bindTabs, tabsHtml } from './tabs';
 
 /** Official Mumbai One Android package (Google Play, verified Dec 2026). */
 export const MUMBAI_ONE_ANDROID_PACKAGE = 'com.mmrda';
@@ -152,6 +153,11 @@ export function mountTicket(
     `;
   };
 
+  let tab = 'book';
+  const unbindTabs = bindTabs(dialogEl, (_group, id) => {
+    tab = id;
+  });
+
   const renderDialog = (): void => {
     const route = currentRoute;
     const waOpts = matchingWhatsAppOptions(route?.lineIds);
@@ -183,6 +189,15 @@ export function mountTicket(
       ? 'STN. does not sell tickets directly. For local trains, book in UTS or Mumbai One before entering the station premises (geofence).'
       : 'STN. does not sell tickets directly. Book your Metro QR in WhatsApp or Mumbai One — then save it below for offline exit gates.';
 
+    const bookHtml = `
+        <div class="ticket-acts">
+          <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
+          ${utsHtml}
+          <a class="ticket-link secondary" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
+          ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
+        </div>
+        <p class="note" style="padding:0">${esc(hintText)}</p>`;
+
     dialogEl.innerHTML = `
       <div class="ticket-card">
         <div class="ticket-hd">
@@ -190,21 +205,21 @@ export function mountTicket(
           <button type="button" data-ticket-action="close" aria-label="Close">${iconClose(18)}</button>
         </div>
         ${routeHtml}
-        <p class="note" style="padding:0">${esc(hintText)}</p>
-        <div class="ticket-acts">
-          <a class="ticket-link" data-mumbai-one href="${esc(resolveMumbaiOneUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Mumbai One</a>
-          ${utsHtml}
-          <a class="ticket-link secondary" data-rapido href="${esc(resolveRapidoUrl(ua))}" target="_blank" rel="noopener noreferrer">Open Rapido</a>
-          ${route ? '<button type="button" data-ticket-action="copy">Copy route</button>' : ''}
-        </div>
-        ${waHtml}
-        ${renderWalletHtml()}
+        ${tabsHtml(
+          'ticket',
+          [
+            { id: 'book', label: 'Book', body: bookHtml },
+            { id: 'qr', label: 'Metro QR', body: `${waHtml}${renderWalletHtml()}` },
+          ],
+          tab,
+        )}
       </div>
     `;
   };
 
   const open = (route: TicketRoute | null): void => {
     currentRoute = route;
+    tab = route && !route.hasRail ? 'qr' : 'book';
     renderDialog();
     openDialogSafe(dialogEl);
     void loadTicketQr().then((entry) => {
@@ -293,6 +308,7 @@ export function mountTicket(
       dialogEl.removeEventListener('change', onChange);
       dialogEl.removeEventListener('keydown', onKeyDown);
       dialogEl.removeEventListener('close', onClose);
+      unbindTabs();
       close();
       dialogEl.innerHTML = '';
     },

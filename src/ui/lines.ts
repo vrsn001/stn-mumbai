@@ -8,6 +8,7 @@ import { lumContrast } from '../core/geo';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
 import { captureFocusKey, esc, morphHtml, restoreFocusKey, shortLineName } from './dom';
+import { bindTabs, tabsHtml } from './tabs';
 
 export interface LinesRenderInput {
   store: StoreData;
@@ -61,6 +62,8 @@ export function mountLines(
   callbacks: LinesCallbacks,
 ): LinesController {
   const open = new Set<string>();
+  const tabOf = new Map<string, string>();
+  const unbindTabs = bindTabs(container, (lineId, id) => tabOf.set(lineId, id));
   let last: LinesRenderInput | null = null;
 
   const render = (input: LinesRenderInput): void => {
@@ -98,9 +101,8 @@ export function mountLines(
             isOpen && tt
               ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}</div>`
               : '';
-          const stationRows = isOpen
-            ? ttRow +
-              line.stations
+          const stops = isOpen
+            ? line.stations
                 .map((sid, i) => {
                   const st = idx.stationMap.get(sid);
                   if (!st) return '';
@@ -108,6 +110,17 @@ export function mountLines(
                 })
                 .join('')
             : '';
+          const stationRows =
+            isOpen && ttRow
+              ? tabsHtml(
+                  line.id,
+                  [
+                    { id: 'stations', label: 'Stations', body: stops },
+                    { id: 'times', label: 'Train times', body: ttRow },
+                  ],
+                  tabOf.get(line.id) ?? 'stations',
+                )
+              : stops;
           return `
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
               <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
@@ -159,6 +172,7 @@ export function mountLines(
     render,
     destroy: () => {
       container.removeEventListener('click', onClick);
+    unbindTabs();
       container.innerHTML = '';
     },
   };

@@ -19,6 +19,7 @@ import { mountDrawer } from '../src/ui/drawer';
 import { mountHeader } from '../src/ui/header';
 import { mountHere } from '../src/ui/here';
 import { mountSheet } from '../src/ui/sheet';
+import { bindTabs, tabsHtml } from '../src/ui/tabs';
 import { mountAlarmOverlay, requestNotificationPermission } from '../src/ui/alarmOverlay';
 
 const idx = buildIndex(network as NetworkData);
@@ -605,6 +606,25 @@ describe('Navigation drawer (drawer.ts)', () => {
     el.querySelector<HTMLButtonElement>('[data-drawer="settings"]')!.click();
     expect(onSelect).toHaveBeenCalledWith('settings');
     expect(el.hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('Tabs (tabs.ts)', () => {
+  it('shows one panel at a time by tap and arrow key', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const items = ['a', 'b'].map((id) => ({ id, label: id, body: id }));
+    root.innerHTML = tabsHtml('x', items, 'a');
+    const onChange = vi.fn();
+    bindTabs(root, onChange);
+    const panel = (id: string): HTMLElement => root.querySelector<HTMLElement>(`#panel-x-${id}`)!;
+    expect([panel('a').hidden, panel('b').hidden]).toEqual([false, true]);
+    root.querySelector<HTMLElement>('#tab-x-b')!.click();
+    expect([panel('a').hidden, panel('b').hidden]).toEqual([true, false]);
+    expect(onChange).toHaveBeenCalledWith('x', 'b');
+    root.querySelector('#tab-x-b')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(panel('a').hidden).toBe(false);
+    root.remove();
   });
 });
 

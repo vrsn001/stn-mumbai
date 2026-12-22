@@ -17,8 +17,8 @@ import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/netw
 import type { RoutePlan } from '../core/router';
 import type { StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
-import { esc, morphHtml, shortLineName, stationPrimaryLine } from './dom';
-import { iconSwap } from './icons';
+import { esc, morphHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
+import { iconClose, iconSwap } from './icons';
 import { msr } from './m3Icon';
 
 export interface MapRenderInput {
@@ -332,7 +332,10 @@ export function mountMap(
   let layerFilter: 'all' | 'local' | 'metro' = 'all';
   let pickFrom: string | null = null;
   let pickTo: string | null = null;
-  let routeCardCollapsed = false;
+  let routeCardCollapsed = true;
+  /** What the map is framed on while a route is planned. */
+  let routeBounds: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
+  let lastPlanKey: string | null = null;
   let focusedStationId: string | null = null;
 
   container.innerHTML = `
@@ -422,7 +425,8 @@ export function mountMap(
     const nearbyH = Math.max(46, nearbyEl.offsetHeight || 46);
     const pillH = Math.max(44, pickPillEl.offsetHeight || 44);
     const topPad = 60;
-    const bottomPad = nearbyH + pillH + 46;
+    const cardH = routeCardEl.hidden ? 0 : routeCardEl.offsetHeight;
+    const bottomPad = cardH > 0 ? cardH + 40 : nearbyH + pillH + 46;
     const sidePad = bw < 480 ? 18 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
@@ -450,7 +454,7 @@ export function mountMap(
 
   let fit = fitViewFor(bounds);
   const activeFit = (): View =>
-    frameMode === 'core' ? fitViewFor(CORE_BOUNDS) : fitViewFor(bounds);
+    routeBounds ? fitViewFor(routeBounds) : frameMode === 'core' ? fitViewFor(CORE_BOUNDS) : fitViewFor(bounds);
   let view: View = { ...activeFit() };
 
   const syncFrameButton = (): void => {
@@ -649,6 +653,7 @@ export function mountMap(
     frameMode = frameMode === 'core' ? 'all' : 'core';
     userToggledFrame = true;
     userMoved = false;
+    routeBounds = null;
     syncFrameButton();
     animateTo(activeFit());
   };
@@ -936,7 +941,12 @@ export function mountMap(
 
   const renderRouteCard = (input: MapRenderInput): void => {
     const plan = input.activeRoute;
-    if (!plan || !supportsRoutePick) {
+    // One thing at a time: the card steps aside while picking a new trip or looking up a stop.
+    const picking = pickFrom !== null && pickTo === null;
+    const show = Boolean(plan && supportsRoutePick && !picking && mapMode === 'route');
+    nearbyEl.hidden = show;
+    boxEl.toggleAttribute('data-route-card', show);
+    if (!plan || !show) {
       routeCardEl.hidden = true;
       setHtml(routeCardEl, '');
       return;
@@ -957,21 +967,16 @@ export function mountMap(
     const bodyHtml = routeCardCollapsed
       ? ''
       : `
-        <div class="map-route-stats">
-          <span><b>${mins} min</b></span>
-          <span>${plan.totalStops} stops</span>
-          <span>${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}</span>
-          <span>${esc(fare.summary)}</span>
-        </div>
-        ${verdict ? `<div class="map-route-note"><b>${esc(verdict.verdict)}</b> · ${esc(verdict.detail)}</div>` : ''}
+        ${verdict ? `<div class="map-route-note"><b>${esc(plainLabel(verdict.verdict))}</b> · ${esc(verdict.detail)}</div>` : ''}
         ${trap ? `<div class="map-route-note">${esc(trap)}</div>` : ''}
+        <div class="map-route-note">${esc(fare.summary)}</div>
         <div class="map-route-acts">
-          ${callbacks.onStartTrip ? `<button type="button" class="inv" data-route-act="start">Start alarm</button>` : ''}
+          ${callbacks.onOpenRouteTab ? `<button type="button" data-route-act="details">All stops</button>` : ''}
           ${callbacks.onOpenTicket ? `<button type="button" data-route-act="ticket">Ticket</button>` : ''}
-          ${callbacks.onPatchStore && hasRailLeg ? `<button type="button" data-route-act="speed">${plan.trainSpeed === 'fast' ? 'Fast' : 'Slow'}</button>` : ''}
-          ${callbacks.onSwapRoute ? `<button type="button" data-route-act="swap" aria-label="Swap stations">${iconSwap(16)}</button>` : ''}
           ${callbacks.onShareRoute ? `<button type="button" data-route-act="share">Share</button>` : ''}
-          ${callbacks.onOpenRouteTab ? `<button type="button" data-route-act="details">Details</button>` : ''}
+          ${callbacks.onSwapRoute ? `<button type="button" data-route-act="swap">${iconSwap(16)} Swap</button>` : ''}
+          ${callbacks.onPatchStore && hasRailLeg ? `<button type="button" data-route-act="speed">${plan.trainSpeed === 'fast' ? 'Slow trains only' : 'Use fast trains'}</button>` : ''}
+          <button type="button" data-map-mode aria-pressed="true">Station info</button>
         </div>
       `;
 
@@ -980,21 +985,34 @@ export function mountMap(
       `
       <div class="map-route-hd">
         <span class="map-route-title">${esc(fromName)} → ${esc(toName)}</span>
-        <button type="button" class="map-route-fold" data-route-act="fold" aria-expanded="${!routeCardCollapsed}">${routeCardCollapsed ? 'More' : 'Hide'}</button>
+        <button type="button" class="map-route-close" data-map-clear-route aria-label="Clear route">${iconClose(18)}</button>
+      </div>
+      <div class="map-route-stats">
+        <span><b>${mins} min</b></span>
+        <span>${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'}</span>
+        <span>${plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`}</span>
+      </div>
+      <div class="map-route-main">
+        ${callbacks.onStartTrip ? `<button type="button" class="inv" data-route-act="start">Start alarm</button>` : ''}
+        <button type="button" class="map-route-fold" data-route-act="fold" aria-expanded="${!routeCardCollapsed}">${routeCardCollapsed ? 'More' : 'Less'}</button>
       </div>
       ${bodyHtml}
     `,
     );
+    boxEl.style.setProperty('--route-card-h', `${routeCardEl.offsetHeight}px`);
   };
 
+  /** Route card, pick bar and nearest stop share the bottom edge, so they update together. */
   const renderPickPill = (input: MapRenderInput): void => {
+    renderRouteCard(input);
     if (!supportsRoutePick) {
       setHtml(pickPillEl, `<span class="map-pick-text">Tap any stop for station info</span>`);
       return;
     }
 
-    const fromId = input.activeRoute?.fromId ?? pickFrom;
-    const toId = input.activeRoute?.toId ?? pickTo;
+    const picking = pickFrom !== null && pickTo === null;
+    const fromId = picking ? pickFrom : (input.activeRoute?.fromId ?? pickFrom);
+    const toId = picking ? null : (input.activeRoute?.toId ?? pickTo);
     const fromName = fromId ? (idx.stationMap.get(fromId)?.name ?? fromId) : null;
     const toName = toId ? (idx.stationMap.get(toId)?.name ?? toId) : null;
 
@@ -1012,7 +1030,8 @@ export function mountMap(
     const hasSelection = Boolean(fromId || toId || input.activeRoute);
     if (hasSelection) markMapHintSeen();
     // Once the rider knows the trick, keep the map clear until it is needed.
-    pickPillEl.hidden = !hasSelection && mapMode === 'route' && !keyOpen && mapHintSeen();
+    pickPillEl.hidden =
+      !routeCardEl.hidden || (!hasSelection && mapMode === 'route' && !keyOpen && mapHintSeen());
     const modeLabel = mapMode === 'route' ? 'Inspect' : 'Route';
     const clearBtn = hasSelection
       ? `<button type="button" class="map-pick-clear" data-map-clear-route>Clear</button>`
@@ -1253,12 +1272,35 @@ export function mountMap(
     setHtml(meLayerEl, `${halo}${arrow}<circle class="me" cx="${mePt.x}" cy="${mePt.y}" r="11" stroke-width="5"/>`);
   };
 
+  /** The trip's extent, padded so short hops keep some surroundings and end labels fit. */
+  const boundsOf = (plan: RoutePlan): NonNullable<typeof routeBounds> => {
+    const pts = plan.legs
+      .flatMap((l) => (l.kind === 'ride' ? l.path : [l.fromId, l.toId]))
+      .flatMap((id) => idx.stationMap.get(id) ?? []);
+    const xs = pts.map((p) => p.mx);
+    const ys = pts.map((p) => p.my);
+    const pad = (lo: number, hi: number, min: number): [number, number] => {
+      const extra = Math.max(min, (280 - (hi - lo)) / 2);
+      return [lo - extra, hi + extra];
+    };
+    const [minX, maxX] = pad(Math.min(...xs), Math.max(...xs), 110);
+    const [minY, maxY] = pad(Math.min(...ys), Math.max(...ys), 50);
+    return { minX, minY, maxX, maxY };
+  };
+
   const render = (input: MapRenderInput): void => {
     last = input;
     const { store, activeRoute } = input;
+    const planKey = activeRoute ? `${activeRoute.fromId}|${activeRoute.toId}` : null;
+    const planChanged = planKey !== lastPlanKey;
+    lastPlanKey = planKey;
     if (activeRoute) {
-      pickFrom = activeRoute.fromId;
-      pickTo = activeRoute.toId;
+      // Only on a new route: a GPS update must not undo a half-picked trip.
+      if (planChanged) {
+        pickFrom = activeRoute.fromId;
+        pickTo = activeRoute.toId;
+        mapMode = 'route';
+      }
     } else if (pickTo !== null && !store.routeFrom && !store.routeTo) {
       pickFrom = null;
       pickTo = null;
@@ -1276,8 +1318,11 @@ export function mountMap(
       staticEl.innerHTML = buildStatic(input);
       renderKey(store);
     }
-    renderRouteCard(input);
     renderPickPill(input);
+    if (planChanged) {
+      routeBounds = activeRoute ? boundsOf(activeRoute) : null;
+      userMoved = false;
+    }
     renderPickMarker();
     renderNearby(input);
     renderLiveHud(input.tracker);

@@ -21,6 +21,8 @@ import {
   type CrowdLevel,
 } from '../core/stationCrowd';
 import { requestNotificationPermission } from './alarmOverlay';
+import { iconClose } from './icons';
+import { bindTabs, selectTab, tabsHtml } from './tabs';
 import {
   closeDialogSafe,
   esc,
@@ -101,14 +103,15 @@ export function mountSheet(
 ): SheetController {
   dialogEl.classList.add('sheet');
   dialogEl.setAttribute('aria-labelledby', 'sheetStationName');
-  dialogEl.innerHTML = `
-    <div class="p">
-      <div class="hd">
-        <div class="lab sheet-sub"></div>
-        <div class="big" id="sheetStationName"></div>
-        <div class="lines sheet-lines" style="margin-top:8px"></div>
-      </div>
-      <div class="sheet-guide" hidden></div>
+  const goHtml = `
+      <div class="dir-grid" id="sheetDirGrid" role="group" aria-label="Choose line and travel direction" hidden></div>
+      <div class="g">
+        <button type="button" class="inv" data-sheet-action="to">Route to</button>
+        <button type="button" data-sheet-action="from">Route from</button>
+        <button type="button" data-sheet-action="alarm">Alarm here</button>
+        <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'm here</button>
+      </div>`;
+  const crowdHtml = `
       <div class="sheet-crowd" aria-label="Live station crowd">
         <div class="crowd-head">
           <span class="lab">Platform crowd</span>
@@ -119,22 +122,36 @@ export function mountSheet(
           <button type="button" class="crowd-chip" data-crowd-level="packed" aria-pressed="false">Packed</button>
           <button type="button" class="crowd-chip" data-crowd-level="crowded" aria-pressed="false">Crowded</button>
         </div>
-      </div>
-      <div class="dir-grid" id="sheetDirGrid" role="group" aria-label="Choose line and travel direction" hidden></div>
+      </div>`;
+  const saveHtml = `
       <div class="g">
-        <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'm here</button>
-        <button type="button" data-sheet-action="alarm">Alarm here</button>
-        <button type="button" data-sheet-action="from">Route from</button>
-        <button type="button" data-sheet-action="to">Route to</button>
         <button type="button" data-sheet-action="home">Set home</button>
         <button type="button" data-sheet-action="work">Set work</button>
-        <button type="button" data-sheet-action="pin" class="span-all">Pin</button>
+        <button type="button" data-sheet-action="pin">Pin</button>
         <button type="button" data-sheet-action="maps">Walk in maps</button>
-        <button type="button" data-sheet-action="report">Copy fix report</button>
-        <button type="button" data-sheet-action="close" class="inv span-all">Close</button>
+        <button type="button" data-sheet-action="report" class="span-all">Copy fix report</button>
+      </div>`;
+  dialogEl.innerHTML = `
+    <div class="p">
+      <div class="hd">
+        <button type="button" class="sheet-close" data-sheet-action="close" aria-label="Close">${iconClose(18)}</button>
+        <div class="lab sheet-sub"></div>
+        <div class="big" id="sheetStationName"></div>
+        <div class="lines sheet-lines" style="margin-top:8px"></div>
       </div>
+      ${tabsHtml(
+        'station',
+        [
+          { id: 'go', label: 'Go', body: goHtml },
+          { id: 'crowd', label: 'Crowd', body: crowdHtml },
+          { id: 'info', label: 'Info', body: '<div class="sheet-guide"></div>' },
+          { id: 'save', label: 'Save', body: saveHtml },
+        ],
+        'go',
+      )}
     </div>
   `;
+  const unbindTabs = bindTabs(dialogEl);
 
   const hdEl = dialogEl.querySelector<HTMLElement>('.hd')!;
   const subEl = dialogEl.querySelector<HTMLElement>('.sheet-sub')!;
@@ -147,7 +164,7 @@ export function mountSheet(
   const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
   const hereBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
-  const gridEl = dialogEl.querySelector<HTMLElement>('.g')!;
+  const cardEl = dialogEl.querySelector<HTMLElement>('.p')!;
   const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
   const workBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="work"]')!;
 
@@ -313,11 +330,13 @@ export function mountSheet(
     if (railLine) {
       const cityEnd = idx.stationMap.get(railLine.stations[0])?.name ?? 'the city end';
       const coach = coachCard(railLine, 0, cityEnd);
-      guideBits.push(`<div><span class="lab">${esc(plainLabel(coach.title))}</span> ${coach.lines.map((line) => esc(line)).join(' ')}</div>`);
-      guideBits.push(`<div>${esc(stepFreeNote())}</div>`);
+      guideBits.push(
+        `<details class="info-fold"><summary><span class="info-answer">Coach positions</span></summary><div class="info-body"><span class="lab">${esc(plainLabel(coach.title))}</span>${coach.lines.map((line) => `<p>${esc(line)}</p>`).join('')}</div></details>`,
+        `<details class="info-fold"><summary><span class="info-answer">Lifts, stairs and toilets</span></summary><div class="info-body">${esc(stepFreeNote())}</div></details>`,
+      );
     }
-    guideEl.innerHTML = guideBits.join('');
-    guideEl.hidden = guideBits.length === 0;
+    guideEl.innerHTML = guideBits.join('') || '<div>No extra details for this station yet.</div>';
+    selectTab(dialogEl, 'station', 'go');
 
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
@@ -442,7 +461,7 @@ export function mountSheet(
 
   crowdRowEl.addEventListener('click', onCrowdClick);
   dirGridEl.addEventListener('click', onDirGridClick);
-  gridEl.addEventListener('click', onActionGridClick);
+  cardEl.addEventListener('click', onActionGridClick);
   dialogEl.addEventListener('click', onBackdropClick);
   dialogEl.addEventListener('close', onNativeClose);
   if (typeof document !== 'undefined') {
@@ -454,7 +473,8 @@ export function mountSheet(
   const destroy = (): void => {
     crowdRowEl.removeEventListener('click', onCrowdClick);
     dirGridEl.removeEventListener('click', onDirGridClick);
-    gridEl.removeEventListener('click', onActionGridClick);
+    cardEl.removeEventListener('click', onActionGridClick);
+    unbindTabs();
     dialogEl.removeEventListener('click', onBackdropClick);
     dialogEl.removeEventListener('close', onNativeClose);
     if (typeof document !== 'undefined') {
