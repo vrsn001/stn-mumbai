@@ -5717,7 +5717,7 @@ a:focus:not(:focus-visible) {
 }
 
 .where-to-title {
-  font-family: var(--font-ui);
+  font-family: inherit;
   font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.2;
@@ -5794,7 +5794,7 @@ a:focus:not(:focus-visible) {
 
 .crowd-status {
   font-size: var(--fs-micro);
-  color: var(--muted);
+  color: var(--mut);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5811,7 +5811,7 @@ a:focus:not(:focus-visible) {
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-high);
   color: var(--ink);
-  font-family: var(--font-ui);
+  font-family: inherit;
   font-size: var(--fs-meta);
   font-weight: 600;
   transition: transform 0.14s var(--ease-out), background 0.14s var(--ease-out), color 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
