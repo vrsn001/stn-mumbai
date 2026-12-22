@@ -14,8 +14,16 @@ export type DrawerItem =
   | 'settings'
   | 'about';
 
+interface DrawerState {
+  dark: boolean;
+  lang?: UiLang;
+  networks?: NetworkChoice | 'bus';
+}
+
 export interface DrawerController {
-  open: (state: { dark: boolean; lang?: UiLang; networks?: NetworkChoice | 'bus' }) => void;
+  /** Builds the menu ahead of time, so the first tap only has to show it. */
+  prepare: (state: DrawerState) => void;
+  open: (state: DrawerState) => void;
   close: () => void;
 }
 
@@ -78,15 +86,15 @@ export function mountDrawer(
     const item = target.closest<HTMLElement>('[data-drawer]')?.dataset.drawer as DrawerItem | undefined;
     if (item) {
       close();
-      onSelect(item);
+      // Let the menu start leaving before the next screen does its work.
+      requestAnimationFrame(() => onSelect(item));
     } else if (target === dialogEl) {
       close();
     }
   });
   dialogEl.addEventListener('close', () => dialogEl.classList.remove('on'));
 
-  return {
-    open: ({ dark, lang = 'en', networks = 'both' }) => {
+  const prepare = ({ dark, lang = 'en', networks = 'both' }: DrawerState): void => {
       const s = t(lang);
       const choices: [NetworkChoice | 'bus', string][] = [
         ['both', s.both],
@@ -122,6 +130,12 @@ export function mountDrawer(
             .join('')}
         </nav>`,
       );
+  };
+
+  return {
+    prepare,
+    open: (state) => {
+      prepare(state);
       openDialogSafe(dialogEl);
     },
     close,

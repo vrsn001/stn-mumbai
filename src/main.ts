@@ -44,7 +44,7 @@ import { updateLiveTripNotification } from './core/liveNotification';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountCoachGuide } from './ui/coachGuide';
-import { haptic, showToast } from './ui/dom';
+import { haptic, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
@@ -381,6 +381,12 @@ function switchRide(rideMode: StoreData['rideMode']): void {
   if (wasDemo) toggleDemo();
 }
 
+const menuState = (): Parameters<typeof drawer.open>[0] => ({
+  dark: effectiveTheme(store.theme) === 'dark',
+  lang: store.lang,
+  networks: tab === 'bus' ? 'bus' : store.networks,
+});
+
 /** Menu choice: show both networks, or make the whole app Local-only or Metro-only. */
 function chooseNetworks(networks: NetworkChoice | 'bus'): void {
   if (networks === 'bus') {
@@ -463,7 +469,7 @@ const drawer = mountDrawer($('drawer'), (item) => {
 }, chooseNetworks);
 
 const header = mountHeader($('hdr'), {
-  onOpenMenu: () => drawer.open({ dark: effectiveTheme(store.theme) === 'dark', lang: store.lang, networks: tab === 'bus' ? 'bus' : store.networks }),
+  onOpenMenu: () => drawer.open(menuState()),
   onOpenTicket: () => openTicket(),
   onGpsAction: handleGpsAction,
   onRideMode: switchRide,
@@ -1193,6 +1199,18 @@ hydrateLastFix();
 initMaterialWeb(document.body);
 gps.initPermissionMonitor();
 applyHashState();
+
+// Build the menu and settings in quiet moments, so their first opening is as quick as the next.
+if (typeof requestIdleCallback === 'function') {
+  requestIdleCallback(() => {
+    drawer.prepare(menuState());
+    warmDialog($('drawer'));
+  });
+  requestIdleCallback(() => {
+    settings.prepare(store);
+    warmDialog($('settings'));
+  });
+}
 
 // Dismiss opening splash smoothly on the compositor (instant under reduced motion)
 const splashEl = document.getElementById('splash');

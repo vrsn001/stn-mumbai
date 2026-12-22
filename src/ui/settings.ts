@@ -21,6 +21,7 @@ export interface SettingsCallbacks {
 }
 
 export interface SettingsController {
+  prepare: (store: StoreData) => void;
   open: (store: StoreData, subpage?: SettingsPage) => void;
   update: (store: StoreData) => void;
   close: () => void;
@@ -531,10 +532,18 @@ export function mountSettings(
     render();
   };
 
+  /** Builds the first page ahead of time, so the first tap only has to show it. */
+  const prepare = (store: StoreData): void => {
+    if (isDialogOpen(dialogEl)) return;
+    currentStore = store;
+    currentPage = 'root';
+    render(null);
+  };
+
   const open = (store: StoreData, subpage: SettingsPage = 'root'): void => {
     currentStore = store;
     currentPage = PAGE_SET.has(subpage) ? subpage : 'root';
-    render(currentPage === 'root' ? 'hdr-close' : 'hdr-back');
+    render(null);
     openDialogSafe(dialogEl);
     restoreFocusKey(dialogEl, currentPage === 'root' ? 'hdr-close' : 'hdr-back');
   };
@@ -663,6 +672,7 @@ export function mountSettings(
   dialogEl.addEventListener('keydown', onKeydown);
 
   return {
+    prepare,
     open,
     update,
     close,

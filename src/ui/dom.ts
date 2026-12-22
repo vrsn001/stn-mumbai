@@ -134,6 +134,14 @@ export function openDialogSafe(dlg: HTMLElement | null | undefined): void {
   dlg.classList.add('on');
 }
 
+/** Lays a closed dialog out once, unseen, so its first opening does not have to. */
+export function warmDialog(dlg: HTMLElement): void {
+  if (isDialogOpen(dlg)) return;
+  dlg.style.cssText = 'display:flex;visibility:hidden;transition:none';
+  void dlg.offsetHeight;
+  dlg.style.cssText = '';
+}
+
 /** Sets text only when it differs, so live ticks leave a settled page alone. */
 export function setText(el: Element, text: string): void {
   if (el.textContent !== text) el.textContent = text;

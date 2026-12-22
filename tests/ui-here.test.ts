@@ -595,7 +595,7 @@ describe('Here View (here.ts)', () => {
 });
 
 describe('Navigation drawer (drawer.ts)', () => {
-  it('opens, reports the chosen item and closes', () => {
+  it('opens, reports the chosen item and closes', async () => {
     document.body.innerHTML = '<dialog id="drawer"></dialog>';
     const el = document.querySelector<HTMLElement>('#drawer')!;
     const onSelect = vi.fn();
@@ -604,7 +604,7 @@ describe('Navigation drawer (drawer.ts)', () => {
     expect(el.hasAttribute('open')).toBe(true);
     expect(el.querySelector('[data-drawer="theme"]')?.textContent).toContain('Night');
     el.querySelector<HTMLButtonElement>('[data-drawer="settings"]')!.click();
-    expect(onSelect).toHaveBeenCalledWith('settings');
+    await vi.waitFor(() => expect(onSelect).toHaveBeenCalledWith('settings'));
     expect(el.hasAttribute('open')).toBe(false);
   });
 });
