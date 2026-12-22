@@ -417,7 +417,7 @@ function aboutPageHtml(): string {
       <div class="set-emblem" aria-hidden="true">STN.</div>
       <div class="set-app-name">STN. Mumbai</div>
       <div class="set-app-ver">v1.5</div>
-      <div class="set-credit">${creditHtml}</div>
+      <div class="app-credit">${creditHtml}</div>
     </div>
 
     <div class="set-shield-card">

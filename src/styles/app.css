@@ -4964,13 +4964,6 @@ input:focus {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.set-credit {
-  font-size: var(--md-sys-typescale-label-large-size);
-  font-weight: var(--md-ref-typeface-weight-bold);
-  color: var(--ink);
-  margin-top: 6px;
-}
-
 .set-about-note {
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--lh-text);
@@ -7963,14 +7956,41 @@ details[open]::details-content {
 
 /* Maker's credit: under Here, in the menu and in Settings */
 .app-credit {
-  margin: 20px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 32px 16px 24px;
   text-align: center;
-  font-size: var(--md-sys-typescale-body-small-size);
+  font-size: var(--md-sys-typescale-body-medium-size);
   color: var(--md-sys-color-on-surface-variant);
 }
 .app-credit b {
   color: var(--ink);
   font-weight: var(--md-ref-typeface-weight-medium);
+}
+.set-about-hero .app-credit {
+  margin: 16px 0 4px;
+}
+.credit-name {
+  font-size: var(--md-sys-typescale-title-medium-size);
+}
+.credit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 0 20px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+.credit-link:active {
+  background: var(--md-sys-color-surface-container-high);
 }
 .heart {
   color: var(--md-sys-color-error);
