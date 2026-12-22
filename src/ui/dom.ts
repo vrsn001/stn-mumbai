@@ -186,15 +186,27 @@ export function restoreFocusKey(container: HTMLElement, key: string | null): voi
 }
 
 /**
- * Displays a transient toast banner and automatically hides it after `durationMs`.
+ * Displays a Material 3 snackbar, with an optional action, and hides it after `durationMs`.
  */
 export function showToast(
   toastEl: HTMLElement | null | undefined,
   msg: string,
   durationMs = 2600,
+  action?: { label: string; onAction: () => void },
 ): void {
   if (!toastEl) return;
   toastEl.textContent = msg;
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      toastEl.classList.remove('on');
+      action.onAction();
+    });
+    toastEl.append(btn);
+  }
   toastEl.classList.add('on');
 
   const existingTimer = toastTimers.get(toastEl);

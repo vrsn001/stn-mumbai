@@ -56,6 +56,7 @@ describe('persistent store & legacy v1 migration', () => {
       alarmLeadStops: 1,
       alarmMode: 'loud',
       lang: 'en',
+      rideAuto: true,
       batterySaver: false,
       routeFrom: null,
       routeTo: null,
@@ -167,6 +168,7 @@ describe('persistent store & legacy v1 migration', () => {
       alarmLeadStops: 1,
       alarmMode: 'loud',
       lang: 'en',
+      rideAuto: true,
       batterySaver: false,
       routeFrom: 'm1_sakinaka',
       routeTo: 'm3_bkc',
@@ -186,6 +188,7 @@ describe('persistent store & legacy v1 migration', () => {
       alarmLeadStops: 2,
       alarmMode: 'chime',
       lang: 'mr',
+      rideAuto: false,
       batterySaver: true,
       accent: 'blue',
     });

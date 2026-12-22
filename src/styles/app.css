@@ -6230,6 +6230,185 @@ a:focus:not(:focus-visible) {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
+/* ---- Material 3 Expressive ---- */
+
+/* Snackbar with an optional action */
+.toast.on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: snack-in 320ms var(--md-sys-motion-spring) both;
+}
+
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+.toast-action {
+  flex: none;
+  margin: -8px -10px -8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Shapes relax when pressed, then spring back. Real radii so the change can animate. */
+.where-to-pill,
+.acts button,
+.route-acts button,
+.live-card .corridor-bar button {
+  border-radius: 28px;
+}
+
+.where-to-pill,
+.quick-tile,
+.acts button,
+.route-acts button,
+.live-card .corridor-bar button {
+  transition: border-radius 260ms var(--md-sys-motion-spring), transform 260ms var(--md-sys-motion-spring),
+    background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.where-to-pill:active,
+.acts button:active,
+.route-acts button:active,
+.live-card .corridor-bar button:active {
+  border-radius: 14px;
+}
+
+.quick-tile:active {
+  border-radius: 28px;
+  transform: scale(0.98);
+}
+
+/* Tile icons sit in a tonal container that picks up the current line colour */
+.qt-ic {
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: color-mix(in srgb, var(--lc, var(--rule)) 22%, var(--card-bg));
+}
+
+.here-top .quick-tile {
+  padding: 10px;
+}
+
+.where-to-ic {
+  color: var(--ink);
+}
+
+/* Navigation indicator grows out from the centre */
+@media (max-width: 1023px) {
+  .tabs a.on .nav-pill {
+    animation: nav-grow 320ms var(--md-sys-motion-spring);
+  }
+}
+
+@keyframes nav-grow {
+  from {
+    width: 32px;
+  }
+}
+
+/* Wavy trip progress: travelled part is a moving wave, the rest a plain track */
+.live-eta-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.live-eta-track::after {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline-variant);
+}
+
+.live-eta-fill {
+  flex: none;
+  height: 12px;
+  border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
+  animation: wave-run 1.6s linear infinite;
+}
+
+@keyframes wave-run {
+  to {
+    -webkit-mask-position: 24px 0;
+    mask-position: 24px 0;
+  }
+}
+
+/* M3 switch: the thumb grows when on */
+.set-switch {
+  width: 52px;
+  height: 32px;
+}
+
+.set-switch-thumb {
+  top: 7px;
+  left: 7px;
+  width: 16px;
+  height: 16px;
+  transition: transform 260ms var(--md-sys-motion-spring), background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.set-switch.on .set-switch-thumb {
+  transform: translateX(20px) scale(1.5);
+}
+
+/* Fold headers use a turning chevron at the end of the row */
+.more-tools summary,
+.nearby-fold summary,
+.help-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.more-tools summary::before,
+.nearby-fold summary::before,
+.help-fold summary::before,
+.more-tools[open] summary::before,
+.nearby-fold[open] summary::before,
+.help-fold[open] summary::before {
+  content: none;
+}
+
+.more-tools summary::after,
+.nearby-fold summary::after,
+.help-fold summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px 0;
+  border: solid var(--md-sys-color-on-surface-variant);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 260ms var(--md-sys-motion-spring);
+}
+
+.more-tools[open] summary::after,
+.nearby-fold[open] summary::after,
+.help-fold[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
 /* Station picker sections */
 .picker-sec {
   padding: 12px 14px 6px;

@@ -27,6 +27,8 @@ export interface StoreData {
   pins: PlacePin[];
   trainSpeed: 'fast' | 'slow';
   rideMode: RideMode;
+  /** Switch between Local and Metro on its own when GPS shows the other network. */
+  rideAuto: boolean;
   includeUpcoming: boolean;
   includeSuspended: boolean;
   showLocalNames: boolean;
@@ -280,6 +282,7 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     pins: validatePins(raw.pins, idx),
     trainSpeed: validateTrainSpeed(raw.trainSpeed),
     rideMode: validateRideMode(raw.rideMode),
+    rideAuto: raw.rideAuto !== false,
     includeUpcoming: raw.includeUpcoming === true,
     includeSuspended: raw.includeSuspended === true,
     showLocalNames: raw.showLocalNames === true,
@@ -308,6 +311,7 @@ export function defaultStore(): StoreData {
     pins: [],
     trainSpeed: 'fast',
     rideMode: 'local',
+    rideAuto: true,
     includeUpcoming: false,
     includeSuspended: false,
     showLocalNames: false,

@@ -9,6 +9,8 @@ export interface HeaderRenderInput {
   gpsError?: string | null;
   theme: ThemeMode;
   rideMode?: RideMode;
+  /** True while the current mode came from GPS rather than a tap. */
+  rideDetected?: boolean;
   lang?: UiLang;
 }
 
@@ -188,8 +190,9 @@ export function mountHeader(
     }
     const ticketLabel = ticketBtn.querySelector('span:not(.msr)');
     if (ticketLabel) ticketLabel.textContent = s.ticket;
-    noteEl.textContent =
-      rideMode === 'metro'
+    noteEl.textContent = input.rideDetected
+      ? `${rideMode === 'metro' ? s.metro : s.local} detected from your GPS. Tap to change.`
+      : rideMode === 'metro'
         ? 'Metro trains stop at every station on the line.'
         : 'Suburban trains. A fast can skip stops.';
     const pill = resolveGpsPill(input.tracker, input.gpsError);

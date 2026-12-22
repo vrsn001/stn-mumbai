@@ -34,7 +34,7 @@ import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { esc, haptic, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { msr } from './m3Icon';
-import { iconAlert, iconArrowRight, iconHome, iconSearch, iconSwap, iconWork } from './icons';
+import { iconAlert, iconArrowRight, iconSearch, iconSwap } from './icons';
 
 /** Close enough to a saved station to suggest the commute from it. */
 const NEAR_SAVED_M = 2_000;
@@ -1263,7 +1263,7 @@ export function mountHere(
       const sub = destName && destName !== eta ? `${eta} · ${destName}` : eta;
       return `
       <button type="button" class="quick-tile${target === suggested ? ' is-suggested' : ''}" data-quick-tile="${target}">
-        <span class="qt-ic" aria-hidden="true">${target === 'home' ? iconHome(18) : iconWork(18)}</span>
+        <span class="qt-ic" aria-hidden="true">${msr(target)}</span>
         <span class="qt-lab">${target === 'home' ? 'Go Home' : 'Go Work'}</span>
         <span class="qt-sub">${esc(sub)}</span>
       </button>`;

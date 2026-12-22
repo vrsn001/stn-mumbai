@@ -37,6 +37,7 @@ import {
   type TrackerState,
 } from './core/tracker';
 import { fareBreakdown, missedStop, platformExitGuide } from './core/everyday';
+import { createRideDetectState, detectRideMode, type RideDetectFix } from './core/rideDetect';
 import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
 import { advanceTripLeg, createActiveTrip } from './core/trip';
@@ -56,6 +57,8 @@ import { mountTicket } from './ui/ticket';
 type Tab = 'here' | 'route' | 'map' | 'lines';
 const TABS: Tab[] = ['here', 'route', 'map', 'lines'];
 const DR_TICK_MS = 5_000;
+/** After the rider picks a network by hand, leave it alone for this long. */
+const RIDE_MANUAL_HOLD_MS = 20 * 60_000;
 const DEMO_TICK_MS = 1_000;
 const DEMO_SPEED_MPS = 40;
 
@@ -67,6 +70,9 @@ let tracker: TrackerState = createTrackerState();
 let gpsError: string | null = null;
 let gpsPerm: GpsPermissionState = 'unknown';
 let singleFired = false;
+let rideDetect = createRideDetectState();
+let rideDetected = false;
+let rideHoldUntil = 0;
 let mapRoute: RoutePlan | null = null;
 let tab: Tab = 'here';
 let demoTimer: ReturnType<typeof setInterval> | null = null;
@@ -332,6 +338,7 @@ const gps = createGpsController({
   onFix: (fix) => {
     persistLastFix(fix);
     tracker = onGpsFix(tracker, idx, fix, locOpts());
+    autoDetectRide(fix);
     renderAll();
   },
   onStop: () => {
@@ -347,6 +354,41 @@ const gps = createGpsController({
   },
   onToast: toast,
 });
+
+function setRideByHand(rideMode: StoreData['rideMode']): void {
+  rideDetect = createRideDetectState();
+  rideDetected = false;
+  rideHoldUntil = Date.now() + RIDE_MANUAL_HOLD_MS;
+  setStore({ rideMode });
+}
+
+/** Moves to the network the rider is actually on. Never touches a trip or alarm in progress. */
+function autoDetectRide(fix: RideDetectFix): void {
+  const busy = store.activeTrip !== null || store.singleDest !== null || alarm.active;
+  if (!store.rideAuto || busy || tracker.mode !== 'gps' || Date.now() < rideHoldUntil) {
+    rideDetect = createRideDetectState();
+    return;
+  }
+  const res = detectRideMode(rideDetect, idx, fix, store.rideMode, {
+    includeUpcoming: store.includeUpcoming,
+    includeSuspended: store.includeSuspended,
+  });
+  rideDetect = res.state;
+  // Do not swap networks under someone planning a route or reading a dialog; try again later.
+  const free = (tab === 'here' || tab === 'map') && !document.querySelector('dialog[open]');
+  if (!res.detected || !free) return;
+
+  const previous = store.rideMode;
+  rideDetect = createRideDetectState();
+  rideDetected = true;
+  setStore({ rideMode: res.detected });
+  tracker = onGpsFix(tracker, idx, fix, locOpts());
+  haptic(10);
+  showToast($('toast'), `Looks like you're on the ${res.detected === 'metro' ? 'Metro' : 'local train'}`, 8000, {
+    label: 'Undo',
+    onAction: () => setRideByHand(previous),
+  });
+}
 
 function handleGpsAction(): void {
   gps.handleAction();
@@ -366,7 +408,7 @@ const header = mountHeader($('hdr'), {
       stopDemo();
       tracker = createTrackerState();
     }
-    setStore({ rideMode });
+    setRideByHand(rideMode);
     if (wasDemo) toggleDemo();
   },
 });
@@ -909,7 +951,7 @@ function renderAll(): void {
   const nowMs = Date.now();
   const remainingSec = walkTimer ? Math.max(0, Math.ceil((walkTimer.endMs - nowMs) / 1000)) : 0;
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
-  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode, lang: store.lang });
+  header.render({ tracker, gpsError, theme: store.theme, rideMode: store.rideMode, rideDetected, lang: store.lang });
   document.documentElement.dataset.ride = store.rideMode;
   document.documentElement.lang = store.lang ?? 'en';
   const navLabels = t(store.lang ?? 'en');

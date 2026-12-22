@@ -36,7 +36,7 @@ interface AccentOption extends OptionItem<AccentId> {
   hex: string;
 }
 
-type ToggleKey = 'batterySaver' | 'includeUpcoming' | 'includeSuspended' | 'showLocalNames';
+type ToggleKey = 'rideAuto' | 'batterySaver' | 'includeUpcoming' | 'includeSuspended' | 'showLocalNames';
 
 const PAGE_TITLES: Record<SettingsPage, string> = {
   root: 'Settings',
@@ -93,6 +93,7 @@ const ALARM_MODE_SET = new Set<string>(ALARM_MODE_OPTIONS.map((o) => o.id));
 const PAGE_SET = new Set<string>(['root', 'appearance', 'alarms', 'network', 'privacy', 'about']);
 
 const TOGGLE_KEYS = new Set<string>([
+  'rideAuto',
   'batterySaver',
   'includeUpcoming',
   'includeSuspended',
@@ -326,6 +327,12 @@ function alarmsPageHtml(store: StoreData): string {
     </div>
 
     <div class="set-group">
+      ${toggleRowHtml(
+        'rideAuto',
+        'Detect Local or Metro',
+        'Switches for you when GPS shows you riding the other network. Never during a trip alarm.',
+        store.rideAuto,
+      )}
       ${toggleRowHtml(
         'batterySaver',
         'Battery saver GPS',

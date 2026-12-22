@@ -152,6 +152,23 @@ function evaluateLine(
   };
 }
 
+/** Closest enabled track to a point, with the station pair it runs between. */
+export function nearestCorridor(
+  idx: NetworkIndex,
+  lat: number,
+  lng: number,
+  opts?: LocateOptions,
+): { lineId: string; distM: number; fromId: string; toId: string } | null {
+  const [px, py] = xy(lat, lng);
+  let best: LineCandidate | null = null;
+  for (const line of idx.lineMap.values()) {
+    if (!isLineEnabled(line, opts)) continue;
+    const c = evaluateLine(idx, line, lat, lng, px, py, null, null);
+    if (c && (!best || c.segDist < best.segDist)) best = c;
+  }
+  return best && { lineId: best.line.id, distM: best.segDist, fromId: best.fromId, toId: best.toId };
+}
+
 /**
  * Snaps a GPS coordinate onto the Mumbai transit network (`at`, `between`, or `off`)
  * using corridor projection, sticky hysteresis, and cross-family ambiguity detection.

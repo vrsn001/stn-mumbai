@@ -114,6 +114,20 @@ describe('UI helpers (dom.ts)', () => {
   });
 });
 
+describe('Snackbar action', () => {
+  it('runs the action once and hides, and a later plain message has no button', () => {
+    const el = document.createElement('div');
+    const onAction = vi.fn();
+    showToast(el, 'Switched', 2000, { label: 'Undo', onAction });
+    el.querySelector('button')!.click();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(el.classList.contains('on')).toBe(false);
+    showToast(el, 'Copied');
+    expect(el.textContent).toBe('Copied');
+    expect(el.querySelector('button')).toBeNull();
+  });
+});
+
 describe('Sticky Header (header.ts)', () => {
   beforeEach(() => {
     document.body.innerHTML = '<header class="top"></header>';
