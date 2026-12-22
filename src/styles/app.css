@@ -5967,6 +5967,7 @@ a:focus:not(:focus-visible) {
 .live-card .cells {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
 }
 
 .live-card .cells[hidden] {
@@ -5974,7 +5975,7 @@ a:focus:not(:focus-visible) {
 }
 
 .live-card .cells > div {
-  padding: 10px 12px;
+  padding: 10px;
 }
 
 .live-card .cells .val {
@@ -6011,6 +6012,222 @@ a:focus:not(:focus-visible) {
 .nb-card {
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
+}
+
+/* Live card takes a soft tint of the line you are on */
+.live-card.has-line {
+  background: color-mix(in srgb, var(--lc) 9%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--lc) 35%, var(--md-sys-color-outline-variant));
+}
+
+/* Station strip: gliding train, faded stops behind it. 84px is the .s width. */
+.strip {
+  position: relative;
+  padding-top: 8px;
+}
+
+.strip .s {
+  padding-top: 4px;
+}
+
+.strip .s::before {
+  top: 11px;
+}
+
+.strip .s.passed {
+  color: var(--mut);
+}
+
+.strip .s.passed::before,
+.strip .s.passed i {
+  opacity: 0.35;
+}
+
+.strip-train {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--hi);
+  transform: translateX(calc((var(--at, 0) + 0.5) * 84px - 15px));
+  transition: transform 900ms var(--md-sys-motion-easing-standard);
+  pointer-events: none;
+}
+
+.strip-train[hidden] {
+  display: none;
+}
+
+.strip-train .msr {
+  width: 16px;
+  height: 16px;
+}
+
+/* Route result: arrival time first, then one continuous journey line */
+.sum {
+  display: block;
+  padding: 14px 16px;
+}
+
+.sum > div {
+  padding: 0;
+  border: 0;
+}
+
+#v-route .route-acts {
+  border-bottom: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.sum .sum-arrive {
+  font-size: var(--fs-hero);
+  line-height: 1.1;
+}
+
+.sum-meta {
+  margin-top: 4px;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.sum-note {
+  margin-top: 2px;
+  font-size: var(--fs-micro);
+  color: var(--mut);
+}
+
+.journey {
+  list-style: none;
+  margin: 10px 12px 0;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.journey > li {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0 0 26px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.journey > .jn-end {
+  padding-bottom: 0;
+}
+
+/* Line segment runs from this node's centre to the next one's */
+.journey > li > .c {
+  position: absolute;
+  top: 13px;
+  bottom: -13px;
+  left: 7px;
+  width: 6px;
+  margin: 0;
+  background: var(--lc);
+}
+
+.journey > .walk > .c {
+  background: repeating-linear-gradient(0deg, var(--mut) 0 4px, transparent 4px 9px);
+}
+
+.journey > .jn-end > .c {
+  display: none;
+}
+
+.journey > li::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  box-sizing: border-box;
+}
+
+.journey > .jn-end::after {
+  background: var(--hi);
+}
+
+.journey > li > .b {
+  padding: 0;
+}
+
+.jn-stop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jn-stop .big {
+  min-width: 0;
+  font-size: var(--fs-subhead);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.jn-time {
+  flex: none;
+  font-family: "Roboto Mono", "Google Sans Flex Variable", ui-monospace, monospace;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Out of flow, so the node stays level with the station name */
+.jn-change {
+  position: absolute;
+  top: -16px;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--mut);
+}
+
+.jn-toggle {
+  margin-top: 8px;
+}
+
+.journey .leg-stops {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.journey .leg-stops li {
+  position: relative;
+  padding: 4px 0;
+}
+
+.journey .leg-stops li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -26px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
 /* Station picker sections */

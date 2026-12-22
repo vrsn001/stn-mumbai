@@ -156,6 +156,18 @@ describe('Route station picker', () => {
     expect(picker.getAttribute('aria-label')).toBe('Pick destination station');
   });
 
+  it('draws the journey in order and ends at the arrival time', () => {
+    const { container } = mountRouteHarness({ routeFrom: 'r_andheri', routeTo: 'r_thane' });
+    const plan = planRoute(idx, 'r_andheri', 'r_thane', { trainSpeed: 'fast', rideMode: 'local' })!;
+    expect(plan.changes).toBeGreaterThan(0);
+    const names = [...container.querySelectorAll('.journey .jn-stop .big')].map((el) => el.textContent);
+    expect(names[0]).toBe('Andheri');
+    expect(names).toHaveLength(plan.legs.length + 1);
+    expect(names.at(-1)).toBe('Thane');
+    const times = [...container.querySelectorAll('.jn-time')].map((el) => el.textContent);
+    expect(times.at(-1)).toBe(`~${container.querySelector('.sum-arrive')?.textContent}`);
+  });
+
   it('lists recent and nearby stations before A–Z, and only until you type', () => {
     localStorage.setItem(
       'stn-recent-routes',

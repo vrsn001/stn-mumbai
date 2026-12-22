@@ -33,6 +33,7 @@ import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { esc, haptic, lineChipsHtml, plainLabel, shortLineName, stationPrimaryLine } from './dom';
+import { msr } from './m3Icon';
 import { iconAlert, iconArrowRight, iconHome, iconSearch, iconSwap, iconWork } from './icons';
 
 /** Close enough to a saved station to suggest the commute from it. */
@@ -175,6 +176,26 @@ function isTrackingOrAlarming(input: HereRenderInput | null): boolean {
       input.tracker.mode === 'demo' ||
       input.alarm.active,
   );
+}
+
+/** Train position along the strip in station units: 2.5 is halfway from the third stop to the fourth. */
+function stripPosition(tracker: TrackerState, line: IndexedLine): number | null {
+  const r = tracker.state;
+  if (!r || r.state === 'off') return null;
+  if (r.state === 'at' && r.stationId) {
+    const i = line.stations.indexOf(r.stationId);
+    if (i >= 0) return i;
+  }
+  const at = tracker.t;
+  if (at == null || !Number.isFinite(at)) return null;
+  const last = line.cumDist.length - 1;
+  if (at <= line.cumDist[0]) return 0;
+  for (let i = 0; i < last; i++) {
+    const from = line.cumDist[i];
+    const to = line.cumDist[i + 1];
+    if (at <= to) return to > from ? i + (at - from) / (to - from) : i;
+  }
+  return last;
 }
 
 /** Closer end of the current segment, for when the travel direction is unknown. */
@@ -359,6 +380,7 @@ export function mountHere(
     nearbyFoldEl.open = true;
   }
   const actsEl = container.querySelector<HTMLElement>('.acts')!;
+  const liveCardEl = container.querySelector<HTMLElement>('.live-card')!;
   const cellsEl = container.querySelector<HTMLElement>('.cells')!;
   const cellNextEl = container.querySelector<HTMLElement>('.cell-next')!;
   const cellDistLabEl = container.querySelector<HTMLElement>('.cell-dist-lab')!;
@@ -403,6 +425,7 @@ export function mountHere(
     void el.offsetWidth;
     el.classList.add(cls);
   };
+  let stripLineId: string | null = null;
   let lastScrolledStationId: string | null = null;
   let userWantsWakeLock = false;
   let wakeSentinel: WakeLockSentinelLike | null = null;
@@ -645,6 +668,7 @@ export function mountHere(
   };
 
   const renderStrip = (
+    tracker: TrackerState,
     line: IndexedLine | null,
     hasActiveLinePos: boolean,
     curStationId: string | null,
@@ -653,19 +677,33 @@ export function mountHere(
     if (!line || !hasActiveLinePos) {
       stripEl.style.display = 'none';
       stripEl.innerHTML = '';
+      stripLineId = null;
       lastScrolledStationId = null;
       return;
     }
 
     stripEl.style.display = '';
-    stripEl.innerHTML = line.stations
-      .map((sid) => {
-        const name = idx.stationMap.get(sid)?.name ?? sid;
-        const meCls = sid === curStationId ? ' me' : '';
-        const destCls = sid === destId ? ' dest' : '';
-        return `<button type="button" class="s${meCls}${destCls}" data-s="${esc(sid)}"><i></i>${esc(name)}</button>`;
-      })
-      .join('');
+    // Rebuild only when the line changes, so the train marker can glide between renders.
+    if (stripLineId !== line.id) {
+      stripLineId = line.id;
+      stripEl.innerHTML =
+        line.stations
+          .map((sid) => {
+            const name = idx.stationMap.get(sid)?.name ?? sid;
+            return `<button type="button" class="s" data-s="${esc(sid)}"><i></i>${esc(name)}</button>`;
+          })
+          .join('') + `<span class="strip-train" aria-hidden="true">${msr('train')}</span>`;
+    }
+    const at = stripPosition(tracker, line);
+    stripEl.querySelectorAll<HTMLElement>('.s').forEach((el, i) => {
+      const sid = line.stations[i];
+      el.classList.toggle('me', sid === curStationId);
+      el.classList.toggle('dest', sid === destId);
+      el.classList.toggle('passed', at !== null && tracker.dir !== 0 && (i - at) * tracker.dir < 0);
+    });
+    const trainEl = stripEl.querySelector<HTMLElement>('.strip-train')!;
+    trainEl.hidden = at === null;
+    if (at !== null) trainEl.style.setProperty('--at', at.toFixed(3));
 
     if (curStationId && curStationId !== lastScrolledStationId) {
       lastScrolledStationId = curStationId;
@@ -829,6 +867,7 @@ export function mountHere(
     const lcText = hasLine ? lumContrast(line!.color) : 'var(--ink)';
     container.style.setProperty('--lc', lc);
     container.style.setProperty('--lcText', lcText);
+    liveCardEl.classList.toggle('has-line', hasLine);
 
     // 1. Status strip
     statusEl.className = isEst ? 'status est' : !r || r.state === 'off' ? 'status idle' : 'status';
@@ -990,7 +1029,7 @@ export function mountHere(
     const destHighlightId = alarm.targetId ?? store.singleDest;
     const showStrip = Boolean(r && r.state !== 'off');
     stripLabEl.hidden = !showStrip;
-    renderStrip(line, showStrip, curStripId, destHighlightId);
+    renderStrip(tracker, line, showStrip, curStripId, destHighlightId);
 
     const strings = t(store.lang ?? 'en');
     moreSummaryEl.textContent = strings.more;

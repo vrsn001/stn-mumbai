@@ -500,6 +500,32 @@ describe('Here View (here.ts)', () => {
     here.destroy();
   });
 
+  it('glides one train marker along the strip and fades the stops behind it', () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const here = mountHere(view, idx, makeNoopHereCallbacks());
+    const wr = idx.lineMap.get('WR')!;
+    const alarm = evaluateTripAlarm(idx, null, null, false, createTrackerState());
+    const renderAt = (stationId: string) => {
+      const tracker = setManualPosition(createTrackerState(), idx, stationId, 'WR', -1, 1_000);
+      here.render({ tracker, store: defaultStore(), alarm });
+      return view.querySelector<HTMLElement>('.strip-train')!;
+    };
+    const stop = (id: string) => view.querySelector<HTMLElement>(`.strip .s[data-s="${id}"]`)!;
+
+    const train = renderAt('r_andheri');
+    expect(Number(train.style.getPropertyValue('--at'))).toBe(wr.stations.indexOf('r_andheri'));
+    expect(stop('r_jogeshwari').classList.contains('passed')).toBe(true);
+    expect(stop('r_andheri').classList.contains('passed')).toBe(false);
+    expect(stop('r_bandra').classList.contains('passed')).toBe(false);
+
+    // Same element after moving, so the CSS transition can run.
+    expect(renderAt('r_bandra')).toBe(train);
+    expect(Number(train.style.getPropertyValue('--at'))).toBe(wr.stations.indexOf('r_bandra'));
+    expect(stop('r_andheri').classList.contains('passed')).toBe(true);
+    here.destroy();
+  });
+
   it('does not claim to be arriving while the stops left are unknown', () => {
     const view = document.createElement('section');
     document.body.appendChild(view);

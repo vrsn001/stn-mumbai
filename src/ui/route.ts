@@ -183,32 +183,65 @@ export function mountRoute(
   const stationName = (id: string | null): string =>
     (id && idx.stationMap.get(id)?.name) || '';
 
-  const legHtml = (leg: RouteLeg, i: number): string => {
+  const clock = (ms: number): string => {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+
+  const nodeHtml = (stationId: string, atMs: number): string =>
+    `<div class="jn-stop"><span class="big">${esc(stationName(stationId))}</span><span class="jn-time">~${clock(atMs)}</span></div>`;
+
+  const legHtml = (leg: RouteLeg, i: number, startMs: number, isChange: boolean): string => {
     if (leg.kind === 'walk') {
       const tip = platformExitGuide(leg.fromId);
-      return `<div class="leg walk"><div class="c"></div><div class="b">
-        <div class="big">Walk ~${fmtMin(leg.minutes)} min</div>
-        <div class="leg-meta">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))} · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}${tip ? `<br>${esc(tip)}` : ''}</div>
-      </div></div>`;
+      return `<li class="leg walk"><div class="c"></div><div class="b">
+        ${nodeHtml(leg.fromId, startMs)}
+        <div class="leg-meta">Walk ~${fmtMin(leg.minutes)} min · ${Math.round(leg.distM)} m${leg.note ? ` · ${esc(leg.note)}` : ''}${tip ? `<br>${esc(tip)}` : ''}</div>
+      </div></li>`;
     }
     const line = idx.lineMap.get(leg.lineId);
     const color = line?.color ?? 'var(--ink)';
     const branch = branchNote(leg.lineId);
     const isOpen = expanded.has(i);
     const stopsId = `leg-stops-${i}`;
-    const stops = isOpen
-      ? `<div class="leg-stops" id="${stopsId}">${leg.path.map((id) => esc(stationName(id))).join(' → ')}</div>`
-      : '';
+    const between = leg.path.slice(1, -1);
+    const stopsLabel = `${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'}`;
+    const stops =
+      between.length === 0
+        ? ''
+        : `<button type="button" class="jn-toggle" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}">${isOpen ? 'Hide stops' : 'Show stops'}</button>
+      ${isOpen ? `<ul class="leg-stops" id="${stopsId}">${between.map((id) => `<li>${esc(stationName(id))}</li>`).join('')}</ul>` : ''}`;
     const crowd = getStationCrowd(leg.fromId);
     const crowdBadge = crowd
       ? ` <span class="leg-crowd leg-crowd-${crowd.level}">${esc(crowdLabel(crowd.level))}</span>`
       : '';
-    return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
-      <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}${crowdBadge}</div>
-      <button type="button" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}" style="margin-top:8px;min-height:46px">${isOpen ? 'Hide stops' : 'Show stops'}</button>
+    return `<li class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
+      ${isChange ? '<div class="jn-change">Change trains here</div>' : ''}
+      ${nodeHtml(leg.fromId, startMs)}
+      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)}${crowdBadge}</div>
+      <div class="leg-meta">${stopsLabel} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
       ${stops}
-    </div></div>`;
+    </div></li>`;
+  };
+
+  /** One continuous line from start to destination, with approximate clock times at each node. */
+  const journeyHtml = (route: RoutePlan, startMs: number): string => {
+    const isChange = (i: number): boolean =>
+      i > 0 && route.legs[i].kind === 'ride' && route.legs[i - 1].kind === 'ride';
+    const legMinutes = route.legs.reduce((sum, leg) => sum + leg.minutes, 0);
+    const changes = route.legs.filter((_, i) => isChange(i)).length;
+    // The plan total includes time to change trains, which no leg carries itself.
+    const perChange = changes > 0 ? Math.max(0, route.totalMinutes - legMinutes) / changes : 0;
+    let elapsed = 0;
+    const legs = route.legs.map((leg, i) => {
+      if (isChange(i)) elapsed += perChange;
+      const html = legHtml(leg, i, startMs + elapsed * 60_000, isChange(i));
+      elapsed += leg.minutes;
+      return html;
+    });
+    return `<ol class="journey" aria-label="Journey">${legs.join('')}
+      <li class="jn-end"><div class="c"></div><div class="b">${nodeHtml(route.toId, startMs + route.totalMinutes * 60_000)}</div></li>
+    </ol>`;
   };
 
   const emptyState = (kicker: string, title: string, copy: string): string =>
@@ -259,6 +292,7 @@ export function mountRoute(
         t.setMinutes(Math.ceil(t.getMinutes() / 5) * 5, 0, 0);
         arriveBy = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       }
+      const startMs = Date.now();
       const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
       const fares = fareBreakdown(idx, plan);
       const trap = shortLoopTrap(plan.fromId);
@@ -282,9 +316,19 @@ export function mountRoute(
       results = `
         ${nightBannerHtml}
         <div class="sum">
-          <div><div class="lab">Time ≈</div><div class="val">${fmtMin(plan.totalMinutes)} min</div></div>
-          <div><div class="lab">Stops</div><div class="val">${plan.totalStops}</div></div>
-          <div><div class="lab">Changes</div><div class="val">${plan.changes}</div></div>
+          <div class="lab">Arrive about</div>
+          <div class="val sum-arrive">${clock(startMs + plan.totalMinutes * 60_000)}</div>
+          <div class="sum-meta">${fmtMin(plan.totalMinutes)} min · ${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'} · ${
+            plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`
+          }</div>
+          <div class="sum-note">If you board now. Waiting time is extra.</div>
+        </div>
+        ${journeyHtml(plan, startMs)}
+        <div class="route-acts">
+          <button type="button" class="inv" data-route-action="alarm">Start trip alarm</button>
+          <button type="button" data-route-action="map">Show on map</button>
+          <button type="button" data-route-action="ticket">Buy in Mumbai One</button>
+          <button type="button" data-route-action="share">Share route</button>
         </div>
         ${decision ? `<div class="day-note"><span class="lab">${esc(plainLabel(decision.verdict))}</span>${esc(decision.detail)}</div>` : ''}
         ${trap ? `<div class="day-note"><span class="lab">Watch the board</span>${esc(trap)}</div>` : ''}
@@ -293,14 +337,7 @@ export function mountRoute(
           <label class="lab" for="arriveBy">Arrive by</label>
           <input id="arriveBy" type="time" data-arrive value="${esc(arriveBy)}" aria-label="Arrive by">
         </div>
-        <div class="day-note leave-by">${esc(leave)}</div>
-        ${plan.legs.map(legHtml).join('')}
-        <div class="route-acts">
-          <button type="button" class="inv" data-route-action="alarm">Start trip alarm</button>
-          <button type="button" data-route-action="map">Show on map</button>
-          <button type="button" data-route-action="ticket">Buy in Mumbai One</button>
-          <button type="button" data-route-action="share">Share route</button>
-        </div>`;
+        <div class="day-note leave-by">${esc(leave)}</div>`;
     }
 
     const fromName = stationName(store.routeFrom);
