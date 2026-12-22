@@ -5704,7 +5704,7 @@ a:focus:not(:focus-visible) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--hi);
+  color: var(--md-sys-color-primary);
   flex: none;
 }
 
@@ -5838,6 +5838,59 @@ a:focus:not(:focus-visible) {
 .crowd-chip[data-crowd-level='crowded'][aria-pressed='true'] {
   background: var(--err);
   color: var(--white);
+}
+
+/* Tiny live boarding-station crowd badge inside Route leg meta */
+.leg-crowd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.leg-crowd-light {
+  background: var(--ok);
+  color: var(--white);
+}
+
+.leg-crowd-packed {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.leg-crowd-crowded {
+  background: var(--err);
+  color: var(--white);
+}
+
+/* Visual-QA polish for laptop (>=1024px): flush left column + non-overlapping map controls */
+@media (min-width: 1024px) {
+  .where-to-pill {
+    width: 100%;
+    margin: 12px 0 0;
+  }
+  .first-hint,
+  .quick-grid,
+  .acts {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .mctl {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    bottom: 16px;
+    right: 16px;
+    max-height: none;
+  }
+  .map-key {
+    max-height: min(460px, calc(100dvh - var(--header-h) - 160px));
+  }
 }
 
 /* ==========================================================================

@@ -2,11 +2,12 @@
  * Visual screenshot smoke script across phone (360x740, 390x844) and laptop (1280x800)
  * viewports, Daylight / Night Coach / AMOLED themes, and all 4 tabs.
  *
- * Usage (requires Playwright installed globally or in devDependencies):
- *   npx vite preview --port 4173 &
+ * Uses `playwright-core` with your locally installed Chrome/Edge (zero browser download).
+ * Usage:
+ *   npx vite preview --port 4173
  *   node scripts/visual-check.mjs [http://127.0.0.1:4173]
  */
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE_URL = process.argv[2] ?? 'http://127.0.0.1:4173';
@@ -19,16 +20,32 @@ const VIEWPORTS = [
 const THEMES = ['light', 'dark', 'amoled'];
 const TABS = ['here', 'route', 'map', 'lines'];
 
+const BROWSER_CANDIDATES = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+];
+
 let chromium;
 try {
-  ({ chromium } = await import('playwright'));
+  ({ chromium } = await import('playwright-core'));
 } catch {
-  console.error('Playwright is not installed. Run: npm i -D playwright && npx playwright install chromium');
-  process.exit(1);
+  try {
+    ({ chromium } = await import('playwright'));
+  } catch {
+    console.error('Install playwright-core first: npm i -D playwright-core');
+    process.exit(1);
+  }
 }
 
+const executablePath = BROWSER_CANDIDATES.find((p) => existsSync(p));
 mkdirSync(OUT_DIR, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch(executablePath ? { executablePath, headless: true } : { headless: true });
 
 try {
   for (const vp of VIEWPORTS) {
@@ -37,6 +54,7 @@ try {
       await page.goto(`${BASE_URL}/#here`, { waitUntil: 'networkidle' });
       await page.evaluate((t) => {
         document.documentElement.dataset.theme = t;
+        localStorage.setItem('stn-splash-seen', '1');
       }, theme);
       for (const tab of TABS) {
         await page.goto(`${BASE_URL}/#${tab}`, { waitUntil: 'networkidle' });

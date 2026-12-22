@@ -18,6 +18,7 @@ import {
   stationQueryRank,
 } from '../core/everyday';
 import { lumContrast } from '../core/geo';
+import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
@@ -161,6 +162,7 @@ export function mountRoute(
   const listEl = pickerEl.querySelector<HTMLElement>('.picker-list')!;
 
   let last: RouteRenderInput | null = null;
+  let lastCrowdSig = '';
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
   let customPickCb: ((stationId: string) => void) | null = null;
@@ -193,9 +195,13 @@ export function mountRoute(
     const stops = isOpen
       ? `<div class="leg-stops" id="${stopsId}">${leg.path.map((id) => esc(stationName(id))).join(' → ')}</div>`
       : '';
+    const crowd = getStationCrowd(leg.fromId);
+    const crowdBadge = crowd
+      ? ` <span class="leg-crowd leg-crowd-${crowd.level}">${esc(crowdLabel(crowd.level))}</span>`
+      : '';
     return `<div class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       <div class="big">${esc(stationName(leg.fromId))} → ${esc(stationName(leg.toId))}</div>
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
+      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}${crowdBadge}</div>
       <button type="button" data-toggle-stops="${i}" data-focus-key="stops-${i}" aria-expanded="${isOpen}" aria-controls="${stopsId}" style="margin-top:8px;min-height:46px">${isOpen ? 'Hide stops' : 'Show stops'}</button>
       ${stops}
     </div></div>`;
@@ -207,6 +213,14 @@ export function mountRoute(
   const render = (input: RouteRenderInput): void => {
     last = input;
     const { store } = input;
+    void syncStationCrowd().then((map) => {
+      if (!last) return;
+      const sig = JSON.stringify(map);
+      if (sig !== lastCrowdSig && Object.keys(map).length > 0) {
+        lastCrowdSig = sig;
+        render(last);
+      }
+    });
     const focusKey = captureFocusKey(container);
     plan =
       store.routeFrom && store.routeTo
