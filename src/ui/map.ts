@@ -382,23 +382,36 @@ export function mountMap(
 
   // Prevent blinking/flickering/animation resets by only touching DOM when markup actually changes.
   const htmlCache = new WeakMap<Element, string>();
-  const setHtml = (el: Element, html: string): void => {
-    if (htmlCache.get(el) === html) return;
+  /** Returns whether anything changed. */
+  const setHtml = (el: Element, html: string): boolean => {
+    if (htmlCache.get(el) === html) return false;
     htmlCache.set(el, html);
     morphHtml(el, html);
+    if (el === nearbyEl || el === pickPillEl || el === routeCardEl) fitted = '';
+    return true;
   };
 
   const hiddenFamilies = new Set<string>();
   let last: MapRenderInput | null = null;
+  /** What the current framing was worked out for. Empty means it has to be worked out again. */
+  let fitted = '';
+  let drawn = '';
   let staticKey = '';
   let mePt: Pt | null = null;
   let userMoved = false;
   let followMe = false;
 
-  const boxSize = (): { w: number; h: number } => ({
-    w: boxEl.clientWidth || FALLBACK_BOX_W,
-    h: boxEl.clientHeight || FALLBACK_BOX_H,
-  });
+  let box: { w: number; h: number } | null = null;
+  /** Measuring forces a full layout, so remember the size until the observer reports a new one. */
+  const boxSize = (): { w: number; h: number } => {
+    if (box) return box;
+    const w = boxEl.clientWidth;
+    const h = boxEl.clientHeight;
+    if (!w || !h) return { w: w || FALLBACK_BOX_W, h: h || FALLBACK_BOX_H };
+    const size = { w, h };
+    if (typeof ResizeObserver !== 'undefined') box = size;
+    return size;
+  };
 
   const bounds = (() => {
     let minX = Infinity;
@@ -532,8 +545,12 @@ export function mountMap(
   };
 
   const applyView = (): void => {
-    svgEl.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`;
     const { w: bw } = boxSize();
+    const next = `${viewBox}|${bw}|${fit.w}|${staticKey}`;
+    if (next === drawn) return;
+    drawn = next;
+    svgEl.setAttribute('viewBox', viewBox);
     const k = view.w / bw; // user units per CSS px
     svgEl.style.setProperty('--k', String(k));
     svgEl.dataset.zoom = String(Math.round((fit.w / view.w) * 100) / 100);
@@ -979,7 +996,7 @@ export function mountMap(
         </div>
       `;
 
-    setHtml(
+    const changed = setHtml(
       routeCardEl,
       `
       <div class="map-route-hd">
@@ -998,7 +1015,7 @@ export function mountMap(
       ${bodyHtml}
     `,
     );
-    boxEl.style.setProperty('--route-card-h', `${routeCardEl.offsetHeight}px`);
+    if (changed) boxEl.style.setProperty('--route-card-h', `${routeCardEl.offsetHeight}px`);
   };
 
   /** Route card, pick bar and nearest stop share the bottom edge, so they update together. */
@@ -1363,9 +1380,12 @@ export function mountMap(
       }
       return;
     }
-    if (!userMoved) {
+    const frame = [frameMode, nearbyEl.hidden, pickPillEl.hidden, routeCardEl.hidden, planKey, box?.w, box?.h].join();
+    if (userMoved) fitted = '';
+    else if (frame !== fitted) {
       fit = fitViewFor(bounds);
       view = { ...activeFit() };
+      fitted = frame;
     }
     applyView();
   };
@@ -1686,6 +1706,8 @@ export function mountMap(
 
   const onResize = (): void => {
     if (!last || boxEl.clientWidth <= 0 || boxEl.clientHeight <= 0) return;
+    box = null;
+    if (!routeCardEl.hidden) boxEl.style.setProperty('--route-card-h', `${routeCardEl.offsetHeight}px`);
     fit = fitViewFor(bounds);
     if (!userToggledFrame && !userMoved) {
       frameMode = defaultFrameMode();

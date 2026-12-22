@@ -14,6 +14,13 @@ export interface TripStop {
   title: string;
   body: string;
   points: WatchPoint[];
+  /** The ride to this stop, drawn on the live card. */
+  ride?: {
+    line: string;
+    color: string;
+    minutes: number;
+    path: { name: string; lat: number; lng: number }[];
+  };
 }
 
 /** Ring when the train reaches the station before the stop. */
@@ -67,6 +74,15 @@ export function tripStops(
         title: i === lastRide ? `Get off at ${name}` : `Change at ${name}`,
         body: leadStops === 1 ? 'Your stop is next' : 'Your stop is close',
         points,
+        ride: {
+          line: idx.lineMap.get(leg.lineId)!.name.split(' · ')[0],
+          color: idx.lineMap.get(leg.lineId)!.color,
+          minutes: leg.minutes,
+          path: leg.path.map((id) => {
+            const { name: station, lat, lng } = idx.stationMap.get(id)!;
+            return { name: station, lat, lng };
+          }),
+        },
       },
     ];
   });

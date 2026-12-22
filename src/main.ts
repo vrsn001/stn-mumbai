@@ -377,6 +377,8 @@ const gps = createGpsController({
     tracker = stopGps(tracker);
   },
   onStateChange: (err, perm) => {
+    // Sent with every position too. Drawing for no change would double the work of each GPS update.
+    if (err === gpsError && perm === gpsPerm) return;
     gpsError = err;
     gpsPerm = perm;
     renderAll();
@@ -758,7 +760,8 @@ function startTrip(plan: RoutePlan): void {
   if (isNative) void phoneAsked().then(startGps);
   else startGps();
   void requestNotificationPermission();
-  overlay.unlockAudio();
+  // The phone rings by itself, so only the website has to prepare its sound.
+  if (!isNative) overlay.unlockAudio();
   haptic(16);
   navigate('here');
   toast('Trip alarm armed');
@@ -1394,6 +1397,14 @@ if (typeof requestIdleCallback === 'function') {
   requestIdleCallback(() => {
     settings.prepare(store);
     warmDialog($('settings'));
+  });
+  requestIdleCallback(() => {
+    if (tab === 'map') return;
+    const view = $('v-map');
+    // Laid out once out of sight, so the first real opening does not have to measure every label.
+    view.classList.add('warming');
+    map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
+    view.classList.remove('warming');
   });
 }
 

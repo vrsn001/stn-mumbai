@@ -9,6 +9,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Color;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -52,7 +53,7 @@ public class TripAlarmService extends Service {
     static final String PREFS = "trip";
 
     private static final String TAG = "TripAlarm";
-    private static final String TRIP_CHANNEL = "trip";
+    private static final String TRIP_CHANNEL = "live";
     private static final String ALARM_CHANNEL = "alarm";
     private static final int TRIP_NOTE = 1;
     private static final int ALARM_NOTE = 2;
@@ -71,6 +72,11 @@ public class TripAlarmService extends Service {
     private LocationManager locations;
     private PowerManager.WakeLock wakeLock;
     private Ringer ringer;
+    private String trip;
+    /** The stop that has rung, until the rider gets off there. */
+    private TripWatch.Stop leaving;
+    /** What the live card shows now. */
+    private String shown;
 
     private final LocationListener onFix = new LocationListener() {
         @Override
@@ -100,7 +106,12 @@ public class TripAlarmService extends Service {
         ringer = new Ringer(this);
         locations = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         NotificationManager notes = getSystemService(NotificationManager.class);
-        NotificationChannel trip = new NotificationChannel(TRIP_CHANNEL, "Trip in progress", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel trip = new NotificationChannel(TRIP_CHANNEL, "Live trip", NotificationManager.IMPORTANCE_DEFAULT);
+        // High in the list, but never a sound of its own.
+        trip.setSound(null, null);
+        trip.enableVibration(false);
+        trip.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        notes.deleteNotificationChannel("trip");
         NotificationChannel alarm = new NotificationChannel(ALARM_CHANNEL, "Stop alarm", NotificationManager.IMPORTANCE_HIGH);
         // The service plays the sound itself, so it can loop at alarm volume.
         alarm.setSound(null, null);
@@ -139,7 +150,7 @@ public class TripAlarmService extends Service {
             if (!running) ServiceCompat.startForeground(
                 this,
                 TRIP_NOTE,
-                tripNote("Trip alarm on", "Finding your train"),
+                tripNote(null, "Trip alarm on", "Finding your train"),
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0
             );
             watch.setStops(parse(intent.getStringExtra("stops")));
@@ -151,13 +162,20 @@ public class TripAlarmService extends Service {
         }
         mode = intent.getStringExtra("mode");
         if (!running) {
+            shown = null;
+            trip = null;
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(END).apply();
             startWatching();
         }
         running = true;
         TripWatch.Stop next = watch.next();
         if (next == null && ringing == null) stopEverything();
-        else if (next != null) updateTripNote(next, null);
+        if (next == null) return;
+        String nextTrip = next.ride == null ? next.id : next.id.substring(0, next.id.indexOf('|'));
+        if (nextTrip.equals(trip)) return;
+        trip = nextTrip;
+        leaving = null;
+        updateTripNote(next, null);
     }
 
     static List<TripWatch.Stop> parse(String json) throws JSONException {
@@ -171,9 +189,21 @@ public class TripAlarmService extends Service {
                 JSONObject p = pts.getJSONObject(j);
                 points.add(new TripWatch.Point(p.getDouble("lat"), p.getDouble("lng"), p.getDouble("radiusM")));
             }
-            stops.add(new TripWatch.Stop(o.getString("id"), o.getString("title"), o.getString("body"), points));
+            stops.add(new TripWatch.Stop(o.getString("id"), o.getString("title"), o.getString("body"), points, parseRide(o.optJSONObject("ride"))));
         }
         return stops;
+    }
+
+    private static TripProgress.Ride parseRide(JSONObject o) throws JSONException {
+        if (o == null) return null;
+        JSONArray list = o.getJSONArray("path");
+        List<TripProgress.Station> path = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject p = list.getJSONObject(i);
+            path.add(new TripProgress.Station(p.getString("name"), p.getDouble("lat"), p.getDouble("lng")));
+        }
+        if (path.size() < 2) return null;
+        return new TripProgress.Ride(o.getString("line"), Color.parseColor(o.getString("color")), o.getDouble("minutes"), path);
     }
 
     @SuppressLint("MissingPermission")
@@ -205,13 +235,16 @@ public class TripAlarmService extends Service {
         float accuracy = fix.hasAccuracy() ? fix.getAccuracy() : TripWatch.MAX_ACCURACY_M;
         TripWatch.Stop due = watch.dueAt(fix.getLatitude(), fix.getLongitude(), accuracy);
         if (due != null) ring(due);
-        TripWatch.Stop next = watch.next();
+        // Between the alarm and the platform the rider is still on this train, not the next one.
+        if (leaving != null && TripProgress.at(leaving.ride, fix.getLatitude(), fix.getLongitude()).offTrain) leaving = null;
+        TripWatch.Stop next = leaving != null ? leaving : watch.next();
         if (next != null) updateTripNote(next, fix);
     }
 
     private void ring(TripWatch.Stop stop) {
         if (!watch.markRung(stop.id)) return;
         ringing = stop.id;
+        leaving = stop.ride == null ? null : stop;
         PendingIntent open = openApp();
         Notification note = new NotificationCompat.Builder(this, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
@@ -219,6 +252,9 @@ public class TripAlarmService extends Service {
             .setContentText(stop.body)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
+            // Its own group, or Android folds it together with the live card and hides both.
+            .setGroup(ALARM_CHANNEL)
+            .setColor(stop.ride == null ? 0xFFFFD400 : stop.ride.color)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setContentIntent(open)
@@ -266,27 +302,62 @@ public class TripAlarmService extends Service {
     }
 
     private void updateTripNote(TripWatch.Stop next, Location fix) {
+        String title = next.title;
         String text = "The alarm rings before your stop, even with the screen off";
-        if (fix != null) {
+        Card card = null;
+        if (next.ride != null) {
+            TripProgress p = fix == null
+                ? TripProgress.waiting(next.ride)
+                : TripProgress.at(next.ride, fix.getLatitude(), fix.getLongitude());
+            TripWatch.Stop after = next == leaving ? watch.next() : watch.afterNext();
+            card = new Card(next.ride, p, after == null || after.ride == null ? null : "Then " + after.ride.line + " to " + after.ride.to());
+            title = p.title;
+            text = p.corner.isEmpty() ? p.detail : p.corner + " \u00b7 " + p.detail;
+        } else if (fix != null) {
             TripWatch.Point end = next.points.get(next.points.size() - 1);
-            double m = TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng);
-            text = m >= 1000 ? String.format(java.util.Locale.ENGLISH, "%.1f km away", m / 1000) : Math.round(m / 10) * 10 + " m away";
+            text = TripProgress.distance(TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng)) + " away";
         }
-        getSystemService(NotificationManager.class).notify(TRIP_NOTE, tripNote(next.title, text));
+        // Redraw only when the card would look different.
+        String now = title + text + (card == null ? "" : next.id + Math.round(card.progress.at * 20) + card.then);
+        if (now.equals(shown)) return;
+        shown = now;
+        getSystemService(NotificationManager.class).notify(TRIP_NOTE, tripNote(card, title, text));
     }
 
-    private Notification tripNote(String title, String text) {
-        return new NotificationCompat.Builder(this, TRIP_CHANNEL)
+    private static final class Card {
+        final TripProgress.Ride ride;
+        final TripProgress progress;
+        final String then;
+
+        Card(TripProgress.Ride ride, TripProgress progress, String then) {
+            this.ride = ride;
+            this.progress = progress;
+            this.then = then;
+        }
+    }
+
+    private Notification tripNote(Card card, String title, String text) {
+        NotificationCompat.Builder note = new NotificationCompat.Builder(this, TRIP_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setGroup(TRIP_CHANNEL)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp())
-            .addAction(0, "End trip", command(END))
-            .build();
+            .addAction(0, "End trip", command(END));
+        if (card != null) {
+            note
+                .setColor(card.ride.color)
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(TripCard.small(this, card.ride, card.progress))
+                .setCustomBigContentView(TripCard.big(this, card.ride, card.progress, card.then));
+        }
+        return note.build();
     }
 
     private PendingIntent openApp() {

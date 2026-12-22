@@ -362,7 +362,7 @@ describe('operate-mode CSS token system', () => {
     expect(appCss).not.toMatch(/font-size:\s*\d/);
     expect(appCss).toContain('outline: 4px solid var(--focus)');
     expect(appCss).toMatch(/\.dot\s*\{[^}]*border:\s*var\(--b2\)/);
-    expect(appCss).toMatch(/\.boom\.on\s*\{[^}]*animation:\s*fl 1s steps\(2\) infinite/);
+    expect(appCss).toMatch(/\.boom\.on\s*\{[^}]*animation:\s*fl 1s step-end infinite/);
 
     const sheetBlock = appCss.match(/\.sheet\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(sheetBlock).toContain('margin: 0');

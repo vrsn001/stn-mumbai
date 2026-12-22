@@ -3,6 +3,8 @@ package in.stnmumbai.app;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
+import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
@@ -13,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TripAlarmPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        useSmoothestRefreshRate();
         showOverLockScreen();
     }
 
@@ -26,6 +29,16 @@ public class MainActivity extends BridgeActivity {
     public void onStop() {
         super.onStop();
         if (TripAlarmService.ringing == null) showOverLockScreen();
+    }
+
+    /** Many phones hold an app at 60 frames a second unless it asks for more. */
+    private void useSmoothestRefreshRate() {
+        Display display = getWindowManager().getDefaultDisplay();
+        float best = 60;
+        for (float rate : display.getSupportedRefreshRates()) if (rate > best && rate < 121) best = rate;
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.preferredRefreshRate = best;
+        getWindow().setAttributes(params);
     }
 
     /** Only a ringing alarm may appear over the lock screen. */

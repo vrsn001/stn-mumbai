@@ -477,6 +477,15 @@ button.inv:focus-visible,
   display: none;
 }
 
+/* Laid out unseen, ahead of its first opening. */
+.view.warming {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: block;
+  visibility: hidden;
+}
+
 .view.on {
   display: block;
   animation: rise-in var(--dur-base) var(--ease-out);
@@ -2590,7 +2599,8 @@ button.map-nearby-main {
 
 .boom.on {
   display: flex;
-  animation: fl 1s steps(2) infinite;
+  /* Jumps between the two looks. Any in-between colour would hide the text. */
+  animation: fl 1s step-end infinite;
 }
 
 @keyframes fl {

@@ -29,12 +29,15 @@ final class TripWatch {
         final String title;
         final String body;
         final List<Point> points;
+        /** Null for an alarm set on a single station, without a route. */
+        final TripProgress.Ride ride;
 
-        Stop(String id, String title, String body, List<Point> points) {
+        Stop(String id, String title, String body, List<Point> points, TripProgress.Ride ride) {
             this.id = id;
             this.title = title;
             this.body = body;
             this.points = points;
+            this.ride = ride;
         }
     }
 
@@ -49,6 +52,17 @@ final class TripWatch {
     /** The next stop that has not rung, or null when the trip is done. */
     Stop next() {
         for (Stop stop : stops) if (!rung.contains(stop.id)) return stop;
+        return null;
+    }
+
+    /** The stop after the next one, or null. */
+    Stop afterNext() {
+        Stop next = next();
+        boolean past = false;
+        for (Stop stop : stops) {
+            if (past && !rung.contains(stop.id)) return stop;
+            past |= stop == next;
+        }
         return null;
     }
 

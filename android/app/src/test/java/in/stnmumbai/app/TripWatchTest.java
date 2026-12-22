@@ -12,7 +12,7 @@ import org.junit.Test;
 public class TripWatchTest {
 
     private static TripWatch.Stop stop(String id, double lat, double lng) {
-        return new TripWatch.Stop(id, id, "", List.of(new TripWatch.Point(lat, lng, 350)));
+        return new TripWatch.Stop(id, id, "", List.of(new TripWatch.Point(lat, lng, 350)), null);
     }
 
     private static TripWatch watching(TripWatch.Stop... stops) {
