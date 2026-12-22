@@ -29,6 +29,8 @@
 }
 
 html {
+  /* The app updates itself, so pulling down must not reload it. */
+  overscroll-behavior-y: contain;
   background: var(--bg);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
@@ -2369,10 +2371,6 @@ button.map-nearby-main {
   display: flex;
 }
 
-.sheet.on .p,
-.sheet[open] .p {
-  animation: rise-in var(--dur-slow) var(--ease-settle);
-}
 
 .sheet::backdrop {
   background: rgb(0 0 0 / 0.55);
@@ -2391,16 +2389,6 @@ button.map-nearby-main {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-@keyframes sheet-in {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
 
 .sheet .hd {
   padding: 16px 14px;
@@ -2494,7 +2482,6 @@ button.map-nearby-main {
   padding: 18px 16px;
   display: grid;
   gap: 12px;
-  animation: sheet-in var(--dur-base) var(--ease-settle);
 }
 
 .ticket-modal .ticket-hd {
@@ -4599,7 +4586,6 @@ input:focus {
   border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
   background: var(--md-sys-color-surface-container-low);
   box-shadow: var(--md-sys-elevation-4);
-  animation: rise-in var(--dur-slow) var(--md-sys-motion-easing-emphasized-decel);
 }
 
 @media (min-width: 640px) {
@@ -6489,13 +6475,6 @@ a:focus:not(:focus-visible) {
   border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
   background: var(--md-sys-color-surface-container-low);
   box-shadow: var(--md-sys-elevation-4);
-  animation: drawer-in var(--dur-slow) var(--md-sys-motion-easing-emphasized-decel);
-}
-@keyframes drawer-in {
-  from { transform: translateX(-100%); }
-}
-@keyframes subpage-in {
-  from { transform: translateX(48px); opacity: 0; }
 }
 .drawer-hd {
   padding: 8px 16px 12px;
@@ -6545,7 +6524,6 @@ a:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  animation: subpage-in var(--dur-slow) var(--md-sys-motion-easing-emphasized-decel);
 }
 .subpage-hd {
   flex: none;
@@ -7224,11 +7202,131 @@ main:has(> :is(#v-map, #v-bus).on) {
   height: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawer-card,
-  .subpage-card {
-    animation: none;
+
+/* ===== Opening and closing =====
+   Overlays slide in and out with transitions. `allow-discrete` keeps a closed dialog painted
+   until it has left; older browsers simply show and hide it. */
+.sheet,
+.picker-modal,
+.ticket-modal,
+.settings-modal,
+.drawer,
+.subpage {
+  --leave: 200ms var(--md-sys-motion-easing-emphasized-accel);
+  --enter: 360ms var(--md-sys-motion-easing-emphasized-decel);
+  pointer-events: none;
+  transition: opacity var(--leave), transform var(--leave), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.sheet,
+.picker-modal,
+.ticket-modal,
+.settings-modal {
+  opacity: 0;
+}
+.sheet:is([open], .on),
+.picker-modal:is([open], .on),
+.ticket-modal:is([open], .on),
+.settings-modal:is([open], .on),
+.drawer:is([open], .on),
+.subpage:is([open], .on) {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms linear, transform var(--enter), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.sheet .p,
+.settings-modal .set-card,
+.ticket-modal .ticket-card,
+.drawer .drawer-card,
+.subpage .subpage-card {
+  transition: transform var(--leave), opacity var(--leave);
+}
+.sheet .p,
+.settings-modal .set-card {
+  transform: translateY(min(100%, 320px));
+}
+.ticket-modal .ticket-card {
+  transform: translateY(24px) scale(0.96);
+}
+.picker-modal {
+  transform: translateY(32px);
+}
+.drawer .drawer-card {
+  transform: translateX(-104%);
+}
+.subpage .subpage-card {
+  transform: translateX(56px);
+  opacity: 0;
+}
+.picker-modal:is([open], .on) {
+  transform: none;
+}
+.sheet:is([open], .on) .p,
+.settings-modal:is([open], .on) .set-card,
+.ticket-modal:is([open], .on) .ticket-card,
+.drawer:is([open], .on) .drawer-card,
+.subpage:is([open], .on) .subpage-card {
+  transform: none;
+  opacity: 1;
+  transition: transform var(--enter), opacity 200ms linear;
+}
+:is(.sheet, .drawer, .subpage)::backdrop {
+  opacity: 0;
+  transition: opacity 200ms linear, display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+:is(.sheet, .drawer, .subpage)[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet:is([open], .on),
+  .picker-modal:is([open], .on),
+  .ticket-modal:is([open], .on),
+  .settings-modal:is([open], .on),
+  :is(.sheet, .drawer, .subpage)[open]::backdrop {
+    opacity: 0;
   }
+  .sheet:is([open], .on) .p,
+  .settings-modal:is([open], .on) .set-card {
+    transform: translateY(min(100%, 320px));
+  }
+  .ticket-modal:is([open], .on) .ticket-card {
+    transform: translateY(24px) scale(0.96);
+  }
+  .picker-modal:is([open], .on) {
+    transform: translateY(32px);
+  }
+  .drawer:is([open], .on) .drawer-card {
+    transform: translateX(-104%);
+  }
+  .subpage:is([open], .on) .subpage-card {
+    transform: translateX(56px);
+    opacity: 0;
+  }
+}
+
+/* Folds grow and shrink instead of jumping. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 260ms var(--md-sys-motion-easing-emphasized-decel), content-visibility 260ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* Snackbars fade out too. */
+.toast {
+  opacity: 0;
+  transition: opacity 180ms linear, display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+.toast.on {
+  opacity: 1;
+}
+
+.warm .splash {
+  display: none;
 }
 
 @media print {

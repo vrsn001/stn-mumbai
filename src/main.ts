@@ -1197,11 +1197,13 @@ applyHashState();
 // Dismiss opening splash smoothly on the compositor (instant under reduced motion)
 const splashEl = document.getElementById('splash');
 if (splashEl) {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.classList.contains('warm');
   const finish = (): void => {
     splashEl.classList.add('done');
     setTimeout(() => splashEl.remove(), reduced ? 0 : 400);
   };
   if (reduced) finish();
-  else setTimeout(() => requestAnimationFrame(finish), 780);
+  else setTimeout(() => requestAnimationFrame(finish), 560);
 }

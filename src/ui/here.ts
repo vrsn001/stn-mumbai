@@ -656,7 +656,8 @@ export function mountHere(
       .slice(0, 6)
       .map((n) => n.stationId)
       .join(',');
-    const nearbyChanged = nearbyKey !== lastNearbyKey;
+    // Rows slide in when the list first appears; later changes of order just update in place.
+    const nearbyAppears = nearbyKey !== '' && lastNearbyKey === '';
     lastNearbyKey = nearbyKey;
     nearbyEl.classList.remove('here-enter');
 
@@ -675,7 +676,7 @@ export function mountHere(
         </button>`;
       })
       .join(''));
-    if (nearbyChanged) replay(nearbyEl, 'here-enter');
+    if (nearbyAppears) replay(nearbyEl, 'here-enter');
   };
 
   const renderStrip = (
@@ -1347,9 +1348,15 @@ export function mountHere(
 
   const pages = Array.from(container.querySelectorAll<HTMLElement>('.subpage'));
   const isPageOpen = (): boolean => pages.some(isDialogOpen);
+  /** Keeps the section on screen until the closing page has slid away. */
+  const releasePage = (): void => {
+    setTimeout(() => {
+      if (!isPageOpen()) container.classList.remove('page-open');
+    }, 260);
+  };
   const closePages = (): void => {
     pages.filter(isDialogOpen).forEach(closeDialogSafe);
-    container.classList.remove('page-open');
+    releasePage();
   };
   const openPage = (page: HerePage): void => {
     closePages();
@@ -1359,7 +1366,7 @@ export function mountHere(
   for (const el of pages) {
     el.addEventListener('close', () => {
       el.classList.remove('on');
-      if (!isPageOpen()) container.classList.remove('page-open');
+      releasePage();
     });
   }
 

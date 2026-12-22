@@ -14,6 +14,13 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    // A refresh goes straight back to the page; the opening screen is for a fresh start.
+    try {
+      if (sessionStorage.getItem('stn-open')) document.documentElement.classList.add('warm');
+      sessionStorage.setItem('stn-open', '1');
+    } catch (e) { /* private mode: show the opening screen */ }
+  </script>
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
