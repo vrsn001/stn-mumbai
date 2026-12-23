@@ -627,6 +627,15 @@ function openPinDialog(suggested: string, onSave: (label: string) => void): void
   }, 40);
 }
 
+function savePlace(stationId: string): void {
+  if (store.pins.some((pin) => pin.stationId === stationId)) return toast('Already saved');
+  if (store.pins.length >= 6) return toast('6 pins max · unpin one first');
+  openPinDialog(idx.stationMap.get(stationId)?.name ?? 'Pin', (label) => {
+    setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
+    toast('Pin saved');
+  });
+}
+
 const sheet = mountSheet($('sheet'), idx, {
   onSetHere: (stationId, lineId, dir) => {
     tracker = setManualPosition(tracker, idx, stationId, lineId, dir, Date.now(), locOpts());
@@ -666,16 +675,7 @@ const sheet = mountSheet($('sheet'), idx, {
       toast('Pin removed');
       return;
     }
-    if (store.pins.length >= 6) {
-      toast('6 pins max · unpin one first');
-      return;
-    }
-    const station = idx.stationMap.get(stationId);
-    const suggested = station?.name ?? 'Pin';
-    openPinDialog(suggested, (label) => {
-      setStore({ pins: [...store.pins, { id: stationId, label, stationId }] });
-      toast('Pin saved');
-    });
+    savePlace(stationId);
   },
   onCopyReport: (_text, copied) => toast(copied ? 'Fix report copied' : 'Copy failed'),
   onToast: toast,
@@ -882,6 +882,14 @@ const here = mountHere($('v-here'), idx, {
     const from = currentStationId();
     if (from) setStore({ routeFrom: from });
     openDestinationSearch();
+  },
+  onSetPlace: (place) => {
+    if (place === 'pin') return route.openStationJump('Pick a place to save', savePlace);
+    route.openStationJump(place === 'home' ? 'Pick your home station' : 'Pick your work station', (stationId) => {
+      haptic(12);
+      setStore({ [place]: stationId });
+      toast(place === 'home' ? 'Home saved' : 'Work saved');
+    });
   },
   onPinCommute: (stationId) => {
     const from = currentStationId();

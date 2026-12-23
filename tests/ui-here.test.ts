@@ -361,8 +361,8 @@ describe('Here View (here.ts)', () => {
     // Home / Work tiles
     const homeBtn = container.querySelector<HTMLButtonElement>('[data-quick-tile="home"]')!;
     const workBtn = container.querySelector<HTMLButtonElement>('[data-quick-tile="work"]')!;
-    expect(homeBtn.textContent).toContain('Andheri');
-    expect(workBtn.textContent).toContain('BKC');
+    expect(homeBtn.closest('.trip-card')?.textContent).toContain('Andheri');
+    expect(workBtn.closest('.trip-card')?.textContent).toContain('BKC');
     homeBtn.click();
     workBtn.click();
     expect(callbacks.onQuickCommute).toHaveBeenNthCalledWith(1, 'home');
@@ -492,10 +492,10 @@ describe('Here View (here.ts)', () => {
     here.render({ tracker, store, alarm, nowMs: morning });
     expect(chip.hidden).toBe(true);
     expect(banner.hidden).toBe(true);
-    const firstTile = view.querySelector<HTMLElement>('.quick-tile')!;
-    expect(firstTile.dataset.quickTile).toBe('work');
+    const firstTile = view.querySelector<HTMLElement>('.trip-card')!;
+    expect(firstTile.dataset.trip).toBe('work');
     expect(firstTile.classList.contains('is-suggested')).toBe(true);
-    expect(firstTile.textContent).toMatch(/~\d+ min · Churchgate/);
+    expect(firstTile.textContent).toMatch(/Andheri[\s\S]*Churchgate[\s\S]*~\d+ min · by \d\d:\d\d/);
 
     localStorage.setItem(
       'stn-station-crowd',
@@ -511,6 +511,39 @@ describe('Here View (here.ts)', () => {
     expect(view.querySelector('.is-suggested')).toBeNull();
 
     localStorage.removeItem('stn-station-crowd');
+    here.destroy();
+  });
+
+  it('shows the banner until a ride starts, then puts the live card above the trips', () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const onSetPlace = vi.fn();
+    const here = mountHere(view, idx, { ...makeNoopHereCallbacks(), onSetPlace });
+    const hero = view.querySelector<HTMLElement>('.home-hero')!;
+    const tripsFirst = (): boolean =>
+      Boolean(view.querySelector('.trips')!.compareDocumentPosition(view.querySelector('.live-card')!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const off = createTrackerState();
+    const alarm = evaluateTripAlarm(idx, null, null, false, off);
+    const nowMs = new Date(2026, 11, 16, 13, 0, 0).getTime();
+
+    here.render({ tracker: off, store: defaultStore(), alarm, nowMs });
+    expect(hero.hidden).toBe(false);
+    expect(tripsFirst()).toBe(true);
+    view.querySelector<HTMLButtonElement>('[data-set-place="home"]')!.click();
+    expect(onSetPlace).toHaveBeenCalledWith('home');
+
+    const tracker = setManualPosition(createTrackerState(), idx, 'r_andheri', 'WR', -1, 1_000);
+    here.render({ tracker, store: defaultStore(), alarm, nowMs });
+    expect(hero.hidden).toBe(true);
+    expect(tripsFirst()).toBe(false);
+
+    here.render({ tracker: off, store: defaultStore(), alarm, nowMs });
+    expect(hero.hidden).toBe(false);
+    expect(tripsFirst()).toBe(true);
+
+    here.render({ tracker: off, store: defaultStore(), alarm, nowMs: new Date(2026, 11, 16, 23, 45, 0).getTime() });
+    expect(hero.hidden).toBe(false);
+    expect(tripsFirst()).toBe(false);
     here.destroy();
   });
 

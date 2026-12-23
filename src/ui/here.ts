@@ -37,6 +37,7 @@ import { hasMoreRideLegs, isNearStation, type ActiveTrip } from '../core/trip';
 import { requestNotificationPermission } from './alarmOverlay';
 import { creditHtml, esc, haptic, lineChipsHtml, morphHtml, openDialogSafe, setText, closeDialogSafe, isDialogOpen, plainLabel, shortLineName, stationPrimaryLine } from './dom';
 import { msr } from './m3Icon';
+import { footerArt, heroArt, TILE_ART } from './homeArt';
 import { iconAlert, iconArrowRight, iconSearch, iconSwap } from './icons';
 
 
@@ -68,6 +69,8 @@ export interface HereCallbacks {
   /** Opens the Route tab with the destination picker already up. */
   onOpenRouteSearch?: () => void;
   onPinCommute?: (stationId: string) => void;
+  /** Picks the station for Home, Work or an extra saved place. */
+  onSetPlace?: (place: 'home' | 'work' | 'pin') => void;
   onMissed?: () => void;
   onShare?: (text: string) => void;
   onToggleLocal?: () => void;
@@ -232,11 +235,10 @@ function heroStationId({ tracker }: HereRenderInput, line: IndexedLine | null): 
 
 export type HerePage = 'nearby' | 'tips' | 'tools' | 'help';
 
-const pageLink = (page: HerePage, icon: string): string =>
+const pageLink = (page: HerePage): string =>
   `<button type="button" class="page-link" data-open-page="${page}">
-    <span class="page-link-ic" aria-hidden="true">${msr(icon)}</span>
     <span class="page-link-copy"><span class="page-link-title" data-page-title="${page}"></span><span class="page-link-sub" data-page-sub="${page}"></span></span>
-    ${msr('chevron_right')}
+    ${TILE_ART[page]}
   </button>`;
 
 /** Full-screen sub-page. A native dialog, so Esc and the Android back gesture close it. */
@@ -261,7 +263,12 @@ export function mountHere(
   callbacks: HereCallbacks,
 ): HereController {
   container.innerHTML = `
-    <div class="here-top">
+    <div class="home-hero">
+      <p class="hero-hello"></p>
+      <h1 class="hero-line"></h1>
+      ${heroArt}
+    </div>
+    <div class="home-sheet">
       <button type="button" class="where-to-pill" data-action="open-route" aria-label="Where are you going? Search for a destination station">
         <span class="where-to-ic" aria-hidden="true">${iconSearch(18)}</span>
         <span class="where-to-copy">
@@ -270,12 +277,15 @@ export function mountHere(
         </span>
         <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
       </button>
-      <div class="quick-grid" role="group" aria-label="Saved trips"></div>
-    </div>
     <div class="first-hint" hidden>
       <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
       <button type="button" class="first-hint-close" data-action="dismiss-hint" aria-label="Dismiss tip">×</button>
     </div>
+    <section class="trips" aria-labelledby="tripsTitle">
+      <h2 id="tripsTitle">Your trips</h2>
+      <div class="trip-list"></div>
+      <div class="commute-bar" hidden></div>
+    </section>
     <div class="live-card">
       <div class="status">
         <span class="status-label">No position yet</span>
@@ -332,15 +342,15 @@ export function mountHere(
           <span>Keep STN. open with the screen on, or the alarm may not ring.</span>
         </div>
         <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
-        <div class="commute-bar" hidden></div>
       </div>
       <nav class="page-links" aria-label="More pages">
-        ${pageLink('nearby', 'location_on')}
-        ${pageLink('tips', 'alt_route')}
-        ${pageLink('tools', 'notifications_active')}
-        ${pageLink('help', 'verified_user')}
+        ${pageLink('nearby')}
+        ${pageLink('tips')}
+        ${pageLink('tools')}
+        ${pageLink('help')}
       </nav>
-      <footer class="app-credit">${creditHtml}</footer>
+      <footer class="app-credit home-foot">${footerArt}${creditHtml}</footer>
+    </div>
     </div>
     ${subpage('nearby', `
         <div class="sec"><span class="lab" id="nbFrom"></span></div>
@@ -432,7 +442,12 @@ export function mountHere(
   const spotBtn = container.querySelector<HTMLButtonElement>('[data-action="pick-coach"]')!;
   const tripProgressEl = container.querySelector<HTMLElement>('.trip-progress')!;
   const coachCardEl = container.querySelector<HTMLElement>('.coach-bar-card')!;
-  const quickGridEl = container.querySelector<HTMLElement>('.quick-grid')!;
+  const homeHeroEl = container.querySelector<HTMLElement>('.home-hero')!;
+  const heroHelloEl = container.querySelector<HTMLElement>('.hero-hello')!;
+  const heroLineEl = container.querySelector<HTMLElement>('.hero-line')!;
+  const tripsEl = container.querySelector<HTMLElement>('.trips')!;
+  const tripListEl = container.querySelector<HTMLElement>('.trip-list')!;
+  const lowerEl = container.querySelector<HTMLElement>('.here-lower')!;
   const batteryBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-battery"]')!;
   const testAlarmBtn = container.querySelector<HTMLButtonElement>('[data-action="test-alarm"]')!;
   const commuteEl = container.querySelector<HTMLElement>('.commute-bar')!;
@@ -442,6 +457,24 @@ export function mountHere(
 
   let lastInput: HereRenderInput | null = null;
   let lastHeroKey = '';
+  let tripsBelow = false;
+  /** Planning is the slow part of a render, so each saved trip is planned again only when it changes. */
+  const tripPlans = new Map<string, RoutePlan | null>();
+  const savedTripPlan = (from: string, dest: string, store: StoreData): RoutePlan | null => {
+    const opts = {
+      trainSpeed: store.trainSpeed,
+      includeUpcoming: store.includeUpcoming,
+      includeSuspended: store.includeSuspended,
+      rideMode: onlyNetwork(store),
+    };
+    const key = JSON.stringify([from, dest, opts]);
+    const known = tripPlans.get(key);
+    if (known !== undefined) return known;
+    if (tripPlans.size > 20) tripPlans.clear();
+    const plan = planRoute(idx, from, dest, opts);
+    tripPlans.set(key, plan);
+    return plan;
+  };
   let lastCrowdSig = '';
   let destroyed = false;
   let coachFilter: 'all' | 'ladies' | 'senior' | 'divyang' = 'all';
@@ -588,7 +621,7 @@ export function mountHere(
     corridorEl.hidden = false;
   };
 
-  /** Extra saved stations. Home and Work live in the quick tiles at the top. */
+  /** Extra saved stations. Home and Work have their own cards. */
   const renderCommuteBar = (store: StoreData): void => {
     if (store.pins.length === 0) {
       commuteEl.hidden = true;
@@ -601,11 +634,10 @@ export function mountHere(
       const pinSt = idx.stationMap.get(pin.stationId);
       if (!pinSt) continue;
       buttons.push(
-        `<button type="button" data-commute="pin" data-pin="${esc(pin.stationId)}"><span>→ ${esc(pin.label)}: ${esc(pinSt.name)}</span></button>`,
+        `<button type="button" data-commute="pin" data-pin="${esc(pin.stationId)}"><span>${esc(pin.label)}${pin.label === pinSt.name ? '' : `: ${esc(pinSt.name)}`}</span>${iconArrowRight(16)}</button>`,
       );
     }
 
-    commuteEl.style.gridTemplateColumns = buttons.length > 1 ? '' : '1fr';
     morphHtml(commuteEl, buttons.join(''));
     commuteEl.hidden = false;
   };
@@ -1296,24 +1328,13 @@ export function mountHere(
       morphHtml(coachCardEl, '');
     }
 
-    // Home / Work tiles with live ETAs
+    // Home / Work trip cards with live ETAs
     const curId =
       r && r.state !== 'off'
         ? r.state === 'at'
           ? (r.stationId ?? null)
           : (nextId ?? closestSegmentEnd(r) ?? r.nearby[0]?.stationId ?? null)
         : (r?.nearby[0]?.stationId ?? null);
-    const etaFor = (destId: string | null): string => {
-      if (!destId) return 'Tap to save';
-      if (!curId || curId === destId) return idx.stationMap.get(destId)?.name ?? 'Ready';
-      const p = planRoute(idx, curId, destId, {
-        trainSpeed: store.trainSpeed,
-        includeUpcoming: store.includeUpcoming,
-        includeSuspended: store.includeSuspended,
-        rideMode: onlyNetwork(store),
-      });
-      return p ? `~${Math.max(1, Math.round(p.totalMinutes))} min` : (idx.stationMap.get(destId)?.name ?? 'Ready');
-    };
     // Near Home on a weekday morning, or near Work in the evening: that commute goes first.
     const isNear = (savedId: string | null): boolean => isNearStation(idx, tracker, savedId);
     // With no position yet, the time of day decides. GPS starts with the trip.
@@ -1323,64 +1344,81 @@ export function mountHere(
         ? suggestedCommute(new Date(nowMs), !hasPlace || isNear(store.home), !hasPlace || isNear(store.work))
         : null;
     const suggested = promoted && store[promoted] ? promoted : null;
-    /** The promoted commute as one card. The whole card starts the trip, the alarm and GPS. */
-    const commuteCard = (target: 'home' | 'work'): string => {
+    /** A saved trip as a card: where from, where to, how long, and one button that starts it. */
+    const tripCard = (target: 'home' | 'work'): string => {
+      const dest = store[target];
+      if (!dest) return '';
       const other = target === 'home' ? store.work : store.home;
       const from = (isNear(other) ? other : null) ?? curId ?? other;
-      const dest = store[target]!;
-      const plan: RoutePlan | null = from
-        ? planRoute(idx, from, dest, {
-            trainSpeed: store.trainSpeed,
-            includeUpcoming: store.includeUpcoming,
-            includeSuspended: store.includeSuspended,
-            rideMode: onlyNetwork(store),
-          })
-        : null;
-      if (!plan || plan.legs.length === 0) return commuteTile(target);
-      const rides = plan.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
+      const isHere = from === dest;
+      const plan = from && !isHere ? savedTripPlan(from, dest, store) : null;
+      const rides = plan?.legs.filter((leg): leg is RideLeg => leg.kind === 'ride') ?? [];
       const first = rides[0];
-      const last = rides[rides.length - 1];
-      const mins = Math.max(1, Math.round(plan.totalMinutes));
-      const at = new Date(nowMs + mins * 60_000);
-      const clock = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
       const gate = myGate(dest);
       const coach = first ? myCoach(idx, first) : null;
-      const facts = [
-        first ? `Towards ${first.towards}` : '',
-        coach ? `Coach ${coach}` : '',
-        plan.changes > 0 ? `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}` : '',
-        gate && last ? `Exit ${gateLabel(gate)}` : '',
-      ].filter(Boolean);
+      const facts = plan
+        ? [
+            first ? `Towards ${first.towards}` : '',
+            coach ? `Coach ${coach}` : '',
+            plan.changes > 0 ? `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}` : '',
+            gate && first ? `Exit ${gateLabel(gate)}` : '',
+          ].filter(Boolean)
+        : [];
+      let time = isHere ? 'You are near it' : '';
+      if (plan) {
+        const mins = Math.max(1, Math.round(plan.totalMinutes));
+        const at = new Date(nowMs + mins * 60_000);
+        time = `~${mins} min · by ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+      }
+      const name = target === 'home' ? 'Home' : 'Work';
+      const fromName = from && !isHere ? idx.stationMap.get(from)?.name : null;
       return `
-      <button type="button" class="quick-tile is-suggested commute-card" data-quick-tile="${target}" data-start-commute>
-        <span class="qt-ic" aria-hidden="true">${msr(target)}</span>
-        <span class="qt-copy">
-          <span class="qt-lab">${target === 'home' ? 'Go home' : 'Go to work'}</span>
-          <span class="qt-sub">~${mins} min · ${esc(idx.stationMap.get(dest)?.name ?? '')} · by ${clock}</span>
-          <span class="qt-facts">${esc(facts.join(' · '))}</span>
-        </span>
-        <span class="qt-go">Start</span>
-      </button>`;
+      <div class="trip-card${target === suggested ? ' is-suggested' : ''}" data-key="${target}" data-trip="${target}">
+        <div class="trip-hd">
+          <span class="qt-ic" aria-hidden="true">${msr(target)}</span>
+          <h3>${target === 'home' ? 'Go home' : 'Go to work'}</h3>
+          <button type="button" class="trip-edit" data-set-place="${target}" aria-label="Change ${name} station">Edit</button>
+        </div>
+        <div class="trip-main">
+          <div class="trip-stops">
+            ${fromName ? `<span class="trip-stop"><span class="sr-only">From </span>${esc(fromName)}</span>` : ''}
+            <span class="trip-stop is-end"><span class="sr-only">To </span>${esc(idx.stationMap.get(dest)?.name ?? '')}</span>
+          </div>
+          ${isHere ? '' : `<button type="button" class="raised trip-go" data-quick-tile="${target}" data-start-commute aria-label="Start trip to ${name}, ${esc(idx.stationMap.get(dest)?.name ?? '')}">Start${iconArrowRight(18)}</button>`}
+        </div>
+        ${time ? `<div class="trip-facts"><b>${time}</b>${facts.length > 0 ? `<span>${esc(facts.join(' · '))}</span>` : ''}</div>` : ''}
+      </div>`;
     };
-    const commuteTile = (target: 'home' | 'work'): string => {
-      const destName = idx.stationMap.get(store[target] ?? '')?.name;
-      const eta = etaFor(store[target]);
-      const sub = destName && destName !== eta ? `${eta} · ${destName}` : eta;
-      return `
-      <button type="button" class="quick-tile${target === suggested ? ' is-suggested' : ''}" data-quick-tile="${target}">
-        <span class="qt-ic" aria-hidden="true">${msr(target)}</span>
-        <span class="qt-lab">${target === 'home' ? 'Go Home' : 'Go Work'}</span>
-        <span class="qt-sub">${esc(sub)}</span>
-      </button>`;
-    };
-    const quickHtml =
-      suggested
-        ? commuteCard(suggested) + (hasPlace ? '' : commuteTile(suggested === 'work' ? 'home' : 'work'))
-        : commuteTile('home') + commuteTile('work');
-    if (quickGridEl.dataset.sig !== quickHtml) {
-      quickGridEl.dataset.sig = quickHtml;
-      morphHtml(quickGridEl, quickHtml);
+    const order: Array<'home' | 'work'> = suggested === 'work' ? ['work', 'home'] : ['home', 'work'];
+    const addBtn = (place: 'home' | 'work' | 'pin', label: string): string =>
+      `<button type="button" class="raised is-tonal" data-set-place="${place}">${msr('add')}${label}</button>`;
+    const adds = [
+      store.home ? '' : addBtn('home', 'Add home'),
+      store.work ? '' : addBtn('work', 'Add work'),
+      store.home && store.work && store.pins.length < 6 ? addBtn('pin', 'Add a place') : '',
+    ].join('');
+    const tripsHtml = order.map(tripCard).join('') + (adds ? `<div class="trip-add" data-key="add">${adds}</div>` : '');
+    if (tripListEl.dataset.sig !== tripsHtml) {
+      tripListEl.dataset.sig = tripsHtml;
+      morphHtml(tripListEl, tripsHtml);
     }
+
+    // The banner is for planning. On the line or with an alarm set, the live card comes first.
+    const riding = alarm.active || Boolean(r && r.state !== 'off');
+    homeHeroEl.hidden = riding;
+    container.classList.toggle('is-riding', riding);
+    // The last-train warning sits in the live card, so late at night that goes first too.
+    const liveFirst = riding || Boolean(nightText);
+    if (liveFirst !== tripsBelow) {
+      tripsBelow = liveFirst;
+      if (liveFirst) lowerEl.before(tripsEl);
+      else liveCardEl.before(tripsEl);
+    }
+    const hour = new Date(nowMs).getHours();
+    setText(heroHelloEl, hour >= 4 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening');
+    setText(heroLineEl, suggested === 'work' ? 'Time to head to work?' : suggested === 'home' ? 'Ready to go home?' : 'Where to today?');
+    // Nothing to report before GPS starts, so the card waits.
+    liveCardEl.classList.toggle('is-idle', !r && !tracker.gpsActive && !gpsError);
 
     const FIRST_HINT_KEY = 'stn-first-hint-done';
     let hintDismissed = false;
@@ -1525,6 +1563,12 @@ export function mountHere(
       return;
     }
 
+    const placeBtn = target.closest<HTMLElement>('[data-set-place]');
+    if (placeBtn) {
+      callbacks.onSetPlace?.(placeBtn.dataset.setPlace as 'home' | 'work' | 'pin');
+      return;
+    }
+
     const qtBtn = target.closest<HTMLElement>('[data-quick-tile]');
     if (qtBtn) {
       const kind = qtBtn.dataset.quickTile;
@@ -1536,6 +1580,8 @@ export function mountHere(
           void requestWakeLock(true);
         }
         callbacks.onQuickCommute(kind);
+        // The live card and the alarm are at the top.
+        document.scrollingElement?.scrollTo?.({ top: 0, behavior: 'smooth' });
       }
       return;
     }
