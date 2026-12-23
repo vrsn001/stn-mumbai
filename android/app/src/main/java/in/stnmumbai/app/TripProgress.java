@@ -63,7 +63,7 @@ final class TripProgress {
     }
 
     static TripProgress waiting(Ride ride) {
-        return new TripProgress("To " + ride.to(), "Finding your train", "", 0, false);
+        return new TripProgress("To " + ride.to(), "Spotting your train... hang tight", "", 0, false);
     }
 
     static TripProgress at(Ride ride, double lat, double lng) {
@@ -94,7 +94,7 @@ final class TripProgress {
         if (best > OFF_LINE_M) {
             Station first = path.get(0);
             double m = TripWatch.distanceM(lat, lng, first.lat, first.lng);
-            return new TripProgress("Go to " + first.name, "Then " + stops(last) + " to " + ride.to(), distance(m), 0, true);
+            return new TripProgress("Go to " + first.name, "Then " + stops(last) + " to " + ride.to() + " \u00b7 chalo!", distance(m), 0, true);
         }
 
         double total = 0;
@@ -115,12 +115,23 @@ final class TripProgress {
         String corner = Math.max(1, Math.round(ride.minutes * (total == 0 ? 0 : left / total))) + " min";
         double at = seg + part;
 
-        if (stopsLeft <= 0) return new TripProgress("You are at " + ride.to(), "Get off here", "", last, true);
-        String title = stopsLeft == 1 ? ride.to() + " is next" : stops(stopsLeft) + " to " + ride.to();
+        if (stopsLeft <= 0) return new TripProgress("You made it to " + ride.to() + "!", "Step out safe \u00b7 mind the gap", "", last, true);
+        String title = stopsLeft == 1 ? ride.to() + " is next!" : stops(stopsLeft) + " to " + ride.to();
         String next = path.get(ahead).name;
-        String detail = atStation
-            ? "At " + close.name + (stopsLeft == 1 ? "" : " \u00b7 next " + next)
-            : stopsLeft == 1 ? "Get ready to get off" : "Next: " + next;
+        String detail;
+        if (atStation) {
+            detail = stopsLeft == 1
+                ? "At " + close.name + " \u00b7 move near the door"
+                : "At " + close.name + " \u00b7 next " + next;
+        } else if (stopsLeft == 1) {
+            detail = "Bags ready, eyes up \u2014 your stop is next";
+        } else if (stopsLeft == 2) {
+            detail = "Next: " + next + " \u00b7 wrap up that reel";
+        } else if (stopsLeft <= 4) {
+            detail = "Next: " + next + " \u00b7 cruising smooth";
+        } else {
+            detail = "Next: " + next + " \u00b7 vibe mode on";
+        }
         return new TripProgress(title, detail, corner, at, false);
     }
 
