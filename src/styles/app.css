@@ -6500,8 +6500,8 @@ a:focus:not(:focus-visible) {
   display: none;
 }
 .drawer-card .app-credit {
-  margin-top: auto;
-  padding-top: 24px;
+  margin: auto auto 0;
+  padding: 14px 0 6px;
 }
 .drawer-hd {
   padding: 8px 16px 12px;
@@ -6521,7 +6521,7 @@ a:focus:not(:focus-visible) {
 }
 .drawer-row {
   width: 100%;
-  min-height: 52px;
+  min-height: 46px;
   padding: 0 16px;
   display: flex;
   align-items: center;
@@ -7835,8 +7835,10 @@ details[open]::details-content {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  margin: 32px 16px 24px;
+  width: 100%;
+  margin: 24px auto 20px;
   text-align: center;
   font-size: var(--md-sys-typescale-body-medium-size);
   color: var(--md-sys-color-on-surface-variant);
@@ -7846,7 +7848,7 @@ details[open]::details-content {
   font-weight: var(--md-ref-typeface-weight-medium);
 }
 .set-about-hero .app-credit {
-  margin: 12px 0 2px;
+  margin: 12px auto 4px;
 }
 .credit-name {
   font-size: var(--md-sys-typescale-title-medium-size);
@@ -7854,10 +7856,11 @@ details[open]::details-content {
 .credit-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 46px;
-  margin-top: 12px;
-  padding: 0 20px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 18px 0 22px;
   font-size: var(--md-sys-typescale-label-large-size);
   font-weight: var(--md-ref-typeface-weight-medium);
   color: var(--ink);
@@ -8357,7 +8360,7 @@ details[open]::details-content {
 }
 
 .home-foot {
-  margin: 12px 0 0;
+  margin: 16px auto 0;
   padding: 0 16px 28px;
 }
 .foot-skyline {
