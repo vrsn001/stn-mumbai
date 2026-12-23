@@ -4399,6 +4399,7 @@ input:focus {
   height: 32px;
   border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
+  overflow: hidden;
   isolation: isolate;
   transition: color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
 }
@@ -6489,10 +6490,14 @@ a:focus:not(:focus-visible) {
   width: min(320px, 84vw);
   height: 100%;
   overflow-y: auto;
-  padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  scrollbar-width: none;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + max(20px, env(safe-area-inset-bottom))) calc(12px + env(safe-area-inset-left));
   border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
   background: var(--md-sys-color-surface-container-low);
   box-shadow: var(--md-sys-elevation-4);
+}
+.drawer-card::-webkit-scrollbar {
+  display: none;
 }
 .drawer-card .app-credit {
   margin-top: auto;
@@ -7953,6 +7958,17 @@ details[open]::details-content {
 }
 .art-band {
   fill: var(--hi);
+}
+:root[data-ride="metro"] .hero-train .art-body {
+  fill: var(--md-sys-color-surface-container-lowest);
+  stroke: var(--md-sys-color-outline-variant);
+  stroke-width: 1.5;
+}
+:root[data-ride="metro"] .hero-train .art-band {
+  fill: var(--md-sys-color-primary);
+}
+:root[data-ride="metro"] .hero-train .art-glass {
+  fill: var(--ink);
 }
 .art-glass {
   fill: var(--md-sys-color-surface-container-high);

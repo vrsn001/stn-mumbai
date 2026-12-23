@@ -427,7 +427,7 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   })();
 
-  const CORE_BOUNDS = { minX: -180, minY: -805, maxX: 600, maxY: 475 };
+  const CORE_BOUNDS = { minX: -180, minY: -805, maxX: 780, maxY: 475 };
   type FrameMode = 'core' | 'all';
 
   const fitViewFor = (b: { minX: number; minY: number; maxX: number; maxY: number }): View => {

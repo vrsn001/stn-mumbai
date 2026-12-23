@@ -1,7 +1,7 @@
 import '@material/web/ripple/ripple.js';
 import '@material/web/progress/circular-progress.js';
 
-const RIPPLE_SELECTOR = 'button, .tabs a, .row[role="option"], .row[role="button"]';
+const RIPPLE_SELECTOR = 'button, .tabs .nav-pill, .row[role="option"], .row[role="button"]';
 
 function ensureRipple(el: Element): void {
   if (!(el instanceof HTMLElement)) return;
