@@ -8,6 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 import network from './data/network.json';
 import type { NetworkData } from './data/types';
 import { evaluateTripAlarm, type AlarmStatus } from './core/alarm';
+import { stepAutoStopOnExit, type ExitWatchState } from './core/autoStop';
 import { createGpsController, type GpsFixPayload, type GpsPermissionState } from './core/gpsController';
 import { buildIndex, isLineEnabled } from './core/networkIndex';
 import { planRoute, type RideLeg, type RoutePlan } from './core/router';
@@ -45,7 +46,7 @@ import { updateLiveTripNotification } from './core/liveNotification';
 import { isNative } from './core/platform';
 import { listenToPhone, phoneAsked, phonePermissions, previewOnPhone, retryTripAlarm, ringOnPhone, silencePhone, syncTripAlarm } from './core/tripAlarm';
 import { legStopId, singleStopId, tripStops } from './core/tripStops';
-import { advanceTripLeg, createActiveTrip, hasBoardedNextLeg, isNearStation, nextChange } from './core/trip';
+import { advanceTripLeg, createActiveTrip, getCurrentTripLeg, hasBoardedNextLeg, hasMoreRideLegs, isNearStation, nextChange } from './core/trip';
 import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOverlay';
 import { mountChangeGuide } from './ui/changeGuide';
 import { mountCoachGuide } from './ui/coachGuide';
@@ -343,6 +344,54 @@ function hydrateLastFix(): void {
 
 /** False until this GPS session has a real position. The one saved from last time may be another station. */
 let freshPosition = false;
+let exitWatch: ExitWatchState | null = null;
+
+function maybeAutoStopOnExit(fix: GpsFixPayload): boolean {
+  const trip = store.activeTrip;
+  let key: string | null = null;
+  let isFinalLeg = false;
+  let destId: string | null = null;
+
+  if (trip) {
+    isFinalLeg = !hasMoreRideLegs(trip);
+    const leg = getCurrentTripLeg(trip);
+    if (leg && leg.kind === 'ride') {
+      destId = leg.toId;
+      key = `${trip.id}|${destId}`;
+    }
+  } else if (store.singleDest) {
+    isFinalLeg = true;
+    destId = store.singleDest;
+    key = `single|${destId}`;
+  }
+
+  const dest = destId ? idx.stationMap.get(destId) : null;
+  if (!key || !dest) {
+    exitWatch = null;
+    return false;
+  }
+
+  const res = stepAutoStopOnExit(exitWatch, {
+    key,
+    isFinalLeg,
+    isLiveGps: tracker.mode === 'gps' && tracker.gpsActive,
+    freshPosition,
+    atDestStation: Boolean(tracker.state?.state === 'at' && tracker.state.stationId === destId),
+    fixLat: fix.lat,
+    fixLng: fix.lng,
+    fixAcc: fix.acc ?? null,
+    destLat: dest.lat,
+    destLng: dest.lng,
+  });
+  exitWatch = res.next;
+  if (!res.shouldAutoStop) return false;
+
+  exitWatch = null;
+  clearAlarm();
+  stopGpsWatch();
+  toast('Trip complete · GPS paused to save battery');
+  return true;
+}
 
 function onPosition(fix: GpsFixPayload): void {
   freshPosition = true;
@@ -351,6 +400,7 @@ function onPosition(fix: GpsFixPayload): void {
   tracker = onGpsFix(tracker, idx, fix, locOpts());
   autoDetectRide(fix);
   watchForNextTrain(fix);
+  if (maybeAutoStopOnExit(fix)) return;
   if (pendingCommute && tracker.state) startCommute(pendingCommute.target);
   renderAll();
 }
@@ -375,6 +425,7 @@ const gps = createGpsController({
   onFix: onPosition,
   onStop: () => {
     freshPosition = false;
+    exitWatch = null;
     rideDetect = createRideDetectState();
     rideDetected = false;
     tracker = stopGps(tracker);
@@ -780,6 +831,7 @@ function startTrip(plan: RoutePlan): void {
 
 function clearAlarm(): void {
   singleFired = false;
+  exitWatch = null;
   stopRinging();
   setStore({ activeTrip: null, singleDest: null });
 }

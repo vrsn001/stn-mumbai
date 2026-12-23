@@ -4442,7 +4442,14 @@ input:focus {
 
 .tabs a.on .nav-pill svg,
 .tabs button.on .nav-pill svg {
+  animation: nav-icon-pop var(--dur-slow) var(--md-sys-motion-spring) both;
   transform: translateY(-0.5px) scale(1.06);
+}
+
+@keyframes nav-icon-pop {
+  0% { transform: scale(0.86); }
+  60% { transform: translateY(-1px) scale(1.1); }
+  100% { transform: translateY(-0.5px) scale(1.06); }
 }
 
 .tabs .nav-lab {
@@ -4544,7 +4551,7 @@ input:focus {
   overflow: hidden;
   border-radius: 21px;
   box-shadow: var(--md-sys-elevation-4);
-  animation: splash-mark-in 420ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: splash-mark-in 420ms var(--md-sys-motion-spring) both;
   will-change: transform, opacity;
 }
 
@@ -4562,7 +4569,8 @@ input:focus {
   font-size: var(--md-sys-typescale-headline-small-size);
   font-weight: var(--md-ref-typeface-weight-bold);
   letter-spacing: var(--tracking-tight);
-  animation: splash-rise 420ms var(--md-sys-motion-easing-emphasized-decel) 90ms both;
+  animation: splash-rise 380ms var(--md-sys-motion-spring) 80ms both;
+  will-change: transform, opacity;
 }
 
 .splash-wave {
@@ -5494,13 +5502,22 @@ input:focus {
 }
 
 .ride-switch::before {
-  transition: left 220ms var(--md-sys-motion-easing-emphasized-decel);
-  will-change: left;
+  left: 3px;
+  width: calc(50% - 3px);
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--dur-base) var(--md-sys-motion-spring);
+  will-change: transform;
+}
+
+.ride-switch[data-mode="metro"]::before {
+  left: 3px;
+  transform: translate3d(100%, 0, 0);
 }
 
 .ride-switch.dragging::before {
   transition: none;
-  left: var(--drag-left, 3px);
+  left: 3px;
+  transform: translate3d(calc(var(--drag-left, 3px) - 3px), 0, 0);
 }
 
 /* Pure solid Android Material 3 tonal surfaces (fast, battery-friendly, crisp contrast) */
@@ -6253,7 +6270,7 @@ a:focus:not(:focus-visible) {
 /* Navigation indicator grows out from the centre */
 @media (max-width: 1023px) {
   .tabs a.on .nav-pill {
-    animation: nav-grow 320ms var(--md-sys-motion-spring);
+    animation: none;
   }
 }
 
@@ -8582,12 +8599,42 @@ details[open]::details-content {
   transform: scale(0.985);
 }
 
+.top .theme-btn,
+.top .ticket-btn,
+.top .menu-btn {
+  transition: transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.top .theme-btn:active,
+.top .ticket-btn:active,
+.top .menu-btn:active {
+  transform: scale(0.9);
+  transition-duration: var(--dur-instant);
+}
+
+.ride-switch button {
+  transition: color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    transform var(--dur-fast) var(--md-sys-motion-spring);
+}
+
+.ride-switch button:active {
+  transform: scale(0.96);
+}
+
+.page-link:active {
+  transform: scale(0.965);
+  transition-duration: var(--dur-instant);
+}
+
 @media (prefers-reduced-motion: reduce) {
   #v-here.on .page-link,
   #v-lines.on .ln,
   #v-route.on .leg,
   .ln.open .list,
-  .main > section.on {
+  .main > section.on,
+  .tabs a.on .nav-pill svg,
+  .tabs button.on .nav-pill svg {
     animation: none !important;
   }
 }
