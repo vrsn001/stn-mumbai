@@ -30,16 +30,16 @@ public class TripProgressTest {
     @Test
     public void countsDownTheStops() {
         check(19.10, 72.85, "3 stops to D", "At A \u00b7 next B", "9 min");
-        check(19.105, 72.85, "3 stops to D", "Next: B", "8 min");
-        check(19.115, 72.85, "2 stops to D", "Next: C", "5 min");
-        check(19.12, 72.85, "D is next", "At C", "3 min");
-        check(19.1245, 72.85, "D is next", "Get ready to get off", "2 min");
-        check(19.13, 72.85, "You are at D", "Get off here", "");
+        check(19.105, 72.85, "3 stops to D", "Next: B \u00b7 cruising smooth", "8 min");
+        check(19.115, 72.85, "2 stops to D", "Next: C \u00b7 wrap up that reel", "5 min");
+        check(19.12, 72.85, "D is next!", "At C \u00b7 move near the door", "3 min");
+        check(19.1245, 72.85, "D is next!", "Bags ready, eyes up \u2014 your stop is next", "2 min");
+        check(19.13, 72.85, "You made it to D!", "Step out safe \u00b7 mind the gap", "");
     }
 
     @Test
     public void sendsTheRiderToTheFirstStationWhenAwayFromTheLine() {
-        check(19.10, 72.90, "Go to A", "Then 3 stops to D", "5.3 km");
+        check(19.10, 72.90, "Go to A", "Then 3 stops to D \u00b7 chalo!", "5.3 km");
     }
 
     @Test
