@@ -217,7 +217,7 @@ const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>
   'THR2:r_juinagar': [-26, 16],
   'UR:r_seawoods': [-22, 22],
   'UR:r_uran': [0, 24],
-  'L1:m1_versova': [-24, 0],
+  'L1:m1_versova': [-32, -16],
   'L1:m1_ghatkopar': [-24, 0],
   'L2A:m2a_dahisareast': [-24, -22],
   'L2A:m2a_andheriwest': [28, -10],

@@ -4368,6 +4368,10 @@ input:focus {
 }
 
 /* AOSP Android Material 3 Navigation Bar (Mobile): stacked icon-pill + label */
+.tabs {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
 .tabs a,
 .tabs button {
   flex-direction: column;
@@ -4377,6 +4381,7 @@ input:focus {
   border-radius: 0;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
+  transition: color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
 }
 
 .tabs a.on,
@@ -4386,6 +4391,7 @@ input:focus {
 }
 
 .tabs .nav-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4393,20 +4399,61 @@ input:focus {
   height: 32px;
   border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
-  transition: background var(--dur-base) var(--md-sys-motion-easing-emphasized-decel),
-    color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+  isolation: isolate;
+  transition: color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs .nav-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  opacity: 0;
+  transform: scaleX(0.32);
+  transition:
+    transform 240ms var(--md-sys-motion-easing-emphasized-decel),
+    opacity 180ms var(--md-sys-motion-easing-emphasized-decel);
 }
 
 .tabs a.on .nav-pill,
 .tabs button.on .nav-pill {
-  background: var(--md-sys-color-secondary-container);
+  background: transparent;
   color: var(--md-sys-color-on-secondary-container);
+}
+
+.tabs a.on .nav-pill::before,
+.tabs button.on .nav-pill::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.tabs a:active .nav-pill::before,
+.tabs button:active .nav-pill::before {
+  transform: scaleX(0.92);
+}
+
+.tabs .nav-pill svg {
+  transition: transform 220ms var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs a.on .nav-pill svg,
+.tabs button.on .nav-pill svg {
+  transform: translateY(-0.5px) scale(1.06);
 }
 
 .tabs .nav-lab {
   font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: var(--md-ref-typeface-weight-medium);
   line-height: var(--lh-tight);
+  transition: color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.tabs a.on .nav-lab,
+.tabs button.on .nav-lab {
+  font-weight: var(--md-ref-typeface-weight-bold);
 }
 
 .tabs a.on .nav-lab,
@@ -8211,6 +8258,17 @@ details[open]::details-content {
   overflow: hidden;
   transition: transform var(--dur-fast) var(--md-sys-motion-easing-standard), border-color 150ms ease;
 }
+.page-link-tips,
+.page-link-tools {
+  padding: 14px 72px 14px 14px;
+}
+.page-link-tips .tile-art,
+.page-link-tools .tile-art {
+  right: 8px;
+  bottom: 8px;
+  transform: scale(0.86);
+  transform-origin: bottom right;
+}
 .page-link-nearby {
   grid-row: span 2;
   min-height: 196px;
@@ -8312,7 +8370,9 @@ details[open]::details-content {
     min-height: 152px;
     padding: 16px 16px 74px;
   }
-  .page-link-nearby .tile-art {
+  .page-link-nearby .tile-art,
+  .page-link-tips .tile-art,
+  .page-link-tools .tile-art {
     transform: none;
   }
   .page-link-help {
