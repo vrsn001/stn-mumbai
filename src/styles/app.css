@@ -8502,6 +8502,57 @@ details[open]::details-content {
   }
 }
 
+/* GPU-composited tab entrance (zero Android status-bar snapshot glitches) */
+@keyframes view-in {
+  from {
+    opacity: 0.72;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.main > section.on {
+  animation: view-in 180ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+
+/* Illustrated Route empty state + 1-tap Home/Work chips */
+.res-empty-illus {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 20px 24px;
+}
+.route-empty-art {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 6px;
+}
+.route-empty-dest {
+  fill: var(--hi);
+}
+.route-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.route-quick-chip {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.route-quick-chip:active {
+  transform: scale(0.97);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

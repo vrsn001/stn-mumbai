@@ -296,11 +296,30 @@ export function mountRoute(
 
     let results: string;
     if (!store.routeFrom || !store.routeTo) {
-      results = emptyState(
-        'Route planner',
-        'Pick a start and a destination',
-        'Works fully offline. Choose from and to to see time, stops, changes and fare band.',
-      );
+      const quickChips: string[] = [];
+      if (store.home) {
+        quickChips.push(
+          `<button type="button" class="route-quick-chip" data-route-quick="${esc(store.home)}">Home · ${esc(stationName(store.home))}</button>`,
+        );
+      }
+      if (store.work) {
+        quickChips.push(
+          `<button type="button" class="route-quick-chip" data-route-quick="${esc(store.work)}">Work · ${esc(stationName(store.work))}</button>`,
+        );
+      }
+      const routeArt = `<svg class="route-empty-art" viewBox="0 0 180 40" width="180" height="40" fill="none" aria-hidden="true">
+        <line x1="28" y1="20" x2="152" y2="20" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.35"/>
+        <circle cx="24" cy="20" r="8" stroke="currentColor" stroke-width="3"/>
+        <circle cx="90" cy="20" r="4" fill="currentColor" opacity="0.45"/>
+        <circle cx="156" cy="20" r="9" class="route-empty-dest"/>
+      </svg>`;
+      results = `<div class="res-empty res-empty-illus">
+        ${routeArt}
+        <div class="lab">Route planner</div>
+        <div class="empty-title">Pick a start and a destination</div>
+        <p class="empty-copy">Works fully offline. See travel time, stops, changes, exit gates and fare band.</p>
+        ${quickChips.length > 0 ? `<div class="route-quick-row">${quickChips.join('')}</div>` : ''}
+      </div>`;
     } else if (store.routeFrom === store.routeTo) {
       results = emptyState(
         'Same station',
@@ -586,6 +605,15 @@ export function mountRoute(
         routeFrom: recentBtn.dataset.recentFrom,
         routeTo: recentBtn.dataset.recentTo,
       });
+      return;
+    }
+    const quickRoute = target.closest<HTMLElement>('[data-route-quick]');
+    if (quickRoute && last) {
+      const sid = quickRoute.dataset.routeQuick ?? '';
+      if (sid) {
+        if (!last.store.routeFrom) callbacks.onPatch({ routeFrom: sid });
+        else callbacks.onPatch({ routeTo: sid });
+      }
       return;
     }
     const pick = target.closest<HTMLElement>('[data-pick]');
