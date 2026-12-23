@@ -939,13 +939,17 @@ export function mountHere(
     liveCardEl.classList.toggle('has-line', hasLine);
 
     // 1. Status strip
-    statusEl.className = isEst ? 'status est' : !r || r.state === 'off' ? 'status idle' : 'status';
+    const staleGps = tracker.mode === 'gps' && !tracker.gpsActive;
+    statusEl.className = isEst ? 'status est' : !r || r.state === 'off' || staleGps ? 'status idle' : 'status';
     if (!r) {
       setText(statusLabelEl, gpsError
         ? gpsError
         : tracker.gpsActive
           ? 'Waiting for GPS'
           : 'No position yet');
+      setText(statusAccEl, '');
+    } else if (staleGps) {
+      setText(statusLabelEl, 'GPS off · last seen');
       setText(statusAccEl, '');
     } else if (r.state === 'off') {
       setText(statusLabelEl, 'Off network');

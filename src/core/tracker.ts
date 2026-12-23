@@ -820,17 +820,18 @@ export function snapToStation(
 }
 
 /**
- * Marks GPS watch inactive while keeping manual dead-reckoning intact.
+ * Marks GPS watch inactive. Resets GPS-mode state back to clean idle standby
+ * so switching Local/Metro never shows a stale fix, while keeping manual mode intact.
  */
 export function stopGps(st: TrackerState): TrackerState {
-  const isManual = st.mode === 'manual';
-  return {
-    ...st,
-    gpsActive: false,
-    estimating: isManual ? st.estimating : false,
-    lastEstTime: isManual ? st.lastEstTime : null,
-    consecutiveGoodGps: 0,
-  };
+  if (st.mode === 'manual') {
+    return {
+      ...st,
+      gpsActive: false,
+      consecutiveGoodGps: 0,
+    };
+  }
+  return createTrackerState();
 }
 
 /**

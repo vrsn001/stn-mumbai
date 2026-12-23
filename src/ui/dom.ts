@@ -303,4 +303,4 @@ export function showToast(
 export const creditHtml = `
   <span class="credit-line">Made with <span class="heart" role="img" aria-label="love">♥</span> in Mumbai</span>
   <span class="credit-name">by <b>Lakshay Rohilla</b></span>
-  <a class="credit-link" href="https://lakshay.work" target="_blank" rel="noopener" aria-label="Lakshay Rohilla's portfolio, lakshay.work">lakshay.work<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`;
+  <a class="credit-link" href="https://lakshay.work" target="_blank" rel="noopener noreferrer" aria-label="Lakshay Rohilla's portfolio, lakshay.work">lakshay.work<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`;

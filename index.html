@@ -15,11 +15,19 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <script>
-    // A refresh goes straight back to the page; the opening screen is for a fresh start.
+    // Restore saved theme before first paint (prevents light/dark flash) and skip splash on warm reload.
     try {
+      var raw = localStorage.getItem('stn-store');
+      if (raw) {
+        var s = JSON.parse(raw);
+        var t = s && s.theme;
+        if (t === 'dark' || t === 'amoled' || t === 'light') {
+          document.documentElement.dataset.theme = t;
+        }
+      }
       if (sessionStorage.getItem('stn-open')) document.documentElement.classList.add('warm');
       sessionStorage.setItem('stn-open', '1');
-    } catch (e) { /* private mode: show the opening screen */ }
+    } catch (e) { /* private mode: keep defaults */ }
   </script>
 </head>
 <body>
@@ -30,10 +38,10 @@
           <rect width="64" height="64" rx="18" fill="#0f1012"/>
           <g class="splash-ring-spin">
             <circle cx="32" cy="32" r="18" stroke="#ffd400" stroke-width="4.5" stroke-dasharray="90 24" stroke-linecap="round"/>
-            <circle class="splash-dot d1" cx="32" cy="14" r="4.2" fill="#1f5cff"/>
-            <circle class="splash-dot d2" cx="50" cy="32" r="4.2" fill="#00b2b8"/>
-            <circle class="splash-dot d3" cx="32" cy="50" r="4.2" fill="#ff6a00"/>
-            <circle class="splash-dot d4" cx="14" cy="32" r="4.2" fill="#08823a"/>
+            <circle cx="32" cy="14" r="4.2" fill="#1f5cff"/>
+            <circle cx="50" cy="32" r="4.2" fill="#00b2b8"/>
+            <circle cx="32" cy="50" r="4.2" fill="#ff6a00"/>
+            <circle cx="14" cy="32" r="4.2" fill="#08823a"/>
           </g>
           <circle class="splash-core" cx="32" cy="32" r="5" fill="#ffffff"/>
         </svg>

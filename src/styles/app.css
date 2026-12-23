@@ -3954,6 +3954,16 @@ input:focus {
   box-shadow: var(--md-sys-elevation-1);
 }
 
+.sw-toast #installHide {
+  background: transparent;
+  color: var(--md-sys-color-on-primary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.sw-toast button:focus-visible {
+  outline-color: var(--md-sys-color-on-primary-container);
+}
+
 /* Desktop M3 Navigation Rail polish */
 @media (min-width: 1024px) {
   .top {
@@ -4483,15 +4493,16 @@ input:focus {
 .splash-mark {
   display: grid;
   place-items: center;
-  border-radius: var(--md-sys-shape-corner-extra-large);
+  overflow: hidden;
+  border-radius: 21px;
   box-shadow: var(--md-sys-elevation-4);
-  animation: splash-mark-in 480ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: splash-mark-in 420ms var(--md-sys-motion-easing-emphasized-decel) both;
   will-change: transform, opacity;
 }
 
 .splash-ring-spin {
   transform-origin: 32px 32px;
-  animation: splash-spin 1.8s var(--md-sys-motion-easing-standard) infinite;
+  animation: splash-spin 1.6s linear infinite;
 }
 
 .splash-core {
@@ -4516,14 +4527,6 @@ input:focus {
 .splash-wave-path {
   stroke-dasharray: 48 24;
   animation: wave-slide 820ms linear infinite;
-}
-
-.splash-sub {
-  font-size: var(--md-sys-typescale-label-medium-size);
-  font-weight: var(--md-ref-typeface-weight-medium);
-  color: var(--md-sys-color-on-surface-variant);
-  letter-spacing: var(--tracking-wide);
-  animation: splash-rise 420ms var(--md-sys-motion-easing-emphasized-decel) 220ms both;
 }
 
 @keyframes splash-mark-in {
@@ -6434,6 +6437,8 @@ a:focus:not(:focus-visible) {
   background: var(--md-sys-color-scrim);
 }
 .drawer-card {
+  display: flex;
+  flex-direction: column;
   width: min(320px, 84vw);
   height: 100%;
   overflow-y: auto;
@@ -6441,6 +6446,10 @@ a:focus:not(:focus-visible) {
   border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
   background: var(--md-sys-color-surface-container-low);
   box-shadow: var(--md-sys-elevation-4);
+}
+.drawer-card .app-credit {
+  margin-top: auto;
+  padding-top: 24px;
 }
 .drawer-hd {
   padding: 8px 16px 12px;
@@ -7785,7 +7794,7 @@ details[open]::details-content {
   font-weight: var(--md-ref-typeface-weight-medium);
 }
 .set-about-hero .app-credit {
-  margin: 16px 0 4px;
+  margin: 12px 0 2px;
 }
 .credit-name {
   font-size: var(--md-sys-typescale-title-medium-size);
@@ -7800,12 +7809,25 @@ details[open]::details-content {
   font-size: var(--md-sys-typescale-label-large-size);
   font-weight: var(--md-ref-typeface-weight-medium);
   color: var(--ink);
+  background: var(--md-sys-color-surface-container-low);
   text-decoration: none;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-full);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+@media (hover: hover) {
+  .credit-link:hover {
+    background: var(--md-sys-color-surface-container-high);
+    border-color: var(--ink);
+  }
+}
+.credit-link:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
 }
 .credit-link:active {
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-highest);
+  transform: scale(0.98);
 }
 .heart {
   color: var(--md-sys-color-error);
@@ -8143,15 +8165,19 @@ details[open]::details-content {
 }
 
 .home-foot {
-  margin: 8px 0 0;
-  padding: 0 0 24px;
+  margin: 12px 0 0;
+  padding: 0 16px 28px;
 }
 .foot-skyline {
   width: 100%;
   max-width: 640px;
-  margin-bottom: 20px;
+  aspect-ratio: 400 / 110;
+  height: auto;
+  margin-bottom: 18px;
   border-bottom: 2px solid currentColor;
   opacity: 0.4;
+  -webkit-mask-image: linear-gradient(90deg, transparent, currentColor 10%, currentColor 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, currentColor 10%, currentColor 90%, transparent);
 }
 
 @media (min-width: 1024px) {

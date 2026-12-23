@@ -374,7 +374,16 @@ const gps = createGpsController({
   },
   onFix: onPosition,
   onStop: () => {
+    freshPosition = false;
+    rideDetect = createRideDetectState();
+    rideDetected = false;
     tracker = stopGps(tracker);
+    try {
+      localStorage.removeItem(LAST_FIX_KEY);
+    } catch {
+      // Ignore storage failures.
+    }
+    renderAll();
   },
   onStateChange: (err, perm) => {
     // Sent with every position too. Drawing for no change would double the work of each GPS update.
@@ -394,8 +403,10 @@ function setRideByHand(rideMode: StoreData['rideMode']): void {
   rideDetected = false;
   rideHoldUntil = Date.now() + RIDE_MANUAL_HOLD_MS;
   store = patchStore(idx, store, { rideMode });
-  // Place the rider on the new network now, not at the next GPS update.
-  if (tracker.mode === 'gps' && tracker.fix) tracker = onGpsFix(tracker, idx, tracker.fix, locOpts());
+  // Place the rider on the new network now only when GPS is actively tracking.
+  if (tracker.gpsActive && tracker.mode === 'gps' && tracker.fix) {
+    tracker = onGpsFix(tracker, idx, tracker.fix, locOpts());
+  }
   setStore({ rideMode });
 }
 
@@ -1357,17 +1368,19 @@ type InstallPrompt = Event & {
 };
 
 let deferredInstall: InstallPrompt | null = null;
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  try {
-    if (localStorage.getItem('stn-install-dismissed') === '1') return;
-  } catch {
-    // Ignore storage failures.
-  }
-  if (window.matchMedia?.('(display-mode: standalone)').matches) return;
-  deferredInstall = event as InstallPrompt;
-  $('installBar').classList.add('on');
-});
+if (!isNative) {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    try {
+      if (localStorage.getItem('stn-install-dismissed') === '1') return;
+    } catch {
+      // Ignore storage failures.
+    }
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return;
+    deferredInstall = event as InstallPrompt;
+    $('installBar').classList.add('on');
+  });
+}
 $('installBtn').addEventListener('click', () => {
   if (!deferredInstall) return;
   void deferredInstall.prompt().then(() => {
@@ -1396,8 +1409,9 @@ initMaterialWeb(document.body);
 gps.initPermissionMonitor();
 applyHashState();
 
-// Build the menu and settings in quiet moments, so their first opening is as quick as the next.
-if (typeof requestIdleCallback === 'function') {
+// Build the menu and settings in quiet moments after the splash exits, so first paint never janks.
+const warmAfterSplash = (): void => {
+  if (typeof requestIdleCallback !== 'function') return;
   requestIdleCallback(() => {
     drawer.prepare(menuState());
     warmDialog($('drawer'));
@@ -1414,18 +1428,33 @@ if (typeof requestIdleCallback === 'function') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
     view.classList.remove('warming');
   });
-}
+};
 
-// Dismiss opening splash smoothly on the compositor (instant under reduced motion)
+// Dismiss opening splash cleanly (skip immediately on warm reload, reduced motion, or native Android launch)
 const splashEl = document.getElementById('splash');
 if (splashEl) {
-  const reduced =
+  const skip =
+    isNative ||
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
     document.documentElement.classList.contains('warm');
+  let removed = false;
+  const cleanup = (): void => {
+    if (removed) return;
+    removed = true;
+    splashEl.remove();
+    warmAfterSplash();
+  };
   const finish = (): void => {
     splashEl.classList.add('done');
-    setTimeout(() => splashEl.remove(), reduced ? 0 : 400);
+    if (skip) {
+      cleanup();
+      return;
+    }
+    splashEl.addEventListener('transitionend', cleanup, { once: true });
+    setTimeout(cleanup, 420);
   };
-  if (reduced) finish();
-  else setTimeout(() => requestAnimationFrame(finish), 560);
+  if (skip) finish();
+  else setTimeout(() => requestAnimationFrame(finish), 260);
+} else {
+  warmAfterSplash();
 }

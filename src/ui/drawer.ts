@@ -128,7 +128,7 @@ export function mountDrawer(
               </div>`,
             )
             .join('')}
-          <p class="app-credit">${creditHtml}</p>
+          <footer class="app-credit">${creditHtml}</footer>
         </nav>`,
       );
   };
