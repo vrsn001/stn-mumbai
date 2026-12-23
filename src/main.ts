@@ -894,6 +894,10 @@ const here = mountHere($('v-here'), idx, {
     if (from) setStore({ routeFrom: from });
     openDestinationSearch();
   },
+  onOpenRecentRoute: (fromId, toId) => {
+    setStore({ routeFrom: fromId, routeTo: toId });
+    navigate('route');
+  },
   onSetPlace: (place) => {
     if (place === 'pin') return route.openStationJump('Pick a place to save', savePlace);
     route.openStationJump(place === 'home' ? 'Pick your home station' : 'Pick your work station', (stationId) => {

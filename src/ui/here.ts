@@ -29,6 +29,7 @@ import { fmtDist, fmtWalkOrDist, lumContrast } from '../core/geo';
 import { t, type UiLang } from '../core/i18n';
 import { nearestStations } from '../core/locate';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
+import { loadRecentRoutes } from '../core/recentRoutes';
 import { planRoute, type RideLeg, type RoutePlan } from '../core/router';
 import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { onlyNetwork, type AlarmMode, type StoreData } from '../core/store';
@@ -68,6 +69,7 @@ export interface HereCallbacks {
   onQuickCommute: (target: 'home' | 'work') => void;
   /** Opens the Route tab with the destination picker already up. */
   onOpenRouteSearch?: () => void;
+  onOpenRecentRoute?: (fromId: string, toId: string) => void;
   onPinCommute?: (stationId: string) => void;
   /** Picks the station for Home, Work or an extra saved place. */
   onSetPlace?: (place: 'home' | 'work' | 'pin') => void;
@@ -235,8 +237,9 @@ function heroStationId({ tracker }: HereRenderInput, line: IndexedLine | null): 
 
 export type HerePage = 'nearby' | 'tips' | 'tools' | 'help';
 
-const pageLink = (page: HerePage): string =>
-  `<button type="button" class="page-link" data-open-page="${page}">
+const pageLink = (page: HerePage, badge?: 'LIVE' | 'NEW'): string =>
+  `<button type="button" class="page-link page-link-${page}${badge ? ' has-badge' : ''}" data-open-page="${page}">
+    ${badge ? `<span class="tile-badge tile-badge-${badge.toLowerCase()}">${badge}</span>` : ''}
     <span class="page-link-copy"><span class="page-link-title" data-page-title="${page}"></span><span class="page-link-sub" data-page-sub="${page}"></span></span>
     ${TILE_ART[page]}
   </button>`;
@@ -277,6 +280,7 @@ export function mountHere(
         </span>
         <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
       </button>
+      <div class="home-recents" hidden aria-label="Recent trips"></div>
     <div class="first-hint" hidden>
       <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
       <button type="button" class="first-hint-close" data-action="dismiss-hint" aria-label="Dismiss tip">×</button>
@@ -344,8 +348,8 @@ export function mountHere(
         <div class="coach-bar-card" hidden aria-label="Coach position guide"></div>
       </div>
       <nav class="page-links" aria-label="More pages">
-        ${pageLink('nearby')}
-        ${pageLink('tips')}
+        ${pageLink('nearby', 'LIVE')}
+        ${pageLink('tips', 'NEW')}
         ${pageLink('tools')}
         ${pageLink('help')}
       </nav>
@@ -1411,6 +1415,41 @@ export function mountHere(
     const riding = alarm.active || Boolean(r && r.state !== 'off');
     homeHeroEl.hidden = riding;
     container.classList.toggle('is-riding', riding);
+
+    // Rapido-style compact recent trips right below "Where are you going?"
+    const recentsEl = container.querySelector<HTMLElement>('.home-recents');
+    if (recentsEl) {
+      const recents = riding
+        ? []
+        : loadRecentRoutes()
+            .filter((e) => idx.stationMap.has(e.fromId) && idx.stationMap.has(e.toId))
+            .slice(0, 3);
+      if (recents.length === 0) {
+        recentsEl.hidden = true;
+        if (recentsEl.dataset.sig) {
+          recentsEl.dataset.sig = '';
+          recentsEl.innerHTML = '';
+        }
+      } else {
+        const html = recents
+          .map((e) => {
+            const fromName = idx.stationMap.get(e.fromId)?.name ?? e.fromId;
+            const toName = idx.stationMap.get(e.toId)?.name ?? e.toId;
+            return `<button type="button" class="home-recent" data-recent-from="${esc(e.fromId)}" data-recent-to="${esc(e.toId)}">
+              <span class="home-recent-ic" aria-hidden="true">${msr('history')}</span>
+              <span class="home-recent-copy"><strong>${esc(toName)}</strong><span>from ${esc(fromName)}</span></span>
+              <span class="home-recent-arrow" aria-hidden="true">${iconArrowRight(16)}</span>
+            </button>`;
+          })
+          .join('');
+        recentsEl.hidden = false;
+        if (recentsEl.dataset.sig !== html) {
+          recentsEl.dataset.sig = html;
+          morphHtml(recentsEl, html);
+        }
+      }
+    }
+
     // The last-train warning sits in the live card, so late at night that goes first too.
     const liveFirst = riding || Boolean(nightText);
     if (liveFirst !== tripsBelow) {
@@ -1556,6 +1595,19 @@ export function mountHere(
           void requestNotificationPermission();
           callbacks.onPinCommute?.(pinId);
         }
+      }
+      return;
+    }
+
+    const recentBtn = target.closest<HTMLElement>('[data-recent-from][data-recent-to]');
+    if (recentBtn) {
+      const fromId = recentBtn.dataset.recentFrom ?? '';
+      const toId = recentBtn.dataset.recentTo ?? '';
+      if (fromId && toId) {
+        haptic(8);
+        if (callbacks.onOpenRecentRoute) callbacks.onOpenRecentRoute(fromId, toId);
+        else if (callbacks.onOpenRouteSearch) callbacks.onOpenRouteSearch();
+        else if (typeof location !== 'undefined') location.hash = '#route';
       }
       return;
     }
