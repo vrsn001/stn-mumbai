@@ -8888,6 +8888,58 @@ details[open]::details-content {
 .sn-ping:active {
   transform: scale(0.96);
 }
+.sn-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.sn-dir {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-badge.is-exact {
+  color: var(--md-sys-color-primary);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-deps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.sn-dep {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-variant-numeric: tabular-nums;
+}
+.sn-eta {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sn-svc-fast {
+  color: var(--warn);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.sn-ac {
+  padding: 1px 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.sn-no {
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.85;
+}
 .ln-tt-live {
   color: var(--ok);
   font-weight: var(--md-ref-typeface-weight-medium);

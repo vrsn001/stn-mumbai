@@ -23,6 +23,7 @@ import { lumContrast } from '../core/geo';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { formatPingAge, getLivePings, syncVehiclePings } from '../core/livePings';
 import { missedAndNext } from '../core/timetable';
+import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
@@ -379,12 +380,19 @@ export function mountRoute(
           }
         });
       }
+      if (firstRide && !isRailTimetableLoaded() && idx.lineMap.get(firstRide.lineId)?.kind === 'rail') {
+        void loadRailTimetable().then((ok) => {
+          if (ok && last) render(last);
+        });
+      }
       let waitMin = 0;
       let sumNote = 'If you board now. Waiting time is extra.';
       if (dep?.status === 'live' && dep.next) {
         waitMin = Math.max(0, dep.next.etaMin);
-        const boardLabel = dep.next.service === 'fast' ? 'Fast' : dep.next.service === 'slow' ? 'Slow' : 'Train';
-        const noteParts = [`Next ${dep.next.clock} ${boardLabel} in ${waitMin}m (sched.)`];
+        const baseLabel = dep.next.service === 'fast' ? 'Fast' : dep.next.service === 'slow' ? 'Slow' : 'Train';
+        const boardLabel = `${dep.next.isAc ? 'AC ' : ''}${baseLabel}${dep.next.trainNo ? ` #${dep.next.trainNo}` : ''}`;
+        const srcTag = dep.next.source === 'gtfs' ? 'exact TT' : 'sched.';
+        const noteParts = [`Next ${dep.next.clock} ${boardLabel} in ${waitMin}m (${srcTag})`];
         if (dep.missed && startMs - dep.missed.departsAtMs >= 0 && startMs - dep.missed.departsAtMs <= 5 * 60_000) {
           noteParts.push(`Missed ${dep.missed.clock}`);
         }

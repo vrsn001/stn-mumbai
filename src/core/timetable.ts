@@ -1,4 +1,5 @@
 import type { IndexedLine, NetworkIndex } from './networkIndex';
+import { exactMissedAndNext } from './railTimetable';
 
 export type DepartureService = 'fast' | 'slow' | 'metro';
 
@@ -9,7 +10,11 @@ export interface DepartureItem {
   service: DepartureService;
   towards: string;
   headwayMin: number;
-  source: 'scheduled';
+  source: 'scheduled' | 'gtfs';
+  /** Real 5-digit EMU train number when backed by exact GTFS timetable. */
+  trainNo?: string;
+  /** True for AC local services when backed by exact GTFS timetable. */
+  isAc?: boolean;
 }
 
 export interface MissedAndNextResult {
@@ -546,6 +551,11 @@ export function missedAndNext(
   now?: Date | number,
   serviceFilter?: DepartureService,
 ): MissedAndNextResult {
+  const line = idx?.lineMap?.get(lineId);
+  if (line?.kind === 'rail' && line.status === 'live') {
+    const exact = exactMissedAndNext(stationId, lineId, dir, now, serviceFilter);
+    if (exact) return exact;
+  }
   const resolved = resolveScheduleQuery(idx, stationId, lineId, dir, now, serviceFilter);
   if (!resolved.ok) {
     return {

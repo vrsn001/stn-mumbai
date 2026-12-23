@@ -446,6 +446,7 @@ function aboutPageHtml(): string {
       <p class="set-about-note">
         100% free, zero ads, offline-first, built on official Google Material 3 &amp; @material/web.
         Made as an honest public utility for daily Mumbai Local and Metro commuters.
+        Timetable &amp; map data: TracksideTransport / reclaim.city &amp; © OpenStreetMap contributors (ODbL 1.0).
       </p>
       <div class="set-meta-pills">
         <span class="set-meta-pill">100% free</span>

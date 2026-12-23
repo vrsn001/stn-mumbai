@@ -30,6 +30,7 @@ import {
   type CrowdLevel,
 } from '../core/stationCrowd';
 import { missedAndNext } from '../core/timetable';
+import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
 import { requestNotificationPermission } from './alarmOverlay';
 import { iconClose } from './icons';
 import { bindTabs, selectTab, tabsHtml } from './tabs';
@@ -245,10 +246,13 @@ export function mountSheet(
       const arrow = dir === 1 ? '→' : '←';
       const res = missedAndNext(idx, stationId, line.id, dir, nowMs);
       const pings = getLivePings(mode, line.id, dir, nowMs);
+      const isExact = res.upcoming[0]?.source === 'gtfs' || res.missed?.source === 'gtfs';
       const badgeHtml =
         pings.length > 0
           ? `<span class="sn-badge is-live">${pings.length} ${pings.length === 1 ? 'rider' : 'riders'} · ${esc(formatPingAge(pings[0].updatedAt, nowMs))}</span>`
-          : '<span class="sn-badge is-sched">Sched.</span>';
+          : isExact
+            ? '<span class="sn-badge is-exact">Exact TT</span>'
+            : '<span class="sn-badge is-sched">Sched.</span>';
 
       let bodyHtml = '';
       if (res.status === 'suspended') {
@@ -266,7 +270,9 @@ export function mountSheet(
           .map((d) => {
             const eta = d.etaMin <= 0 ? 'Now' : `In ${d.etaMin}m`;
             const svcLabel = d.service === 'fast' ? 'Fast' : d.service === 'slow' ? 'Slow' : 'Metro';
-            return `<span class="sn-dep"><b>${esc(d.clock)}</b> <span class="sn-eta">${esc(eta)}</span> <span class="sn-svc sn-svc-${esc(d.service)}">${svcLabel}</span></span>`;
+            const acChip = d.isAc ? ' <span class="sn-ac">AC</span>' : '';
+            const noChip = d.trainNo ? ` <span class="sn-no">#${esc(d.trainNo)}</span>` : '';
+            return `<span class="sn-dep"><b>${esc(d.clock)}</b> <span class="sn-eta">${esc(eta)}</span> <span class="sn-svc sn-svc-${esc(d.service)}">${svcLabel}</span>${acChip}${noChip}</span>`;
           })
           .join('');
         const depsHtml =
@@ -294,6 +300,15 @@ export function mountSheet(
 
   const syncNextTrainsFor = (stationId: string, line: IndexedLine | null): void => {
     if (!line) return;
+    if (line.kind === 'rail' && !isRailTimetableLoaded()) {
+      void loadRailTimetable().then((ok) => {
+        if (ok && currentStationId === stationId && isDialogOpen(dialogEl)) {
+          const active =
+            candidateLines.find((candidate) => candidate.id === selectedLineId) ?? line;
+          renderNextTrains(stationId, active);
+        }
+      });
+    }
     const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
     const lineId = line.id;
     void syncVehiclePings(mode, lineId).then(() => {
