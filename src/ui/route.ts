@@ -23,6 +23,11 @@ import { lumContrast } from '../core/geo';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { formatPingAge, getLivePings, syncVehiclePings } from '../core/livePings';
 import { missedAndNext } from '../core/timetable';
+import {
+  getExactMetroTripFare,
+  isMetroFaresLoaded,
+  loadMetroFares,
+} from '../core/metroFares';
 import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
@@ -385,6 +390,14 @@ export function mountRoute(
           if (ok && last) render(last);
         });
       }
+      const metroLegs = plan.legs.filter(
+        (l): l is RideLeg => l.kind === 'ride' && idx.lineMap.get(l.lineId)?.kind === 'metro',
+      );
+      if (metroLegs.length > 0 && !isMetroFaresLoaded()) {
+        void loadMetroFares().then((ok) => {
+          if (ok && last) render(last);
+        });
+      }
       let waitMin = 0;
       let sumNote = 'If you board now. Waiting time is extra.';
       if (dep?.status === 'live' && dep.next) {
@@ -406,6 +419,9 @@ export function mountRoute(
       const boardStartMs = startMs + waitMin * 60_000;
       const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
       const fares = fareBreakdown(idx, plan);
+      const exactMetroFare = metroLegs.length > 0 ? getExactMetroTripFare(metroLegs) : null;
+      const metroSingle = exactMetroFare ?? fares.metroSingle;
+      const metroReturn = metroSingle !== null ? metroSingle * 2 : null;
       const trap = shortLoopTrap(plan.fromId);
       const fareCells: string[] = [];
       if (fares.railSecond !== null) {
@@ -414,10 +430,21 @@ export function mountRoute(
         fareCells.push(`<span>AC <b>₹${fares.railAc}</b></span>`);
         fareCells.push(`<span>Pass/mo ~<b>₹${fares.railPassMonthly}</b></span>`);
       }
-      if (fares.metroSingle !== null) {
-        fareCells.push(`<span>Metro <b>₹${fares.metroSingle}</b> (ret ₹${fares.metroReturn})</span>`);
+      if (metroSingle !== null) {
+        const officialTag = exactMetroFare !== null ? ' · official' : '';
+        fareCells.push(`<span>Metro <b>₹${metroSingle}</b> (ret ₹${metroReturn})${officialTag}</span>`);
       }
-      const fareHtml = `<div class="fare-matrix">${fareCells.join('')}</div><div class="fare-note">Estimated slab fare. Confirm real tariff in Mumbai One.</div>`;
+      const fareNote =
+        fares.railSecond === null && exactMetroFare !== null
+          ? 'Official token fare from operator tariff (Dec 2026). Confirm in Mumbai One.'
+          : 'Estimated slab fare. Confirm real tariff in Mumbai One.';
+      const fareSummary =
+        exactMetroFare !== null
+          ? fares.railSecond !== null
+            ? `Est. Rail 2nd ₹${fares.railSecond} + Metro ₹${exactMetroFare}`
+            : `Metro ₹${exactMetroFare} · official`
+          : fares.summary;
+      const fareHtml = `<div class="fare-matrix">${fareCells.join('')}</div><div class="fare-note">${fareNote}</div>`;
       const leave = leaveByText(plan.totalMinutes, arriveBy, new Date());
       const rideLineIds = plan.legs.flatMap((l) => (l.kind === 'ride' ? [l.lineId] : []));
       const routeNight = rideLineIds.length > 0 ? lastTrainBanner(new Date(), rideLineIds) : null;
@@ -435,7 +462,7 @@ export function mountRoute(
         <div class="more-info">
           ${decision ? fold(plainLabel(decision.verdict), 'Fast or slow', esc(decision.detail)) : ''}
           ${trap ? fold('Check the board', 'Before you board', esc(trap)) : ''}
-          ${fold(fares.summary, 'Fare estimate', fareHtml)}
+          ${fold(fareSummary, 'Fare estimate', fareHtml)}
           ${fold(
             'Plan by arrival time',
             'When to leave',

@@ -16,6 +16,7 @@ import {
   type BusStop,
   type PlanePoint,
 } from '../core/bus';
+import { getBusSchedule, loadBusSchedules } from '../core/busSchedules';
 import { formatPingAge, getLivePings, reportVehiclePing, syncVehiclePings } from '../core/livePings';
 import type { NetworkIndex } from '../core/networkIndex';
 import { esc, morphHtml } from './dom';
@@ -440,6 +441,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       const d = route.directions[dir];
       const names = [...new Set(along.map((s) => s.name))];
       const pings = getLivePings('bus', String(route.number));
+      const sched = getBusSchedule(String(route.number), 'BEST');
       return `<div class="bus-card" data-key="${esc(route.number)}">
         <div class="bus-hd"><span class="bus-no big">${esc(route.number)}</span>
           <div class="bus-ends big" data-key="${dir}">${ends(d)}</div>
@@ -450,6 +452,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
             ? `<span class="bus-live-badge">Spotted ${esc(formatPingAge(pings[0].updatedAt))}${pings[0].stopName ? ` · ${esc(pings[0].stopName)}` : ''}</span>`
             : ''
         }<button type="button" class="bus-spot-btn" data-bus="spot">Just saw Bus ${esc(String(route.number))}</button></div>
+        ${sched ? `<div class="bus-sched"><span>First ${esc(sched.first)}</span><span>Last ${esc(sched.last)}</span>${sched.peakMin > 0 ? `<span>Peak ~${sched.peakMin}m</span>` : ''}${sched.offPeakMin > 0 ? `<span>Off-peak ~${sched.offPeakMin}m</span>` : ''}</div>` : ''}
         ${hasHoles(picked.lines) ? '<p class="bus-copy">Part of this path is missing from the map data.</p>' : ''}
         ${halts.length > 0 ? `<details class="info-fold" data-key="stops-${dir}"><summary><span class="info-answer">${halts.length} ${halts.length === 1 ? 'stop' : 'stops'} on the way</span></summary>
           <div class="info-body"><ol class="bus-stops">${halts.map((s) => `<li><button type="button" data-bus-stop="${net!.stops.indexOf(s)}">${esc(s.name)}</button></li>`).join('')}</ol>
@@ -512,6 +515,9 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     flyTo(fit(picked.lines), 520, true);
     void syncVehiclePings('bus', String(route.number)).then(() => {
       if (picked?.route.number === route.number) renderSheet();
+    });
+    void loadBusSchedules().then((ok) => {
+      if (ok && picked?.route.number === route.number) renderSheet();
     });
   };
 

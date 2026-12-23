@@ -8978,6 +8978,20 @@ details[open]::details-content {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.bus-sched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.bus-sched span {
+  padding: 3px 9px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Illustrated Route empty state + 1-tap Home/Work chips */
 .res-empty-illus {
