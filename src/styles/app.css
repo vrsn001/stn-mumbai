@@ -2366,7 +2366,7 @@ button.map-nearby-main {
 
 .tabs a.on,
 .tabs button.on {
-  background: var(--surface-2);
+  background: transparent;
   color: var(--ink);
   font-weight: var(--md-ref-typeface-weight-bold);
 }
@@ -3017,7 +3017,7 @@ button.map-nearby-main {
 
 /* Ripple host containment for genuine @material/web <md-ripple> elements */
 button,
-.tabs a,
+.tabs .nav-pill,
 .row[role="option"],
 .row[role="button"] {
   position: relative;
@@ -6494,7 +6494,7 @@ a:focus:not(:focus-visible) {
   padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + max(20px, env(safe-area-inset-bottom))) calc(12px + env(safe-area-inset-left));
   border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
   background: var(--md-sys-color-surface-container-low);
-  box-shadow: var(--md-sys-elevation-4);
+  box-shadow: 12px 0 32px -4px rgb(0 0 0 / 0.16), 2px 0 8px rgb(0 0 0 / 0.08);
 }
 .drawer-card::-webkit-scrollbar {
   display: none;
@@ -8407,6 +8407,90 @@ details[open]::details-content {
     animation: none;
   }
 }
+/* Team-approved M3 Lines tab polish: fixed-aspect rounded badges, tonal pills & clean count chip */
+#v-lines {
+  padding-bottom: 18px;
+}
+
+.ln > button {
+  padding: 12px 14px;
+  gap: 12px;
+  align-items: center;
+  min-height: 68px;
+  border-radius: 0;
+}
+
+.ln .sw {
+  align-self: center;
+  min-width: 52px;
+  width: auto;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: 1;
+  flex: none;
+}
+
+.ln .nm {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+}
+
+.ln .nm .ln-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.status-badge {
+  border: 0;
+  margin-left: 0;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: 1.3;
+}
+
+.status-badge.partial {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.ln-live-badge {
+  margin-left: 0;
+}
+
+.ln .ct {
+  flex: none;
+  min-width: 34px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .tabs a,
+  .tabs button {
+    border-radius: 0;
+    background: transparent;
+    transition: color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+  }
+  .tabs a.on,
+  .tabs button.on {
+    background: transparent;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
