@@ -6494,7 +6494,9 @@ a:focus:not(:focus-visible) {
   padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + max(20px, env(safe-area-inset-bottom))) calc(12px + env(safe-area-inset-left));
   border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
   background: var(--md-sys-color-surface-container-low);
+  background-clip: padding-box;
   box-shadow: 12px 0 32px -4px rgb(0 0 0 / 0.16), 2px 0 8px rgb(0 0 0 / 0.08);
+  isolation: isolate;
 }
 .drawer-card::-webkit-scrollbar {
   display: none;
