@@ -1,4 +1,5 @@
 import type { UiLang } from '../core/i18n';
+import { isNative } from '../core/platform';
 import type { AccentId, AlarmMode, StoreData, ThemeMode } from '../core/store';
 import {
   captureFocusKey,
@@ -416,7 +417,7 @@ function aboutPageHtml(): string {
     <div class="set-about-hero">
       <div class="set-emblem" aria-hidden="true">STN.</div>
       <div class="set-app-name">STN. Mumbai</div>
-      <div class="set-app-ver">v1.5</div>
+      <div class="set-app-ver">v1.5 · ${isNative ? 'Android' : 'Web'}</div>
       <div class="app-credit">${creditHtml}</div>
     </div>
 

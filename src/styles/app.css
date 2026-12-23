@@ -8481,6 +8481,14 @@ details[open]::details-content {
   font-variant-numeric: tabular-nums;
 }
 
+.ln-status-note {
+  padding: 10px 14px;
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
 @media (max-width: 1023px) {
   .tabs a,
   .tabs button {
