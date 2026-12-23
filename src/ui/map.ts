@@ -14,6 +14,8 @@ import {
 import { fmtDist, hav, lumContrast, walkMinutes, WALK_MAX_M } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import { getLivePings, syncVehiclePings, type PingMode } from '../core/livePings';
+import { getActiveScheduledTrains } from '../core/activeTrains';
+import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
 import type { RoutePlan } from '../core/router';
 import { onlyNetwork, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
@@ -1366,15 +1368,31 @@ export function mountMap(
       }
     }
     const sig = [...grouped.entries()].map(([k, v]) => `${k}:${v.count}:${v.fast ? 1 : 0}`).sort().join('|');
-    if (sig !== lastVehicleSig) {
-      lastVehicleSig = sig;
-      const markup = [...grouped.values()]
+    // Scheduled moving Local & Metro trains (honest `scheduled` layer — works with 0 other users!)
+    if (!isRailTimetableLoaded()) {
+      void loadRailTimetable().then((ok) => {
+        if (ok && last) renderVehicles(last);
+      });
+    }
+    const enabledIds = new Set(activeLines.map((l) => l.id));
+    const schedTrains = getActiveScheduledTrains(idx, nowMs, enabledIds, 95);
+    const minuteBucket = Math.floor(nowMs / 15_000);
+    const combinedSig = `${sig}#${minuteBucket}#${schedTrains.length}#${enabledIds.size}`;
+    if (combinedSig !== lastVehicleSig) {
+      lastVehicleSig = combinedSig;
+      const schedMarkup = schedTrains
+        .map(
+          (t) =>
+            `<g class="sched-pin${t.fast ? ' is-fast' : ''}" transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.deg.toFixed(0)})" style="--vc:${esc(t.color)}" aria-label="${esc(t.label)}"><rect x="-4.5" y="-2.4" width="9" height="4.8" rx="2.4"/></g>`,
+        )
+        .join('');
+      const liveMarkup = [...grouped.values()]
         .map(
           (v) =>
             `<g class="veh-pin" transform="translate(${v.x} ${v.y})" style="--vc:${esc(v.color)}" aria-label="${esc(v.label)}"><circle class="veh-pulse" r="10"/><circle class="veh-dot" r="5.5"/>${v.count > 1 ? `<text class="veh-cnt" y="2.6" text-anchor="middle">${v.count}</text>` : ''}</g>`,
         )
         .join('');
-      setHtml(vehiclesLayerEl, markup);
+      setHtml(vehiclesLayerEl, `${schedMarkup}${liveMarkup}`);
     }
     // Softly refresh live rider beacons every 60s when Map is visible.
     if (nowMs - lastVehicleSyncAt > 60_000 && activeLines.length > 0) {

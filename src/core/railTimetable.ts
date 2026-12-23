@@ -104,6 +104,11 @@ export function getRailTimetableMeta(): { asOf: string; validUntil: string; sour
     : null;
 }
 
+/** Exposes loaded raw GTFS table for active-train map interpolation (read-only). */
+export function getRawRailTimetable(): RawRailTimetable | null {
+  return rawCache;
+}
+
 /** Test hook to inject or clear a synthetic GTFS payload. */
 export function setRailTimetableForTest(data: RawRailTimetable | null): void {
   rawCache = data;

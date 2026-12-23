@@ -8993,9 +8993,20 @@ details[open]::details-content {
   font-variant-numeric: tabular-nums;
 }
 
-/* Live crowd-pinged train beacons on the Map SVG */
+/* Live crowd-pinged train beacons + subtle scheduled moving pills on the Map SVG */
 .layer-vehicles {
   pointer-events: none;
+}
+.sched-pin rect {
+  fill: var(--bg);
+  stroke: var(--vc, var(--ink));
+  stroke-width: 1.6;
+  opacity: 0.9;
+}
+.sched-pin.is-fast rect {
+  fill: var(--vc, var(--ink));
+  stroke: var(--bg);
+  stroke-width: 1.2;
 }
 .veh-pin .veh-dot {
   fill: var(--vc, var(--ok));
