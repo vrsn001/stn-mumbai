@@ -42,7 +42,7 @@ function resolveGpsPill(tracker: TrackerState, gpsError?: string | null): PillSt
     return { dotClass: 'dot manual', label: 'Manual' };
   }
   if (gpsError) {
-    return { dotClass: 'dot err', label: gpsError };
+    return { dotClass: 'dot err', label: gpsError === 'GPS timed out' ? 'Retry' : gpsError };
   }
   if (tracker.gpsActive) {
     return { dotClass: 'dot on', label: 'GPS live' };

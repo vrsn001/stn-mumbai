@@ -353,7 +353,7 @@ export function mountHere(
         ${pageLink('tools')}
         ${pageLink('help')}
       </nav>
-      <footer class="app-credit home-foot">${footerArt}${creditHtml}</footer>
+      <footer class="app-credit home-foot">${footerArt}<p class="foot-tagline">Made for Mumbai.</p><div class="foot-meta">${creditHtml}</div></footer>
     </div>
     </div>
     ${subpage('nearby', `
