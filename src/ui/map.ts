@@ -13,6 +13,7 @@ import {
 } from '../core/everyday';
 import { fmtDist, hav, lumContrast, walkMinutes, WALK_MAX_M } from '../core/geo';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
+import { getLivePings, syncVehiclePings, type PingMode } from '../core/livePings';
 import type { RoutePlan } from '../core/router';
 import { onlyNetwork, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
@@ -341,6 +342,7 @@ export function mountMap(
       <svg id="svg" xmlns="${SVG_NS}" role="img" aria-label="Mumbai network schematic map">
         <g class="layer-static"></g>
         <g class="layer-pick"></g>
+        <g class="layer-vehicles"></g>
         <g class="layer-me"></g>
       </svg>
       <div class="map-live-hud" role="status" aria-live="polite" hidden></div>
@@ -370,6 +372,7 @@ export function mountMap(
   const svgEl = container.querySelector<SVGSVGElement>('#svg')!;
   const staticEl = container.querySelector<SVGGElement>('.layer-static')!;
   const pickLayerEl = container.querySelector<SVGGElement>('.layer-pick')!;
+  const vehiclesLayerEl = container.querySelector<SVGGElement>('.layer-vehicles')!;
   const meLayerEl = container.querySelector<SVGGElement>('.layer-me')!;
   const frameBtnEl = container.querySelector<HTMLButtonElement>('[data-map="frame"]')!;
   const layerPillEl = container.querySelector<HTMLElement>('.map-layer-pill')!;
@@ -1326,6 +1329,65 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   };
 
+  let lastVehicleSig = '';
+  let lastVehicleSyncAt = 0;
+  const renderVehicles = (input: MapRenderInput): void => {
+    const nowMs = Date.now();
+    const opts = {
+      includeUpcoming: input.store.includeUpcoming,
+      includeSuspended: input.store.includeSuspended,
+      networks: input.store.networks,
+    };
+    const activeLines = [...idx.lineMap.values()].filter((l) => l.status === 'live' && isLineEnabled(l, opts));
+    const grouped = new Map<string, { x: number; y: number; color: string; count: number; fast: boolean; ac: boolean; label: string }>();
+    for (const line of activeLines) {
+      const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
+      const pings = getLivePings(mode, line.id, undefined, nowMs);
+      for (const p of pings) {
+        if (!p.stationId) continue;
+        const st = idx.stationMap.get(p.stationId);
+        if (!st) continue;
+        const k = `${line.id}:${st.id}`;
+        const prev = grouped.get(k);
+        if (prev) {
+          prev.count += 1;
+          if (p.service === 'fast') prev.fast = true;
+        } else {
+          grouped.set(k, {
+            x: st.mx,
+            y: st.my,
+            color: line.color,
+            count: 1,
+            fast: p.service === 'fast',
+            ac: false,
+            label: `${line.code} · ${st.name}`,
+          });
+        }
+      }
+    }
+    const sig = [...grouped.entries()].map(([k, v]) => `${k}:${v.count}:${v.fast ? 1 : 0}`).sort().join('|');
+    if (sig !== lastVehicleSig) {
+      lastVehicleSig = sig;
+      const markup = [...grouped.values()]
+        .map(
+          (v) =>
+            `<g class="veh-pin" transform="translate(${v.x} ${v.y})" style="--vc:${esc(v.color)}" aria-label="${esc(v.label)}"><circle class="veh-pulse" r="10"/><circle class="veh-dot" r="5.5"/>${v.count > 1 ? `<text class="veh-cnt" y="2.6" text-anchor="middle">${v.count}</text>` : ''}</g>`,
+        )
+        .join('');
+      setHtml(vehiclesLayerEl, markup);
+    }
+    // Softly refresh live rider beacons every 60s when Map is visible.
+    if (nowMs - lastVehicleSyncAt > 60_000 && activeLines.length > 0) {
+      lastVehicleSyncAt = nowMs;
+      const sample = activeLines.filter((l) => l.id === 'WR' || l.id === 'CR' || l.id === 'HR' || l.id === 'L1' || l.id === 'L2A' || l.id === 'L3' || l.id === 'L7');
+      void Promise.allSettled(
+        sample.map((l) => syncVehiclePings(l.kind === 'metro' ? 'metro' : 'rail', l.id)),
+      ).then(() => {
+        if (last) renderVehicles(last);
+      });
+    }
+  };
+
   const render = (input: MapRenderInput): void => {
     last = input;
     const { store, activeRoute } = input;
@@ -1368,6 +1430,7 @@ export function mountMap(
     renderPickMarker();
     renderNearby(input);
     renderLiveHud(input.tracker);
+    renderVehicles(input);
     renderMe(input.tracker);
     if (followMe && mePt) {
       userMoved = true;

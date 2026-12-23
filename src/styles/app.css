@@ -8993,6 +8993,37 @@ details[open]::details-content {
   font-variant-numeric: tabular-nums;
 }
 
+/* Live crowd-pinged train beacons on the Map SVG */
+.layer-vehicles {
+  pointer-events: none;
+}
+.veh-pin .veh-dot {
+  fill: var(--vc, var(--ok));
+  stroke: var(--bg);
+  stroke-width: 1.6;
+}
+.veh-pin .veh-pulse {
+  fill: none;
+  stroke: var(--vc, var(--ok));
+  stroke-width: 1.8;
+  opacity: 0.65;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: veh-beat 2.1s var(--md-sys-motion-easing-standard) infinite;
+}
+.veh-pin .veh-cnt {
+  fill: var(--bg);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+@keyframes veh-beat {
+  0% { transform: scale(0.75); opacity: 0.78; }
+  75%, 100% { transform: scale(1.75); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veh-pin .veh-pulse { animation: none; }
+}
+
 /* Illustrated Route empty state + 1-tap Home/Work chips */
 .res-empty-illus {
   display: grid;
