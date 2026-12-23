@@ -8519,6 +8519,79 @@ details[open]::details-content {
   animation: view-in 180ms var(--md-sys-motion-easing-emphasized-decel) both;
 }
 
+/* 120Hz GPU-composited M3 Expressive micro-animations & tactile spring press */
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#v-here.on .page-link {
+  animation: card-rise 280ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+#v-here.on .page-link:nth-child(1) { animation-delay: 20ms; }
+#v-here.on .page-link:nth-child(2) { animation-delay: 60ms; }
+#v-here.on .page-link:nth-child(3) { animation-delay: 100ms; }
+#v-here.on .page-link:nth-child(4) { animation-delay: 140ms; }
+
+#v-lines.on .ln {
+  animation: card-rise 240ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+#v-lines.on .ln:nth-child(2) { animation-delay: 25ms; }
+#v-lines.on .ln:nth-child(3) { animation-delay: 50ms; }
+#v-lines.on .ln:nth-child(4) { animation-delay: 75ms; }
+#v-lines.on .ln:nth-child(5) { animation-delay: 100ms; }
+#v-lines.on .ln:nth-child(6) { animation-delay: 125ms; }
+#v-lines.on .ln:nth-child(n + 7) { animation-delay: 145ms; }
+
+#v-route.on .leg {
+  animation: card-rise 240ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+#v-route.on .leg:nth-child(2) { animation-delay: 45ms; }
+#v-route.on .leg:nth-child(3) { animation-delay: 90ms; }
+#v-route.on .leg:nth-child(4) { animation-delay: 135ms; }
+
+.ln.open .list {
+  animation: card-rise 200ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+
+.trip-card,
+.home-recent,
+.where-to-pill,
+.ln > button,
+.drawer-row,
+.mctl button {
+  transition: transform 140ms var(--md-sys-motion-easing-emphasized-decel),
+    background-color 140ms var(--md-sys-motion-easing-standard),
+    border-color 140ms var(--md-sys-motion-easing-standard);
+}
+
+.trip-card:active,
+.ln > button:active,
+.drawer-row:active,
+.mctl button:active {
+  transform: scale(0.975);
+}
+
+.home-recent:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #v-here.on .page-link,
+  #v-lines.on .ln,
+  #v-route.on .leg,
+  .ln.open .list,
+  .main > section.on {
+    animation: none !important;
+  }
+}
+
 /* Illustrated Route empty state + 1-tap Home/Work chips */
 .res-empty-illus {
   display: grid;
