@@ -16,6 +16,7 @@ import {
   type BusStop,
   type PlanePoint,
 } from '../core/bus';
+import { formatPingAge, getLivePings, reportVehiclePing, syncVehiclePings } from '../core/livePings';
 import type { NetworkIndex } from '../core/networkIndex';
 import { esc, morphHtml } from './dom';
 import { iconClose, iconSwap } from './icons';
@@ -438,18 +439,24 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       const { route, dir, lengthM, stations: along, stops: halts } = picked;
       const d = route.directions[dir];
       const names = [...new Set(along.map((s) => s.name))];
+      const pings = getLivePings('bus', String(route.number));
       return `<div class="bus-card" data-key="${esc(route.number)}">
         <div class="bus-hd"><span class="bus-no big">${esc(route.number)}</span>
           <div class="bus-ends big" data-key="${dir}">${ends(d)}</div>
           <button type="button" class="bus-close" data-bus="clear" aria-label="Close bus ${esc(route.number)}">${iconClose(18)}</button></div>
         ${route.directions.length > 1 ? `<button type="button" class="bus-main" data-bus="flip">${iconSwap(16)} Other direction</button>` : ''}
+        <div class="bus-live-row">${
+          pings.length > 0
+            ? `<span class="bus-live-badge">Spotted ${esc(formatPingAge(pings[0].updatedAt))}${pings[0].stopName ? ` · ${esc(pings[0].stopName)}` : ''}</span>`
+            : ''
+        }<button type="button" class="bus-spot-btn" data-bus="spot">Just saw Bus ${esc(String(route.number))}</button></div>
         ${hasHoles(picked.lines) ? '<p class="bus-copy">Part of this path is missing from the map data.</p>' : ''}
         ${halts.length > 0 ? `<details class="info-fold" data-key="stops-${dir}"><summary><span class="info-answer">${halts.length} ${halts.length === 1 ? 'stop' : 'stops'} on the way</span></summary>
           <div class="info-body"><ol class="bus-stops">${halts.map((s) => `<li><button type="button" data-bus-stop="${net!.stops.indexOf(s)}">${esc(s.name)}</button></li>`).join('')}</ol>
           <p>Only stops marked on OpenStreetMap. Some are missing, and limited buses skip some.</p></div></details>` : ''}
         <details class="info-fold" data-key="about"><summary><span class="info-answer">${names.length > 0 ? `Passes near ${names.length} ${names.length === 1 ? 'station' : 'stations'}` : 'About this route'}</span></summary>
           <div class="info-body">${names.length > 0 ? `<p>${names.map(esc).join(' → ')}</p>` : ''}
-          <p>About ${(lengthM / 1000).toFixed(1)} km. Path from OpenStreetMap, ${esc(asOf(net))}. BEST changes routes often, so check the board on the bus. For live times, use the Chalo app.</p></div></details>
+          <p>About ${(lengthM / 1000).toFixed(1)} km. Path from OpenStreetMap, ${esc(asOf(net))}. BEST changes routes often, so check the board on the bus. <a class="bus-chalo-link" href="https://chalo.com/" target="_blank" rel="noopener noreferrer">Official GPS in Chalo ↗</a></p></div></details>
       </div>`;
     }
     const q = input.value.trim();
@@ -503,6 +510,9 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
     renderSheet();
     sheet.scrollTop = 0;
     flyTo(fit(picked.lines), 520, true);
+    void syncVehiclePings('bus', String(route.number)).then(() => {
+      if (picked?.route.number === route.number) renderSheet();
+    });
   };
 
   const openStop = (at: BusStop): void => {
@@ -686,6 +696,15 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
       }
     } else if (action === 'flip' && picked) {
       pick(picked.route, (picked.dir + 1) % picked.route.directions.length);
+    } else if (action === 'spot' && picked) {
+      reportVehiclePing({
+        mode: 'bus',
+        refId: String(picked.route.number),
+        dir: picked.dir === 1 ? -1 : 1,
+        service: 'bus',
+        stopName: picked.route.directions[picked.dir]?.from ?? '',
+      });
+      renderSheet();
     } else if (action === 'stop-close') {
       // Back to the bus, the search or the list the stop was opened from.
       stopMotion();

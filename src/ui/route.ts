@@ -21,6 +21,8 @@ import { coachCount, myCoach } from '../core/coach';
 import { exitTip } from '../core/gates';
 import { lumContrast } from '../core/geo';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
+import { formatPingAge, getLivePings, syncVehiclePings } from '../core/livePings';
+import { missedAndNext } from '../core/timetable';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
@@ -174,6 +176,7 @@ export function mountRoute(
 
   let last: RouteRenderInput | null = null;
   let lastCrowdSig = '';
+  let lastPingSig = '';
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
   let customPickCb: ((stationId: string) => void) | null = null;
@@ -341,6 +344,58 @@ export function mountRoute(
         arriveBy = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       }
       const startMs = Date.now();
+      const firstRide = plan.legs.find((l): l is RideLeg => l.kind === 'ride') ?? null;
+      const firstLine = firstRide ? idx.lineMap.get(firstRide.lineId) : undefined;
+      const firstDir: 1 | -1 =
+        firstRide && firstLine && firstLine.stations.indexOf(firstRide.toId) > firstLine.stations.indexOf(firstRide.fromId)
+          ? 1
+          : -1;
+      const dep =
+        firstRide && firstLine
+          ? missedAndNext(
+              idx,
+              firstRide.fromId,
+              firstRide.lineId,
+              firstDir,
+              new Date(startMs),
+              firstRide.service === 'fast' ? 'fast' : firstRide.service === 'slow' ? 'slow' : undefined,
+            )
+          : null;
+      const pingMode = firstLine?.kind === 'metro' ? 'metro' : 'rail';
+      const pings = firstRide && firstLine ? getLivePings(pingMode, firstRide.lineId, firstDir) : [];
+      if (firstRide && firstLine) {
+        const syncLineId = firstRide.lineId;
+        const syncMode = pingMode;
+        const syncDir = firstDir;
+        void syncVehiclePings(syncMode, syncLineId).then(() => {
+          if (!last) return;
+          const curFirst = plan?.legs.find((l): l is RideLeg => l.kind === 'ride');
+          if (!curFirst || curFirst.lineId !== syncLineId) return;
+          const latest = getLivePings(syncMode, syncLineId, syncDir);
+          const sig = `${syncMode}:${syncLineId}:${syncDir}:${latest.length}:${latest[0]?.updatedAt ?? 0}`;
+          if (sig !== lastPingSig && latest.length > 0) {
+            lastPingSig = sig;
+            render(last);
+          }
+        });
+      }
+      let waitMin = 0;
+      let sumNote = 'If you board now. Waiting time is extra.';
+      if (dep?.status === 'live' && dep.next) {
+        waitMin = Math.max(0, dep.next.etaMin);
+        const boardLabel = dep.next.service === 'fast' ? 'Fast' : dep.next.service === 'slow' ? 'Slow' : 'Train';
+        const noteParts = [`Next ${dep.next.clock} ${boardLabel} in ${waitMin}m (sched.)`];
+        if (dep.missed && startMs - dep.missed.departsAtMs >= 0 && startMs - dep.missed.departsAtMs <= 5 * 60_000) {
+          noteParts.push(`Missed ${dep.missed.clock}`);
+        }
+        if (pings.length > 0) {
+          noteParts.push(
+            `${pings.length} rider${pings.length === 1 ? '' : 's'} live (${formatPingAge(pings[0].updatedAt)})`,
+          );
+        }
+        sumNote = noteParts.join(' · ');
+      }
+      const boardStartMs = startMs + waitMin * 60_000;
       const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
       const fares = fareBreakdown(idx, plan);
       const trap = shortLoopTrap(plan.fromId);
@@ -361,7 +416,7 @@ export function mountRoute(
       const nightBannerHtml = routeNight
         ? `<div class="night-banner route-night" role="status">${esc(routeNight)}</div>`
         : '';
-      const tripHtml = `${journeyHtml(plan, startMs)}
+      const tripHtml = `${journeyHtml(plan, boardStartMs)}
         <div class="route-acts">
           <button type="button" class="inv" data-route-action="alarm">Start trip alarm</button>
           <button type="button" data-route-action="map">Show on map</button>
@@ -387,11 +442,11 @@ export function mountRoute(
         ${nightBannerHtml}
         <div class="sum">
           <div class="lab">Arrive about</div>
-          <div class="val sum-arrive">${clock(startMs + plan.totalMinutes * 60_000)}</div>
+          <div class="val sum-arrive">${clock(boardStartMs + plan.totalMinutes * 60_000)}</div>
           <div class="sum-meta">${fmtMin(plan.totalMinutes)} min · ${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'} · ${
             plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`
-          }</div>
-          <div class="sum-note">If you board now. Waiting time is extra.</div>
+          }${waitMin > 0 ? ` · +${waitMin}m wait` : ''}</div>
+          <div class="sum-note">${esc(sumNote)}</div>
         </div>
         ${tabsHtml(
           'route',

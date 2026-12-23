@@ -14,6 +14,14 @@ import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { TrackerState, TravelDir } from '../core/tracker';
 import {
+  formatPingAge,
+  getLivePings,
+  reportVehiclePing,
+  syncVehiclePings,
+  type PingMode,
+  type PingService,
+} from '../core/livePings';
+import {
   crowdLabel,
   formatCrowdAge,
   getStationCrowd,
@@ -21,6 +29,7 @@ import {
   syncStationCrowd,
   type CrowdLevel,
 } from '../core/stationCrowd';
+import { missedAndNext } from '../core/timetable';
 import { requestNotificationPermission } from './alarmOverlay';
 import { iconClose } from './icons';
 import { bindTabs, selectTab, tabsHtml } from './tabs';
@@ -111,7 +120,8 @@ export function mountSheet(
         <button type="button" data-sheet-action="from">Route from</button>
         <button type="button" data-sheet-action="alarm">Alarm here</button>
         <button type="button" data-sheet-action="here" aria-expanded="false" aria-controls="sheetDirGrid">I'm here</button>
-      </div>`;
+      </div>
+      <div class="sheet-next" aria-label="Next trains"></div>`;
   const crowdHtml = `
       <div class="sheet-crowd" aria-label="Live station crowd">
         <div class="crowd-head">
@@ -167,6 +177,7 @@ export function mountSheet(
   const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
   const hereBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
+  const nextTrainsEl = dialogEl.querySelector<HTMLElement>('.sheet-next')!;
   const cardEl = dialogEl.querySelector<HTMLElement>('.p')!;
   const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
   const workBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="work"]')!;
@@ -206,6 +217,134 @@ export function mountSheet(
     renderCrowd(stationId);
     const stationName = idx.stationMap.get(stationId)?.name ?? 'station';
     callbacks.onToast?.(`Marked ${stationName} as ${crowdLabel(level)}`);
+  };
+
+  const renderNextTrains = (stationId: string, line: IndexedLine | null): void => {
+    if (!line) {
+      nextTrainsEl.innerHTML = '';
+      nextTrainsEl.hidden = true;
+      return;
+    }
+
+    const stIdx = line.stations.indexOf(stationId);
+    const dirs: Array<1 | -1> = [];
+    if (stIdx >= 0 && stIdx < line.stations.length - 1) dirs.push(1);
+    if (stIdx > 0) dirs.push(-1);
+
+    if (dirs.length === 0) {
+      nextTrainsEl.innerHTML = '';
+      nextTrainsEl.hidden = true;
+      return;
+    }
+
+    const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
+    const nowMs = Date.now();
+    const rows = dirs.map((dir) => {
+      const terminusId = dir === 1 ? line.stations[line.stations.length - 1] : line.stations[0];
+      const towards = idx.stationMap.get(terminusId)?.name ?? '';
+      const arrow = dir === 1 ? '→' : '←';
+      const res = missedAndNext(idx, stationId, line.id, dir, nowMs);
+      const pings = getLivePings(mode, line.id, dir, nowMs);
+      const badgeHtml =
+        pings.length > 0
+          ? `<span class="sn-badge is-live">${pings.length} ${pings.length === 1 ? 'rider' : 'riders'} · ${esc(formatPingAge(pings[0].updatedAt, nowMs))}</span>`
+          : '<span class="sn-badge is-sched">Sched.</span>';
+
+      let bodyHtml = '';
+      if (res.status === 'suspended') {
+        bodyHtml = '<div class="sn-note">Service temporarily suspended</div>';
+      } else if (res.status === 'upcoming') {
+        bodyHtml = '<div class="sn-note">Opening soon</div>';
+      } else {
+        const missedMinAgo = res.missed ? (nowMs - res.missed.departsAtMs) / 60_000 : -1;
+        const missedHtml =
+          res.missed && missedMinAgo >= 0 && missedMinAgo <= 5
+            ? `<span class="sn-missed">Missed ${esc(res.missed.clock)}</span>`
+            : '';
+        const upcomingHtml = res.upcoming
+          .slice(0, 3)
+          .map((d) => {
+            const eta = d.etaMin <= 0 ? 'Now' : `In ${d.etaMin}m`;
+            const svcLabel = d.service === 'fast' ? 'Fast' : d.service === 'slow' ? 'Slow' : 'Metro';
+            return `<span class="sn-dep"><b>${esc(d.clock)}</b> <span class="sn-eta">${esc(eta)}</span> <span class="sn-svc sn-svc-${esc(d.service)}">${svcLabel}</span></span>`;
+          })
+          .join('');
+        const depsHtml =
+          upcomingHtml ||
+          (res.status === 'ended'
+            ? '<span class="sn-note">No more trains today</span>'
+            : `<span class="sn-note">${esc(res.note)}</span>`);
+        const firstSvc: PingService = res.upcoming[0]?.service ?? (mode === 'metro' ? 'metro' : 'slow');
+        const pingBtnHtml =
+          res.status === 'live'
+            ? `<button type="button" class="sn-ping" data-ping-line="${esc(line.id)}" data-ping-dir="${dir}" data-ping-mode="${mode}" data-ping-service="${esc(firstSvc)}">I'm on this train</button>`
+            : '';
+        bodyHtml = `<div class="sn-deps">${missedHtml}${depsHtml}</div>${pingBtnHtml}`;
+      }
+
+      return `<div class="sn-row">
+        <div class="sn-head"><span class="sn-dir">${arrow} ${esc(towards)}</span>${badgeHtml}</div>
+        ${bodyHtml}
+      </div>`;
+    });
+
+    nextTrainsEl.hidden = false;
+    nextTrainsEl.innerHTML = rows.join('');
+  };
+
+  const syncNextTrainsFor = (stationId: string, line: IndexedLine | null): void => {
+    if (!line) return;
+    const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
+    const lineId = line.id;
+    void syncVehiclePings(mode, lineId).then(() => {
+      if (currentStationId === stationId && isDialogOpen(dialogEl)) {
+        const active =
+          candidateLines.find((candidate) => candidate.id === selectedLineId) ?? line;
+        if (active.id === lineId) renderNextTrains(stationId, active);
+      }
+    });
+  };
+
+  const onNextTrainsClick = (event: Event): void => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLButtonElement>('[data-ping-line]');
+    if (!btn || !currentStationId) return;
+    const lineId = btn.getAttribute('data-ping-line');
+    const rawDir = Number(btn.getAttribute('data-ping-dir'));
+    const rawMode = btn.getAttribute('data-ping-mode');
+    const rawService = btn.getAttribute('data-ping-service');
+    if (!lineId || (rawMode !== 'rail' && rawMode !== 'metro')) return;
+    const dir: -1 | 1 = rawDir === -1 ? -1 : 1;
+    const mode: PingMode = rawMode;
+    const service: PingService | undefined =
+      rawService === 'fast' || rawService === 'slow' || rawService === 'metro'
+        ? rawService
+        : undefined;
+    const stationId = currentStationId;
+    const station = idx.stationMap.get(stationId);
+    const activeLine = candidateLines.find((line) => line.id === lineId) ?? idx.lineMap.get(lineId) ?? null;
+
+    haptic(10);
+    reportVehiclePing(
+      {
+        mode,
+        refId: lineId,
+        dir,
+        service,
+        stationId,
+        stopName: station?.name,
+      },
+      Date.now(),
+      () => {
+        if (currentStationId === stationId && isDialogOpen(dialogEl)) {
+          const cur =
+            candidateLines.find((line) => line.id === selectedLineId) ?? activeLine;
+          renderNextTrains(stationId, cur);
+        }
+      },
+    );
+    renderNextTrains(stationId, activeLine);
+    callbacks.onToast?.('Shared live! Thanks, Mumbai.');
   };
 
   const focusDirGrid = (mode: 'first' | 'line' | null, lineId?: string | null): void => {
@@ -344,6 +483,8 @@ export function mountSheet(
     dirGridEl.hidden = true;
     dirGridEl.innerHTML = '';
     hereBtn.setAttribute('aria-expanded', 'false');
+    renderNextTrains(stationId, primaryLine);
+    syncNextTrainsFor(stationId, primaryLine);
     renderCrowd(stationId);
     void syncStationCrowd().then(() => {
       if (currentStationId === stationId && isDialogOpen(dialogEl)) renderCrowd(stationId);
@@ -409,6 +550,10 @@ export function mountSheet(
     if (lineBtn) {
       selectedLineId = lineBtn.getAttribute('data-select-line');
       renderDirGrid('line', selectedLineId);
+      const activeLine =
+        candidateLines.find((line) => line.id === selectedLineId) ?? null;
+      renderNextTrains(currentStationId, activeLine);
+      syncNextTrainsFor(currentStationId, activeLine);
       return;
     }
 
@@ -513,6 +658,7 @@ export function mountSheet(
   };
 
   crowdRowEl.addEventListener('click', onCrowdClick);
+  nextTrainsEl.addEventListener('click', onNextTrainsClick);
   dirGridEl.addEventListener('click', onDirGridClick);
   cardEl.addEventListener('click', onActionGridClick);
   dialogEl.addEventListener('click', onBackdropClick);
@@ -525,6 +671,7 @@ export function mountSheet(
 
   const destroy = (): void => {
     crowdRowEl.removeEventListener('click', onCrowdClick);
+    nextTrainsEl.removeEventListener('click', onNextTrainsClick);
     dirGridEl.removeEventListener('click', onDirGridClick);
     cardEl.removeEventListener('click', onActionGridClick);
     unbindTabs();

@@ -5,6 +5,12 @@ import {
 } from '../core/corridorStatus';
 import { lineTimetable } from '../core/everyday';
 import { lumContrast } from '../core/geo';
+import {
+  formatPingAge,
+  getLivePings,
+  syncVehiclePings,
+  type PingMode,
+} from '../core/livePings';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
 import { captureFocusKey, esc, morphHtml, restoreFocusKey, shortLineName } from './dom';
@@ -65,6 +71,10 @@ export function mountLines(
   const tabOf = new Map<string, string>();
   const unbindTabs = bindTabs(container, (lineId, id) => tabOf.set(lineId, id));
   let last: LinesRenderInput | null = null;
+  let destroyed = false;
+
+  const pingSignature = (pings: readonly { updatedAt: number }[]): string =>
+    pings.length > 0 ? `${pings.length}:${pings[0].updatedAt}` : '0';
 
   const render = (input: LinesRenderInput): void => {
     last = input;
@@ -97,9 +107,15 @@ export function mountLines(
             ? `<span class="ln-live-badge tag-${esc(community.tag)}">${esc(corridorTagLabel(community.tag))} (${community.count})</span>`
             : '';
           const noteText = compactStatusNote(line, first, lastName);
+          const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
+          const pings = isOpen ? getLivePings(mode, line.id) : [];
+          const liveSpan =
+            pings.length > 0
+              ? `<span class="ln-tt-live">${pings.length} ${pings.length === 1 ? 'rider' : 'riders'} live · ${esc(formatPingAge(pings[0].updatedAt))}</span>`
+              : '';
           const ttRow =
             isOpen && tt
-              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}</div>`
+              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}${liveSpan}</div>`
               : '';
           const stops = isOpen
             ? line.stations
@@ -165,8 +181,20 @@ export function mountLines(
     const ln = head?.parentElement;
     const id = ln?.dataset.lineId;
     if (id && last) {
-      if (open.has(id)) open.delete(id);
-      else open.add(id);
+      if (open.has(id)) {
+        open.delete(id);
+      } else {
+        open.add(id);
+        const openedLine = idx.lineMap.get(id);
+        if (openedLine) {
+          const mode: PingMode = openedLine.kind === 'metro' ? 'metro' : 'rail';
+          const beforeSig = pingSignature(getLivePings(mode, id));
+          void syncVehiclePings(mode, id).then((synced) => {
+            if (destroyed || !last || !open.has(id)) return;
+            if (pingSignature(synced) !== beforeSig) render(last);
+          });
+        }
+      }
       render(last);
     }
   };
@@ -175,6 +203,7 @@ export function mountLines(
   return {
     render,
     destroy: () => {
+      destroyed = true;
       container.removeEventListener('click', onClick);
     unbindTabs();
       container.innerHTML = '';
