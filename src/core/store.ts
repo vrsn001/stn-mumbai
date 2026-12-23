@@ -43,6 +43,8 @@ export interface StoreData {
   alarmMode: AlarmMode;
   lang: UiLang;
   batterySaver: boolean;
+  hapticsEnabled: boolean;
+  livePillEnabled: boolean;
   routeFrom: string | null;
   routeTo: string | null;
   singleDest: string | null;
@@ -309,6 +311,8 @@ function sanitizeStore(raw: unknown, idx: NetworkIndex): StoreData {
     alarmMode: validateAlarmMode(raw.alarmMode),
     lang: validateLang(raw.lang),
     batterySaver: raw.batterySaver === true,
+    hapticsEnabled: raw.hapticsEnabled !== false,
+    livePillEnabled: raw.livePillEnabled !== false,
     routeFrom: validateStationId(pickKey(raw, 'routeFrom', 'rf'), idx),
     routeTo: validateStationId(pickKey(raw, 'routeTo', 'rt'), idx),
     singleDest: validateStationId(pickKey(raw, 'singleDest', 'dest'), idx),
@@ -340,6 +344,8 @@ export function defaultStore(): StoreData {
     alarmMode: 'loud',
     lang: 'en',
     batterySaver: false,
+    hapticsEnabled: true,
+    livePillEnabled: true,
     routeFrom: null,
     routeTo: null,
     singleDest: null,

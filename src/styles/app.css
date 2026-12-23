@@ -8627,6 +8627,20 @@ details[open]::details-content {
   transition-duration: var(--dur-instant);
 }
 
+/* Smooth momentum scrolling on pill & chip bars */
+.strip,
+.route-quick-row,
+.ln-toggles {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.route-quick-chip,
+.ln-toggles button {
+  scroll-snap-align: start;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #v-here.on .page-link,
   #v-lines.on .ln,

@@ -51,7 +51,7 @@ import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOver
 import { mountChangeGuide } from './ui/changeGuide';
 import { mountCoachGuide } from './ui/coachGuide';
 import { mountCoachPicker } from './ui/coachPicker';
-import { closeDialogSafe, haptic, showToast, warmDialog } from './ui/dom';
+import { closeDialogSafe, haptic, setHapticsEnabled, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
@@ -155,11 +155,13 @@ function setStore(patch: Partial<StoreData>): void {
   store = patchStore(idx, store, patch);
   if (patch.theme !== undefined) applyTheme(store.theme);
   if (patch.accent !== undefined) applyAccent(store.accent);
+  if (patch.hapticsEnabled !== undefined) setHapticsEnabled(store.hapticsEnabled);
   settings?.update(store);
   renderAll();
 }
 
 function navigate(next: Tab): void {
+  haptic(8);
   here.closePages();
   if (location.hash !== `#${next}`) location.hash = `#${next}`;
   else applyTab(next);
@@ -389,6 +391,7 @@ function maybeAutoStopOnExit(fix: GpsFixPayload): boolean {
   exitWatch = null;
   clearAlarm();
   stopGpsWatch();
+  haptic([12, 45, 12]);
   toast('Trip complete · GPS paused to save battery');
   return true;
 }
@@ -1183,8 +1186,11 @@ function markAlerted(): void {
 /** Keeps the phone's own alarm in step with the trip on screen. */
 function syncPhone(): void {
   const single = store.singleDest ? { stationId: store.singleDest, fired: singleFired } : null;
-  syncTripAlarm(tripStops(idx, store.activeTrip, single, store.alarmLeadStops), store.alarmMode, () =>
-    toast('Allow precise location, or the alarm cannot ring with the screen off'),
+  syncTripAlarm(
+    tripStops(idx, store.activeTrip, single, store.alarmLeadStops),
+    store.alarmMode,
+    () => toast('Allow precise location, or the alarm cannot ring with the screen off'),
+    store.livePillEnabled,
   );
 }
 
@@ -1461,6 +1467,7 @@ document.addEventListener('visibilitychange', () => {
 if (!location.hash && store.onBus) history.replaceState(null, '', '#bus');
 
 hydrateLastFix();
+setHapticsEnabled(store.hapticsEnabled);
 initMaterialWeb(document.body);
 gps.initPermissionMonitor();
 applyHashState();

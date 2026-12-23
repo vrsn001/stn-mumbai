@@ -40,7 +40,14 @@ interface AccentOption extends OptionItem<AccentId> {
   hex: string;
 }
 
-type ToggleKey = 'rideAuto' | 'batterySaver' | 'includeUpcoming' | 'includeSuspended' | 'showLocalNames';
+type ToggleKey =
+  | 'rideAuto'
+  | 'batterySaver'
+  | 'hapticsEnabled'
+  | 'livePillEnabled'
+  | 'includeUpcoming'
+  | 'includeSuspended'
+  | 'showLocalNames';
 
 const PAGE_TITLES: Record<SettingsPage, string> = {
   root: 'Settings',
@@ -99,6 +106,8 @@ const PAGE_SET = new Set<string>(['root', 'appearance', 'alarms', 'network', 'pr
 const TOGGLE_KEYS = new Set<string>([
   'rideAuto',
   'batterySaver',
+  'hapticsEnabled',
+  'livePillEnabled',
   'includeUpcoming',
   'includeSuspended',
   'showLocalNames',
@@ -342,6 +351,18 @@ function alarmsPageHtml(store: StoreData): string {
         'Battery saver GPS',
         'Reduces GPS polling rate when traveling on long straight stretches.',
         store.batterySaver,
+      )}
+      ${toggleRowHtml(
+        'hapticsEnabled',
+        'Touch haptics',
+        'Soft micro-ticks on tabs, pills, buttons and trip events.',
+        store.hapticsEnabled,
+      )}
+      ${toggleRowHtml(
+        'livePillEnabled',
+        'Live Pill (Dynamic Island)',
+        'Status-bar live trip chip on Android 16+ (Oppo, Vivo, OnePlus, Samsung, Pixel). Falls back to Trip Card on older phones.',
+        store.livePillEnabled,
       )}
     </div>
   `;

@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -69,6 +70,7 @@ public class TripAlarmService extends Service {
     private final TripWatch watch = new TripWatch();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String mode = "loud";
+    private boolean livePill = true;
     private LocationManager locations;
     private PowerManager.WakeLock wakeLock;
     private Ringer ringer;
@@ -161,6 +163,7 @@ public class TripAlarmService extends Service {
             return;
         }
         mode = intent.getStringExtra("mode");
+        boolean nextPill = intent.getBooleanExtra("livePill", true);
         if (!running) {
             shown = null;
             trip = null;
@@ -172,7 +175,9 @@ public class TripAlarmService extends Service {
         if (next == null && ringing == null) stopEverything();
         if (next == null) return;
         String nextTrip = next.ride == null ? next.id : next.id.substring(0, next.id.indexOf('|'));
-        if (nextTrip.equals(trip)) return;
+        if (nextTrip.equals(trip) && nextPill == livePill) return;
+        livePill = nextPill;
+        shown = null;
         trip = nextTrip;
         leaving = null;
         updateTripNote(next, null);
@@ -318,7 +323,7 @@ public class TripAlarmService extends Service {
             text = TripProgress.distance(TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng)) + " away";
         }
         // Redraw only when the card would look different.
-        String now = title + text + (card == null ? "" : next.id + Math.round(card.progress.at * 20) + card.then);
+        String now = title + text + livePill + (card == null ? "" : next.id + Math.round(card.progress.at * 20) + card.then);
         if (now.equals(shown)) return;
         shown = now;
         getSystemService(NotificationManager.class).notify(TRIP_NOTE, tripNote(card, title, text));
@@ -337,6 +342,9 @@ public class TripAlarmService extends Service {
     }
 
     private Notification tripNote(Card card, String title, String text) {
+        if (livePill && card != null && Build.VERSION.SDK_INT >= 36) {
+            return livePillNote(card, title, text);
+        }
         NotificationCompat.Builder note = new NotificationCompat.Builder(this, TRIP_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle(title)
@@ -358,6 +366,37 @@ public class TripAlarmService extends Service {
                 .setCustomBigContentView(TripCard.big(this, card.ride, card.progress, card.then));
         }
         return note.build();
+    }
+
+    @android.annotation.TargetApi(36)
+    private Notification livePillNote(Card card, String title, String text) {
+        int last = Math.max(1, card.ride.path.size() - 1);
+        int max = last * 100;
+        int progress = Math.max(0, Math.min(max, (int) Math.round(card.progress.at * 100)));
+        Notification.ProgressStyle style = new Notification.ProgressStyle()
+            .addProgressSegment(new Notification.ProgressStyle.Segment(max).setColor(card.ride.color))
+            .setProgress(progress)
+            .setProgressTrackerIcon(Icon.createWithResource(this, R.drawable.ic_stat_train));
+        Notification.Builder b = new Notification.Builder(this, TRIP_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_train)
+            .setContentTitle(title)
+            .setContentText(card.then == null ? text : text + " \u00b7 " + card.then)
+            .setSubText(card.ride.line)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_NAVIGATION)
+            .setColor(card.ride.color)
+            .setColorized(false)
+            .setRequestPromotedOngoing(true)
+            .setContentIntent(openApp())
+            .addAction(new Notification.Action.Builder(null, "End trip", command(END)).build())
+            .setStyle(style);
+        if (!card.progress.corner.isEmpty()) {
+            b.setShortCriticalText(card.progress.corner);
+        }
+        return b.build();
     }
 
     private PendingIntent openApp() {

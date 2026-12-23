@@ -16,7 +16,8 @@
     "@capacitor/core": "^9.2.0",
     "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
-    "@material/web": "^2.5.0"
+    "@material/web": "^2.5.0",
+    "lottie-web": "^5.13.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",

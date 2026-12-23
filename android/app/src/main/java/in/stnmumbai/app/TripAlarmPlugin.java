@@ -102,6 +102,7 @@ public class TripAlarmPlugin extends Plugin {
         Intent intent = service(TripAlarmService.ARM);
         intent.putExtra("stops", call.getArray("stops").toString());
         intent.putExtra("mode", call.getString("mode", "loud"));
+        intent.putExtra("livePill", call.getBoolean("livePill", true));
         try {
             if (TripAlarmService.running) getContext().startService(intent);
             else ContextCompat.startForegroundService(getContext(), intent);

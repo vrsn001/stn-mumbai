@@ -5,8 +5,16 @@ import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/netw
 
 const toastTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
+let hapticsEnabled = true;
+
+/** Enables or disables tactile micro-haptics globally (synced with Settings). */
+export function setHapticsEnabled(on: boolean): void {
+  hapticsEnabled = on;
+}
+
 /** Triggers a subtle tactile haptic tick on supported mobile devices (no-op elsewhere). */
-export function haptic(ms = 10): void {
+export function haptic(ms: number | number[] = 10): void {
+  if (!hapticsEnabled) return;
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   try {
     navigator.vibrate(ms);

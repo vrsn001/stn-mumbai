@@ -11,7 +11,7 @@ export interface NativeFix {
 }
 
 interface TripAlarmPlugin {
-  arm(opts: { stops: TripStop[]; mode: AlarmMode }): Promise<void>;
+  arm(opts: { stops: TripStop[]; mode: AlarmMode; livePill?: boolean }): Promise<void>;
   ring(opts: { id: string }): Promise<{ rang: boolean }>;
   silence(): Promise<void>;
   disarm(): Promise<void>;
@@ -51,16 +51,21 @@ export function retryTripAlarm(): void {
  * Tells the phone what to watch for. Cheap to call often: it only acts when something changed.
  * `onFail` runs when the phone still refuses although the app has a position.
  */
-export function syncTripAlarm(stops: TripStop[] | null, mode: AlarmMode, onFail: () => void): void {
+export function syncTripAlarm(
+  stops: TripStop[] | null,
+  mode: AlarmMode,
+  onFail: () => void,
+  livePill = true,
+): void {
   if (!isNative) return;
   // Nothing left to ring and nothing running: there is no service to update.
-  const next = stops && (stops.length > 0 || armed) ? JSON.stringify([stops, mode]) : null;
+  const next = stops && (stops.length > 0 || armed) ? JSON.stringify([stops, mode, livePill]) : null;
   if (next === armed) return;
   const wasArmed = armed;
   armed = next;
   if (next && stops) {
     failed = false;
-    arming = plugin.arm({ stops, mode }).catch(() => {
+    arming = plugin.arm({ stops, mode, livePill }).catch(() => {
       failed = true;
       if (retried) onFail();
     });
