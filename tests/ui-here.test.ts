@@ -6,6 +6,7 @@ import { evaluateTripAlarm } from '../src/core/alarm';
 import { buildIndex } from '../src/core/networkIndex';
 import { planRoute } from '../src/core/router';
 import { defaultStore, patchStore, type StoreData } from '../src/core/store';
+import { resetStationCrowdCacheForTest } from '../src/core/stationCrowd';
 import {
   createTrackerState,
   onGpsFix,
@@ -215,6 +216,7 @@ describe('Here View (here.ts)', () => {
     const alarm = evaluateTripAlarm(idx, null, null, false, tracker);
 
     here.render({ tracker, store, alarm, nowMs: 48_000 });
+    here.openPage('nearby');
 
     const status = container.querySelector('.status')!;
     expect(status.classList.contains('est')).toBe(true);
@@ -495,22 +497,24 @@ describe('Here View (here.ts)', () => {
     const firstTile = view.querySelector<HTMLElement>('.trip-card')!;
     expect(firstTile.dataset.trip).toBe('work');
     expect(firstTile.classList.contains('is-suggested')).toBe(true);
-    expect(firstTile.textContent).toMatch(/Andheri[\s\S]*Churchgate[\s\S]*~\d+ min · by \d\d:\d\d/);
+    expect(firstTile.textContent).toMatch(/Andheri[\s\S]*Churchgate[\s\S]*~\d+ min · by \d{1,2}:\d\d (AM|PM)/);
 
     localStorage.setItem(
       'stn-station-crowd',
       JSON.stringify({ r_andheri: { level: 'packed', count: 2, updatedAt: morning } }),
     );
+    resetStationCrowdCacheForTest();
     here.render({ tracker, store, alarm, nowMs: morning });
     expect(chip.hidden).toBe(false);
     expect(chip.textContent).toBe('Packed');
 
     here.render({ tracker, store, alarm, nowMs: new Date(2026, 11, 16, 23, 45, 0).getTime() });
     expect(banner.hidden).toBe(false);
-    expect(banner.textContent).toMatch(/Western typically ~00:45, about 1 h left/);
+    expect(banner.textContent).toMatch(/Western typically ~12:45 AM, about 1 h left/);
     expect(view.querySelector('.is-suggested')).toBeNull();
 
     localStorage.removeItem('stn-station-crowd');
+    resetStationCrowdCacheForTest();
     here.destroy();
   });
 

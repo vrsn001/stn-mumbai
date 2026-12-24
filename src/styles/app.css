@@ -9079,3 +9079,155 @@ details[open]::details-content {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ==========================================================================
+   Spherical / Pill Rapido-Hopper Polish & Flagship Next-Trains Card
+   ========================================================================== */
+.start-btn,
+.btn-primary,
+.trip-card .btn,
+.search-pill,
+.where-pill,
+.alarm-acts button,
+.sn-ping,
+.bus-spot-btn,
+.route-quick-chip {
+  border-radius: var(--md-sys-shape-corner-full);
+  padding-inline: 18px;
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    box-shadow var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.start-btn:active,
+.btn-primary:active,
+.trip-card .btn:active,
+.home-recent:active,
+.search-pill:active,
+.where-pill:active,
+.alarm-acts button:active,
+.ln-tt:active,
+.bus-sched span:active,
+.sn-ping:active,
+.bus-spot-btn:active,
+.route-quick-chip:active {
+  transform: scale(0.97);
+}
+
+.home-recent {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 12px 18px;
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.ln-tt {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 12px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.bus-sched {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bus-sched span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.search-pill,
+.where-pill {
+  padding-block: 10px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.alarm-acts button {
+  min-height: 40px;
+  padding-block: 8px;
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.sn-ping,
+.bus-spot-btn {
+  min-height: 38px;
+  padding-block: 6px;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.route-quick-chip {
+  min-height: 40px;
+  padding-block: 8px;
+}
+
+/* Tighten Station Sheet "Next trains" into a flagship Pixel transit card */
+.sheet-next {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sn-row {
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.sn-head {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.sn-deps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sn-dep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.sn-dep b {
+  font-weight: var(--md-ref-typeface-weight-bold);
+  color: var(--ink);
+}
+
+.sn-eta {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}

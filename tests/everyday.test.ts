@@ -71,16 +71,16 @@ describe('everyday Mumbai tools', () => {
   it('counts down to the typical last train across midnight', () => {
     const at = (h: number, m: number) => new Date(2026, 11, 16, h, m, 0);
     expect(lastTrainBanner(at(22, 29), ['WR'])).toBeNull();
-    expect(lastTrainBanner(at(22, 30), ['WR'])).toMatch(/Western typically ~00:45, about 2 h 15 min left/);
+    expect(lastTrainBanner(at(22, 30), ['WR'])).toMatch(/Western typically ~12:45 AM, about 2 h 15 min left/);
     expect(lastTrainBanner(at(0, 10), ['WR'])).toMatch(/about 35 min left/);
     expect(lastTrainBanner(at(0, 45), ['WR'])).toMatch(/likely gone/);
     expect(lastTrainBanner(at(3, 0), ['WR'])).toMatch(/likely gone/);
     expect(lastTrainBanner(at(5, 0), ['WR'])).toBeNull();
     // Early finishers warn before 22:30, and the earliest line on a route wins.
-    expect(lastTrainBanner(at(21, 45), ['HR', 'UR'])).toMatch(/Uran line typically ~22:40, about 55 min left/);
+    expect(lastTrainBanner(at(21, 45), ['HR', 'UR'])).toMatch(/Uran line typically ~10:40 PM, about 55 min left/);
     expect(lastTrainBanner(at(23, 0), ['MONO'])).toBeNull();
     // No line yet: list only what may still be running.
-    expect(lastTrainBanner(at(23, 0), [])).toMatch(/Harbour ~00:05, Central ~00:40, Western ~00:45/);
+    expect(lastTrainBanner(at(23, 0), [])).toMatch(/Harbour ~12:05 AM, Central ~12:40 AM, Western ~12:45 AM/);
     expect(lastTrainBanner(at(0, 20), [])).not.toMatch(/Harbour/);
     expect(lastTrainBanner(at(9, 0), [], 'metro')).toBeNull();
   });
@@ -101,7 +101,7 @@ describe('everyday Mumbai tools', () => {
     expect(leaveByText(plan!.totalMinutes, '09:10', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/Leave by/);
     expect(leaveByText(30, '07:00', new Date(2026, 11, 14, 8, 0, 0))).toMatch(/already passed/);
     const lateNight = new Date(2026, 11, 14, 23, 45, 0);
-    expect(leaveByText(26, '00:30', lateNight)).toMatch(/Leave by 00:00 to arrive by 00:30/);
+    expect(leaveByText(26, '00:30', lateNight)).toMatch(/Leave by 12:00 AM to arrive by 12:30 AM/);
     expect(leaveByText(26, '23:30', lateNight)).toMatch(/already passed/);
   });
 

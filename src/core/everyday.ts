@@ -2,6 +2,7 @@ import { shareBase } from './platform';
 import { walkMinutes } from './geo';
 import type { IndexedLine, NetworkIndex } from './networkIndex';
 import { planRoute, type RouteOptions, type RoutePlan } from './router';
+import { formatClock12, formatHHMM12 } from './time';
 
 export type CrowdBand = 'CRUSH' | 'BUSY' | 'OK';
 export type TravelDir = -1 | 0 | 1;
@@ -571,15 +572,15 @@ export function nightNote(now: Date, lineId: string | null): string | null {
 
   const late = h >= 21 || h < 1;
   const byLine: Record<string, string> = {
-    WR: 'Western towards Churchgate roughly until 00:20, towards Virar until 00:45. First locals from about 04:15.',
-    CR: 'Central towards CSMT roughly until 00:15, out of CSMT until 00:40. First locals from about 04:00.',
-    CRK: 'Karjat branch thins out before midnight. Do not count on a train after 23:30 without reading the board.',
-    CRX: 'Kasara branch thins out before midnight. Do not count on a train after 23:30 without reading the board.',
+    WR: 'Western towards Churchgate roughly until 12:20 AM, towards Virar until 12:45 AM. First locals from about 4:15 AM.',
+    CR: 'Central towards CSMT roughly until 12:15 AM, out of CSMT until 12:40 AM. First locals from about 4:00 AM.',
+    CRK: 'Karjat branch thins out before midnight. Do not count on a train after 11:30 PM without reading the board.',
+    CRX: 'Kasara branch thins out before midnight. Do not count on a train after 11:30 PM without reading the board.',
     HR: 'Harbour towards CSMT roughly until midnight, and earlier on the Panvel end.',
     HRW: 'Harbour between Wadala and Goregaon thins out before midnight.',
-    THR: 'Trans-Harbour is mostly done by 23:40.',
-    THR2: 'Trans-Harbour is mostly done by 23:40.',
-    UR: 'Uran line is mostly done by 22:40.',
+    THR: 'Trans-Harbour is mostly done by 11:40 PM.',
+    THR2: 'Trans-Harbour is mostly done by 11:40 PM.',
+    UR: 'Uran line is mostly done by 10:40 PM.',
   };
 
   const specific = own(byLine, lineId) ?? undefined;
@@ -588,7 +589,7 @@ export function nightNote(now: Date, lineId: string | null): string | null {
     : 'You are in the first-train window.';
   const body =
     specific ??
-    'Western and Central last locals are roughly 00:15–00:45. Harbour and Uran finish earlier.';
+    'Western and Central last locals are roughly 12:15–12:45 AM. Harbour and Uran finish earlier.';
   return `${lead} ${body} Approximate. Read the station indicator.`;
 }
 
@@ -636,8 +637,7 @@ export function leaveByText(rideMinutes: number, arriveHHMM: string, now: Date):
   const safeRide = Number.isFinite(rideMinutes) && rideMinutes > 0 ? rideMinutes : 0;
   const bufferMin = safeRide + 4;
   const leave = new Date(arrive.getTime() - bufferMin * 60_000);
-  const fmt = (d: Date): string =>
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const fmt = (d: Date): string => formatClock12(d.getTime());
 
   if (leave.getTime() <= now.getTime()) {
     return `Leave now to reach by ${fmt(arrive)}. The ride is about ${safeMinutes(safeRide)} min plus 4 min to the platform.`;
@@ -838,13 +838,13 @@ export function lastTrainBanner(
     const left = lines.filter((l) => l.last > nowMin);
     return left.length === 0
       ? 'Typical last trains have likely gone. Check the platform board.'
-      : `Last train window · typically ${left.map((l) => `${l.name} ~${l.time}`).join(', ')}. Check the platform board.`;
+      : `Last train window · typically ${left.map((l) => `${l.name} ~${formatHHMM12(l.time)}`).join(', ')}. Check the platform board.`;
   }
 
   const minsLeft = first.last - nowMin;
   return minsLeft > 0
-    ? `Last train window · ${first.name} typically ~${first.time}, about ${fmtCountdown(minsLeft)} left. Check the platform board.`
-    : `${first.name}: typical last train (~${first.time}) has likely gone. Check the platform board.`;
+    ? `Last train window · ${first.name} typically ~${formatHHMM12(first.time)}, about ${fmtCountdown(minsLeft)} left. Check the platform board.`
+    : `${first.name}: typical last train (~${formatHHMM12(first.time)}) has likely gone. Check the platform board.`;
 }
 
 const SHORT_LOOP_TRAPS: Record<string, string> = {

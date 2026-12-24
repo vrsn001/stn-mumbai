@@ -51,7 +51,7 @@ import { mountAlarmOverlay, requestNotificationPermission } from './ui/alarmOver
 import { mountChangeGuide } from './ui/changeGuide';
 import { mountCoachGuide } from './ui/coachGuide';
 import { mountCoachPicker } from './ui/coachPicker';
-import { closeDialogSafe, haptic, setHapticsEnabled, showToast, warmDialog } from './ui/dom';
+import { closeDialogSafe, haptic, openDialogSafe, setHapticsEnabled, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
 import { mountHeader } from './ui/header';
@@ -267,22 +267,18 @@ function openLocHelp(): void {
   `;
   locHelpDlg.onclick = (ev) => {
     if (ev.target === locHelpDlg) {
-      locHelpDlg.close?.();
+      closeDialogSafe(locHelpDlg);
       return;
     }
     const act = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-loc-act]')?.dataset.locAct;
     if (act === 'close') {
-      locHelpDlg.close?.();
+      closeDialogSafe(locHelpDlg);
     } else if (act === 'retry') {
-      locHelpDlg.close?.();
+      closeDialogSafe(locHelpDlg);
       gps.start(true);
     }
   };
-  if (typeof locHelpDlg.showModal === 'function' && !locHelpDlg.open) {
-    locHelpDlg.showModal();
-  } else {
-    locHelpDlg.setAttribute('open', '');
-  }
+  openDialogSafe(locHelpDlg);
 }
 
 const LAST_FIX_KEY = 'stn-last-fix';
@@ -397,7 +393,10 @@ function maybeAutoStopOnExit(fix: GpsFixPayload): boolean {
 }
 
 function onPosition(fix: GpsFixPayload): void {
-  freshPosition = true;
+  const isFresh = typeof fix.time === 'number' && Number.isFinite(fix.time) && fix.time > 0
+    ? Date.now() - fix.time < 30_000
+    : true;
+  if (isFresh) freshPosition = true;
   retryTripAlarm();
   persistLastFix(fix);
   tracker = onGpsFix(tracker, idx, fix, locOpts());
@@ -456,10 +455,9 @@ function setRideByHand(rideMode: StoreData['rideMode']): void {
   rideDetect = createRideDetectState();
   rideDetected = false;
   rideHoldUntil = Date.now() + RIDE_MANUAL_HOLD_MS;
-  store = patchStore(idx, store, { rideMode });
   // Place the rider on the new network now only when GPS is actively tracking.
   if (tracker.gpsActive && tracker.mode === 'gps' && tracker.fix) {
-    tracker = onGpsFix(tracker, idx, tracker.fix, locOpts());
+    tracker = onGpsFix(tracker, idx, tracker.fix, { ...locOpts(), rideMode });
   }
   setStore({ rideMode });
 }
@@ -669,10 +667,7 @@ function openPinDialog(suggested: string, onSave: (label: string) => void): void
   `;
   const input = pinDlg.querySelector<HTMLInputElement>('#pinNameInput')!;
   const form = pinDlg.querySelector<HTMLFormElement>('form')!;
-  const closeDlg = () => {
-    if (typeof pinDlg.close === 'function') pinDlg.close();
-    else pinDlg.removeAttribute('open');
-  };
+  const closeDlg = () => closeDialogSafe(pinDlg);
   form.onsubmit = (ev) => {
     ev.preventDefault();
     const label = input.value.trim().slice(0, 18) || suggested.slice(0, 18);
@@ -684,8 +679,7 @@ function openPinDialog(suggested: string, onSave: (label: string) => void): void
       closeDlg();
     }
   };
-  if (typeof pinDlg.showModal === 'function' && !pinDlg.open) pinDlg.showModal();
-  else pinDlg.setAttribute('open', '');
+  openDialogSafe(pinDlg);
   setTimeout(() => {
     input.focus();
     input.select();
@@ -824,7 +818,7 @@ function startTrip(plan: RoutePlan): void {
   };
   if (isNative) void phoneAsked().then(startGps);
   else startGps();
-  void requestNotificationPermission();
+  if (!isNative) void requestNotificationPermission();
   // The phone rings by itself, so only the website has to prepare its sound.
   if (!isNative) overlay.unlockAudio();
   haptic(16);
@@ -1232,7 +1226,7 @@ listenToPhone({
 /** Closes whatever is on top. False when already on the first screen. */
 initBackButton(() => {
   if (overlay.isOpen()) return true;
-  const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open]')].pop();
+  const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open], dialog.on')].pop();
   if (dialog) closeDialogSafe(dialog);
   else if (here.isPageOpen()) here.closePages();
   else if (tab !== 'here') navigate('here');

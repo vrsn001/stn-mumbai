@@ -39,6 +39,7 @@ const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]+/g;
 
 const lastSyncByKey = new Map<string, number>();
 const remoteCache = new Map<string, VehiclePing[]>();
+let localCache: Record<string, VehiclePing[]> | null = null;
 
 function cacheKey(mode: PingMode, refId: string): string {
   return `${mode}:${refId}`;
@@ -137,9 +138,13 @@ function mergeAndSort(lists: VehiclePing[][], now: number): VehiclePing[] {
 }
 
 function readLocal(): Record<string, VehiclePing[]> {
+  if (localCache !== null) return localCache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      localCache = {};
+      return localCache;
+    }
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       localStorage.removeItem(STORAGE_KEY);
@@ -155,6 +160,7 @@ function readLocal(): Record<string, VehiclePing[]> {
       clean[k] = val as VehiclePing[];
     }
     if (dirty) writeLocal(clean);
+    else localCache = clean;
     return clean;
   } catch {
     try {
@@ -167,6 +173,7 @@ function readLocal(): Record<string, VehiclePing[]> {
 }
 
 function writeLocal(map: Record<string, VehiclePing[]>): void {
+  localCache = map;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
@@ -359,4 +366,5 @@ export function formatPingAge(updatedAt: number, now = Date.now()): string {
 export function resetLivePingsCacheForTest(): void {
   lastSyncByKey.clear();
   remoteCache.clear();
+  localCache = null;
 }

@@ -9,7 +9,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.location.Location;
 import android.location.LocationListener;
@@ -23,6 +26,7 @@ import android.os.PowerManager;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
+import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -79,6 +83,7 @@ public class TripAlarmService extends Service {
     private TripWatch.Stop leaving;
     /** What the live card shows now. */
     private String shown;
+    private Bitmap trainIcon;
 
     private final LocationListener onFix = new LocationListener() {
         @Override
@@ -148,13 +153,17 @@ public class TripAlarmService extends Service {
     }
 
     private void arm(Intent intent) {
+        boolean wasRunning = running;
         try {
-            if (!running) ServiceCompat.startForeground(
-                this,
-                TRIP_NOTE,
-                tripNote(null, "Trip alarm on", "Finding your train"),
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0
-            );
+            if (!wasRunning) {
+                ServiceCompat.startForeground(
+                    this,
+                    TRIP_NOTE,
+                    tripNote(null, "Trip alarm on", "Finding your train"),
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0
+                );
+                running = true;
+            }
             watch.setStops(parse(intent.getStringExtra("stops")));
         } catch (JSONException | RuntimeException e) {
             // Without location permission Android refuses to start the service.
@@ -164,17 +173,18 @@ public class TripAlarmService extends Service {
         }
         mode = intent.getStringExtra("mode");
         boolean nextPill = intent.getBooleanExtra("livePill", true);
-        if (!running) {
+        if (!wasRunning) {
             shown = null;
             trip = null;
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(END).apply();
             startWatching();
+            if (!running) return;
         }
-        running = true;
         TripWatch.Stop next = watch.next();
         if (next == null && ringing == null) stopEverything();
         if (next == null) return;
-        String nextTrip = next.ride == null ? next.id : next.id.substring(0, next.id.indexOf('|'));
+        int sep = next.id.indexOf('|');
+        String nextTrip = next.ride == null || sep < 0 ? next.id : next.id.substring(0, sep);
         if (nextTrip.equals(trip) && nextPill == livePill) return;
         livePill = nextPill;
         shown = null;
@@ -213,17 +223,32 @@ public class TripAlarmService extends Service {
 
     @SuppressLint("MissingPermission")
     private void startWatching() {
-        wakeLock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stn:trip");
-        wakeLock.acquire(TRIP_MAX_MS);
+        if (locations == null) {
+            Log.w(TAG, "LocationManager unavailable");
+            stopEverything();
+            return;
+        }
+        int registered = 0;
         // GPS is exact outdoors. The network keeps a rough position going in stations and cuttings.
         for (String provider : new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER }) {
             try {
                 if (locations.getAllProviders().contains(provider)) {
                     locations.requestLocationUpdates(provider, FIX_EVERY_MS, 0, onFix, Looper.getMainLooper());
+                    registered++;
                 }
-            } catch (SecurityException e) {
-                Log.w(TAG, "No permission for " + provider, e);
+            } catch (SecurityException | IllegalArgumentException e) {
+                Log.w(TAG, "Could not watch " + provider, e);
             }
+        }
+        if (registered == 0) {
+            Log.w(TAG, "No location providers available");
+            stopEverything();
+            return;
+        }
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stn:trip");
+            wakeLock.acquire(TRIP_MAX_MS);
         }
         handler.postDelayed(
             () -> {
@@ -266,7 +291,10 @@ public class TripAlarmService extends Service {
             .setFullScreenIntent(open, true)
             .addAction(0, "Stop alarm", command(SILENCE))
             .build();
-        getSystemService(NotificationManager.class).notify(ALARM_NOTE, note);
+        try {
+            NotificationManager notes = getSystemService(NotificationManager.class);
+            if (notes != null) notes.notify(ALARM_NOTE, note);
+        } catch (RuntimeException ignored) {}
         ringer.start(mode);
         handler.removeCallbacks(quietDown);
         handler.postDelayed(quietDown, RING_FOR_MS);
@@ -288,21 +316,27 @@ public class TripAlarmService extends Service {
         if (watch.next() == null) stopEverything();
     }
 
-    private void stopEverything() {
+    private void releaseResources() {
         running = false;
         ringing = null;
         handler.removeCallbacksAndMessages(null);
-        ringer.stop();
-        locations.removeUpdates(onFix);
+        if (ringer != null) ringer.stop();
+        if (locations != null) locations.removeUpdates(onFix);
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-        getSystemService(NotificationManager.class).cancel(ALARM_NOTE);
+        wakeLock = null;
+    }
+
+    private void stopEverything() {
+        releaseResources();
+        NotificationManager notes = getSystemService(NotificationManager.class);
+        if (notes != null) notes.cancel(ALARM_NOTE);
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
     @Override
     public void onDestroy() {
-        if (running) stopEverything();
+        releaseResources();
         super.onDestroy();
     }
 
@@ -318,7 +352,7 @@ public class TripAlarmService extends Service {
             card = new Card(next.ride, p, after == null || after.ride == null ? null : "Then " + after.ride.line + " to " + after.ride.to());
             title = p.title;
             text = p.corner.isEmpty() ? p.detail : p.corner + " \u00b7 " + p.detail;
-        } else if (fix != null) {
+        } else if (fix != null && !next.points.isEmpty()) {
             TripWatch.Point end = next.points.get(next.points.size() - 1);
             text = TripProgress.distance(TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng)) + " away";
         }
@@ -326,7 +360,10 @@ public class TripAlarmService extends Service {
         String now = title + text + livePill + (card == null ? "" : next.id + Math.round(card.progress.at * 20) + card.then);
         if (now.equals(shown)) return;
         shown = now;
-        getSystemService(NotificationManager.class).notify(TRIP_NOTE, tripNote(card, title, text));
+        try {
+            NotificationManager notes = getSystemService(NotificationManager.class);
+            if (notes != null) notes.notify(TRIP_NOTE, tripNote(card, title, text));
+        } catch (RuntimeException ignored) {}
     }
 
     private static final class Card {
@@ -343,7 +380,14 @@ public class TripAlarmService extends Service {
 
     private Notification tripNote(Card card, String title, String text) {
         if (livePill && card != null && Build.VERSION.SDK_INT >= 36) {
-            return livePillNote(card, title, text);
+            NotificationManager notes = getSystemService(NotificationManager.class);
+            if (notes != null && notes.canPostPromotedNotifications()) {
+                try {
+                    return livePillNote(card, title, text);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Could not build live pill notification", t);
+                }
+            }
         }
         NotificationCompat.Builder note = new NotificationCompat.Builder(this, TRIP_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
@@ -368,6 +412,21 @@ public class TripAlarmService extends Service {
         return note.build();
     }
 
+    private Icon trainTrackerIcon() {
+        if (trainIcon == null || trainIcon.isRecycled()) {
+            Bitmap bmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            Drawable d = ContextCompat.getDrawable(this, R.drawable.ic_stat_train);
+            if (d != null) {
+                d = d.mutate();
+                d.setBounds(0, 0, 48, 48);
+                d.draw(canvas);
+            }
+            trainIcon = bmp;
+        }
+        return Icon.createWithBitmap(trainIcon);
+    }
+
     @android.annotation.TargetApi(36)
     private Notification livePillNote(Card card, String title, String text) {
         int last = Math.max(1, card.ride.path.size() - 1);
@@ -376,7 +435,7 @@ public class TripAlarmService extends Service {
         Notification.ProgressStyle style = new Notification.ProgressStyle()
             .addProgressSegment(new Notification.ProgressStyle.Segment(max).setColor(card.ride.color))
             .setProgress(progress)
-            .setProgressTrackerIcon(Icon.createWithResource(this, R.drawable.ic_stat_train));
+            .setProgressTrackerIcon(trainTrackerIcon());
         Notification.Builder b = new Notification.Builder(this, TRIP_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle(title)
@@ -384,17 +443,20 @@ public class TripAlarmService extends Service {
             .setSubText(card.ride.line)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setGroup(TRIP_CHANNEL)
             .setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_NAVIGATION)
+            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setColor(card.ride.color)
             .setColorized(false)
             .setRequestPromotedOngoing(true)
             .setContentIntent(openApp())
             .addAction(new Notification.Action.Builder(null, "End trip", command(END)).build())
             .setStyle(style);
-        if (!card.progress.corner.isEmpty()) {
-            b.setShortCriticalText(card.progress.corner);
+        String corner = card.progress.corner;
+        if (corner != null && !corner.isEmpty() && corner.length() <= 7) {
+            b.setShortCriticalText(corner);
         }
         return b.build();
     }

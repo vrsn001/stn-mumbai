@@ -31,6 +31,7 @@ import {
 } from '../core/stationCrowd';
 import { missedAndNext } from '../core/timetable';
 import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
+import { formatHHMM12 } from '../core/time';
 import { requestNotificationPermission } from './alarmOverlay';
 import { iconClose } from './icons';
 import { bindTabs, selectTab, tabsHtml } from './tabs';
@@ -477,8 +478,10 @@ export function mountSheet(
     if (primaryLine) {
       const tt = lineTimetable(primaryLine.id);
       if (tt && tt.firstTrain !== '—') {
+        const firstLabel = formatHHMM12(tt.firstTrain);
+        const lastLabel = tt.lastTrain === '—' ? '—' : formatHHMM12(tt.lastTrain);
         guideBits.push(
-          `<div><span class="lab">Typical hours (${esc(primaryLine.code)})</span>First ~${esc(tt.firstTrain)} · Last ~${esc(tt.lastTrain)} · Peak ${esc(tt.peakEveryMin)} · Off-peak ${esc(tt.offPeakEveryMin)}</div>`,
+          `<div><span class="lab">Typical hours (${esc(primaryLine.code)})</span>First ~${esc(firstLabel)} · Last ~${esc(lastLabel)} · Peak ${esc(tt.peakEveryMin)} · Off-peak ${esc(tt.offPeakEveryMin)}</div>`,
         );
       }
     }

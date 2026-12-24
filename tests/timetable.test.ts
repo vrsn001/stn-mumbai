@@ -7,11 +7,11 @@ import { formatClockHHMM, missedAndNext, nextDepartures } from '../src/core/time
 const idx = buildIndex(network as NetworkData);
 
 describe('offline timetable & missed/next engine', () => {
-  it('formats epoch timestamps as local HH:MM', () => {
+  it('formats epoch timestamps as local 12-hour AM/PM clock', () => {
     const t = new Date(2026, 11, 16, 5, 7, 0).getTime();
-    expect(formatClockHHMM(t)).toBe('05:07');
+    expect(formatClockHHMM(t)).toBe('5:07 AM');
     const midnight = new Date(2026, 11, 17, 0, 5, 0).getTime();
-    expect(formatClockHHMM(midnight)).toBe('00:05');
+    expect(formatClockHHMM(midnight)).toBe('12:05 AM');
   });
 
   it('models L3 Aqua Line peak (5m) vs weekday off-peak (7m) vs Saturday (7m/8.5m) vs Sunday (9m)', () => {
@@ -41,16 +41,16 @@ describe('offline timetable & missed/next engine', () => {
     const sunDeps = nextDepartures(idx, 'm3_aareyjvlr', 'L3', 1, sunPeak, 2);
     expect(sunDeps[0].headwayMin).toBe(9);
 
-    // First train 05:55 both ends; last train 22:30 both ends.
+    // First train 5:55 AM both ends; last train 10:30 PM both ends.
     const beforeFirst = missedAndNext(idx, 'm3_cuffeparade', 'L3', -1, new Date(2026, 11, 16, 5, 30, 0));
     expect(beforeFirst.status).toBe('not_started');
-    expect(beforeFirst.next?.clock).toBe('05:55');
+    expect(beforeFirst.next?.clock).toBe('5:55 AM');
     expect(beforeFirst.missed).toBeNull();
 
     const afterLast = missedAndNext(idx, 'm3_aareyjvlr', 'L3', 1, new Date(2026, 11, 16, 22, 45, 0));
     expect(afterLast.status).toBe('ended');
     expect(afterLast.next).toBeNull();
-    expect(afterLast.missed?.clock).toBe('22:30');
+    expect(afterLast.missed?.clock).toBe('10:30 PM');
   });
 
   it('models L1 Blue Line asymmetric last trains (23:25 Versova / 23:50 Ghatkopar) and peak/weekend headways', () => {
@@ -60,17 +60,17 @@ describe('offline timetable & missed/next engine', () => {
     expect(nextDepartures(idx, 'm1_versova', 'L1', 1, wedPeak, 1)[0].headwayMin).toBe(4);
     expect(nextDepartures(idx, 'm1_versova', 'L1', 1, sunNoon, 1)[0].headwayMin).toBe(7);
 
-    // At 23:30: Versova -> Ghatkopar has ended (last 23:25), Ghatkopar -> Versova is still live (last 23:50).
+    // At 23:30: Versova -> Ghatkopar has ended (last 11:25 PM), Ghatkopar -> Versova is still live (last 11:50 PM).
     const late = new Date(2026, 11, 16, 23, 30, 0);
     const fromVersova = missedAndNext(idx, 'm1_versova', 'L1', 1, late);
     expect(fromVersova.status).toBe('ended');
-    expect(fromVersova.missed?.clock).toBe('23:25');
+    expect(fromVersova.missed?.clock).toBe('11:25 PM');
 
     const fromGhatkopar = missedAndNext(idx, 'm1_ghatkopar', 'L1', -1, late);
     expect(fromGhatkopar.status).toBe('live');
     expect(fromGhatkopar.next).not.toBeNull();
     const lastFromGhat = nextDepartures(idx, 'm1_ghatkopar', 'L1', -1, late, 20);
-    expect(lastFromGhat[lastFromGhat.length - 1].clock).toBe('23:50');
+    expect(lastFromGhat[lastFromGhat.length - 1].clock).toBe('11:50 PM');
 
     // Intermediate station offset: Ghatkopar-bound train leaving Versova at 05:30 reaches Marol Naka later.
     const marolFirst = missedAndNext(idx, 'm1_marolnaka', 'L1', 1, new Date(2026, 11, 16, 5, 0, 0));
@@ -103,28 +103,29 @@ describe('offline timetable & missed/next engine', () => {
   });
 
   it('handles overnight wrap for WR/CR last trains past midnight', () => {
-    // Thursday 00:35 -> belongs to Wednesday service day; WR Churchgate->Dahanu last is 01:00.
+    // Thursday 00:35 -> belongs to Wednesday service day; WR Churchgate->Dahanu last is 1:00 AM.
     const lateWR = new Date(2026, 11, 17, 0, 35, 0);
     const wrRes = missedAndNext(idx, 'r_churchgate', 'WR', 1, lateWR, 'slow');
     expect(wrRes.status).toBe('live');
     expect(wrRes.next).not.toBeNull();
-    expect(wrRes.next?.clock.startsWith('00:')).toBe(true);
+    expect(wrRes.next?.clock.startsWith('12:')).toBe(true);
+    expect(wrRes.next?.clock.endsWith(' AM')).toBe(true);
 
     const wrRemaining = nextDepartures(idx, 'r_churchgate', 'WR', 1, lateWR, 20, 'slow');
-    expect(wrRemaining[wrRemaining.length - 1].clock).toBe('01:00');
+    expect(wrRemaining[wrRemaining.length - 1].clock).toBe('1:00 AM');
 
-    // CR CSMT->Kalyan last is 01:15.
+    // CR CSMT->Kalyan last is 1:15 AM.
     const crRes = missedAndNext(idx, 'r_csmt', 'CR', 1, new Date(2026, 11, 17, 1, 5, 0), 'slow');
     expect(crRes.status).toBe('live');
     expect(crRes.next).not.toBeNull();
     const crRemaining = nextDepartures(idx, 'r_csmt', 'CR', 1, new Date(2026, 11, 17, 1, 5, 0), 10, 'slow');
-    expect(crRemaining[crRemaining.length - 1].clock).toBe('01:15');
+    expect(crRemaining[crRemaining.length - 1].clock).toBe('1:15 AM');
 
-    // After 01:15 at CSMT, CR service day has ended.
+    // After 1:15 AM at CSMT, CR service day has ended.
     const crEnded = missedAndNext(idx, 'r_csmt', 'CR', 1, new Date(2026, 11, 17, 1, 25, 0), 'slow');
     expect(crEnded.status).toBe('ended');
     expect(crEnded.next).toBeNull();
-    expect(crEnded.missed?.clock).toBe('01:15');
+    expect(crEnded.missed?.clock).toBe('1:15 AM');
   });
 
   it('returns suspended/upcoming status with zero fake countdowns for MONO and L4', () => {
@@ -175,11 +176,11 @@ describe('offline timetable & missed/next engine', () => {
 
   it('covers remaining Metro lines (L2A, L7, L9, L2B, NM1) first/last bounds', () => {
     const wedMorning = new Date(2026, 11, 16, 5, 0, 0);
-    expect(missedAndNext(idx, 'm2a_dahisareast', 'L2A', 1, wedMorning).next?.clock).toBe('06:00');
-    expect(missedAndNext(idx, 'm2a_dahisareast', 'L7', -1, wedMorning).next?.clock).toBe('05:58');
-    expect(missedAndNext(idx, 'm9_kashigaon', 'L9', -1, wedMorning).next?.clock).toBe('05:50');
-    expect(missedAndNext(idx, 'm2a_dahisareast', 'L9', 1, wedMorning).next?.clock).toBe('06:33');
-    expect(missedAndNext(idx, 'm2b_chembur', 'L2B', 1, wedMorning).next?.clock).toBe('06:00');
+    expect(missedAndNext(idx, 'm2a_dahisareast', 'L2A', 1, wedMorning).next?.clock).toBe('6:00 AM');
+    expect(missedAndNext(idx, 'm2a_dahisareast', 'L7', -1, wedMorning).next?.clock).toBe('5:58 AM');
+    expect(missedAndNext(idx, 'm9_kashigaon', 'L9', -1, wedMorning).next?.clock).toBe('5:50 AM');
+    expect(missedAndNext(idx, 'm2a_dahisareast', 'L9', 1, wedMorning).next?.clock).toBe('6:33 AM');
+    expect(missedAndNext(idx, 'm2b_chembur', 'L2B', 1, wedMorning).next?.clock).toBe('6:00 AM');
     expect(missedAndNext(idx, 'n1_pendhar', 'NM1', -1, new Date(2026, 11, 16, 21, 50, 0)).status).toBe('ended');
   });
 });

@@ -32,6 +32,7 @@ import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import { loadRecentRoutes } from '../core/recentRoutes';
 import { planRoute, type RideLeg, type RoutePlan } from '../core/router';
 import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
+import { formatClock12 } from '../core/time';
 import { onlyNetwork, type AlarmMode, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, isNearStation, type ActiveTrip } from '../core/trip';
@@ -646,10 +647,14 @@ export function mountHere(
     commuteEl.hidden = false;
   };
 
+  const nearbyDlg = container.querySelector<HTMLDialogElement>('dialog[data-page="nearby"]');
+  const tipsDlg = container.querySelector<HTMLDialogElement>('dialog[data-page="tips"]');
+
   const renderNearby = (
     input: HereRenderInput,
     isEst: boolean,
   ): void => {
+    if (!nearbyDlg || (!nearbyDlg.open && !nearbyDlg.classList.contains('on'))) return;
     const r = input.tracker.state;
     if (!r || r.nearby.length === 0) {
       setText(nbFromEl, '');
@@ -797,6 +802,7 @@ export function mountHere(
   };
 
   const renderDayBoard = (input: HereRenderInput, line: IndexedLine | null): void => {
+    if (!tipsDlg || (!tipsDlg.open && !tipsDlg.classList.contains('on'))) return;
     const { tracker, store } = input;
     const now = new Date(input.nowMs ?? Date.now());
     const r = tracker.state;
@@ -922,8 +928,15 @@ export function mountHere(
     const input = withTripDirection(raw, raw.tracker.line ? idx.lineMap.get(raw.tracker.line) ?? null : null);
     lastInput = input;
     void syncStationCrowd().then((map) => {
-      const sig = JSON.stringify(map);
-      if (destroyed || !lastInput || sig === lastCrowdSig) return;
+      if (destroyed || !lastInput) return;
+      const keys = Object.keys(map);
+      let maxUpdated = 0;
+      for (const k of keys) {
+        const u = map[k]?.updatedAt ?? 0;
+        if (u > maxUpdated) maxUpdated = u;
+      }
+      const sig = `${keys.length}:${maxUpdated}`;
+      if (sig === lastCrowdSig) return;
       lastCrowdSig = sig;
       const trackedLine = lastInput.tracker.line ? idx.lineMap.get(lastInput.tracker.line) ?? null : null;
       renderHeroCrowd(heroStationId(lastInput, trackedLine), Date.now());
@@ -1160,10 +1173,16 @@ export function mountHere(
 
     const showGpsPrimary = !tracker.gpsActive && tracker.mode !== 'demo' && !canToggleEst;
     const showThirdPrimary = tracker.mode === 'demo' || canToggleEst;
-    if (showGpsPrimary) actsEl.append(gpsBtn);
-    else if (gpsBtn.parentElement !== moreActsEl) moreActsEl.append(gpsBtn);
-    if (showThirdPrimary) actsEl.append(thirdBtn);
-    else if (thirdBtn.parentElement !== moreActsEl) moreActsEl.append(thirdBtn);
+    if (showGpsPrimary) {
+      if (gpsBtn.parentElement !== actsEl) actsEl.append(gpsBtn);
+    } else if (gpsBtn.parentElement !== moreActsEl) {
+      moreActsEl.append(gpsBtn);
+    }
+    if (showThirdPrimary) {
+      if (thirdBtn.parentElement !== actsEl) actsEl.append(thirdBtn);
+    } else if (thirdBtn.parentElement !== moreActsEl) {
+      moreActsEl.append(thirdBtn);
+    }
     actsEl.hidden = !showGpsPrimary && !showThirdPrimary;
 
     if (!alarmIsSet(input) && !userWantsWakeLock) {
@@ -1376,7 +1395,7 @@ export function mountHere(
       if (plan) {
         const mins = Math.max(1, Math.round(plan.totalMinutes));
         const at = new Date(nowMs + mins * 60_000);
-        time = `~${mins} min · by ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+        time = `~${mins} min · by ${formatClock12(at.getTime())}`;
       }
       const name = target === 'home' ? 'Home' : 'Work';
       const fromName = from && !isHere ? idx.stationMap.get(from)?.name : null;
@@ -1527,6 +1546,16 @@ export function mountHere(
     closePages();
     container.classList.add('page-open');
     openDialogSafe(pages.find((el) => el.dataset.page === page));
+    if (lastInput) {
+      if (page === 'nearby') {
+        const r = lastInput.tracker.state;
+        const isEst = Boolean(r && r.state !== 'off' && (r.est || lastInput.tracker.estimating));
+        renderNearby(lastInput, isEst);
+      } else if (page === 'tips') {
+        const line = lastInput.tracker.line ? idx.lineMap.get(lastInput.tracker.line) ?? null : null;
+        renderDayBoard(lastInput, line);
+      }
+    }
   };
   for (const el of pages) {
     el.addEventListener('close', () => {
@@ -1587,12 +1616,12 @@ export function mountHere(
       closePages();
       const which = commuteBtn.getAttribute('data-commute');
       if (which === 'home' || which === 'work') {
-        void requestNotificationPermission();
+        if (!isNative) void requestNotificationPermission();
         callbacks.onQuickCommute(which);
       } else if (which === 'pin') {
         const pinId = commuteBtn.getAttribute('data-pin');
         if (pinId) {
-          void requestNotificationPermission();
+          if (!isNative) void requestNotificationPermission();
           callbacks.onPinCommute?.(pinId);
         }
       }
@@ -1629,7 +1658,7 @@ export function mountHere(
     if (qtBtn) {
       const kind = qtBtn.dataset.quickTile;
       if (kind === 'home' || kind === 'work') {
-        void requestNotificationPermission();
+        if (!isNative) void requestNotificationPermission();
         if (!isNative && qtBtn.hasAttribute('data-start-commute') && 'wakeLock' in navigator && !wakeSentinel) {
           // The alarm needs the screen on, so starting the commute asks for that too.
           userWantsWakeLock = true;

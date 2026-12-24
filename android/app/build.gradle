@@ -13,6 +13,7 @@ android {
     defaultConfig {
         applicationId "in.stnmumbai.app"
         minSdkVersion rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.5.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

@@ -33,6 +33,7 @@ import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { LocateOptions } from '../core/locate';
 import { planRoute, type RideLeg, type RouteLeg, type RoutePlan } from '../core/router';
+import { formatClock12 } from '../core/time';
 import { onlyNetwork, type StoreData } from '../core/store';
 import {
   captureFocusKey,
@@ -86,7 +87,18 @@ export interface RouteController {
 const MAX_PICKER_ROWS = 80;
 const MAX_SUGGESTED = 3;
 
+const entriesCache = new WeakMap<NetworkIndex, Map<string, StationEntry[]>>();
+
 function buildEntries(idx: NetworkIndex, opts?: LocateOptions): StationEntry[] {
+  const optsKey = `${opts?.includeUpcoming ? 1 : 0}|${opts?.includeSuspended ? 1 : 0}|${opts?.rideMode ?? 'all'}`;
+  let byOpts = entriesCache.get(idx);
+  if (!byOpts) {
+    byOpts = new Map();
+    entriesCache.set(idx, byOpts);
+  }
+  const cached = byOpts.get(optsKey);
+  if (cached) return cached;
+
   const groups = new Map<string, StationEntry>();
   for (const station of idx.data.stations) {
     const lines = (idx.byStation.get(station.id) ?? [])
@@ -102,7 +114,9 @@ function buildEntries(idx: NetworkIndex, opts?: LocateOptions): StationEntry[] {
       groups.set(key, { station, ids: [station.id], lines: [...lines] });
     }
   }
-  return [...groups.values()].sort((a, b) => a.station.name.localeCompare(b.station.name));
+  const entries = [...groups.values()].sort((a, b) => a.station.name.localeCompare(b.station.name));
+  byOpts.set(optsKey, entries);
+  return entries;
 }
 
 function lineMatches(line: IndexedLine, q: string): boolean {
@@ -183,6 +197,7 @@ export function mountRoute(
   let last: RouteRenderInput | null = null;
   let lastCrowdSig = '';
   let lastPingSig = '';
+  let destroyed = false;
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
   let customPickCb: ((stationId: string) => void) | null = null;
@@ -199,13 +214,8 @@ export function mountRoute(
   const stationName = (id: string | null): string =>
     (id && idx.stationMap.get(id)?.name) || '';
 
-  const clock = (ms: number): string => {
-    const d = new Date(ms);
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  };
-
   const nodeHtml = (stationId: string, atMs: number): string =>
-    `<div class="jn-stop"><span class="big">${esc(stationName(stationId))}</span><span class="jn-time">~${clock(atMs)}</span></div>`;
+    `<div class="jn-stop"><span class="big">${esc(stationName(stationId))}</span><span class="jn-time">~${formatClock12(atMs)}</span></div>`;
 
   const legHtml = (leg: RouteLeg, i: number, startMs: number, isChange: boolean): string => {
     if (leg.kind === 'walk') {
@@ -281,9 +291,16 @@ export function mountRoute(
     last = input;
     const { store } = input;
     void syncStationCrowd().then((map) => {
-      if (!last) return;
-      const sig = JSON.stringify(map);
-      if (sig !== lastCrowdSig && Object.keys(map).length > 0) {
+      if (destroyed || !last) return;
+      const keys = Object.keys(map);
+      if (keys.length === 0) return;
+      let maxUpdated = 0;
+      for (const k of keys) {
+        const u = map[k]?.updatedAt ?? 0;
+        if (u > maxUpdated) maxUpdated = u;
+      }
+      const sig = `${keys.length}:${maxUpdated}`;
+      if (sig !== lastCrowdSig) {
         lastCrowdSig = sig;
         render(last);
       }
@@ -374,7 +391,7 @@ export function mountRoute(
         const syncMode = pingMode;
         const syncDir = firstDir;
         void syncVehiclePings(syncMode, syncLineId).then(() => {
-          if (!last) return;
+          if (destroyed || !last) return;
           const curFirst = plan?.legs.find((l): l is RideLeg => l.kind === 'ride');
           if (!curFirst || curFirst.lineId !== syncLineId) return;
           const latest = getLivePings(syncMode, syncLineId, syncDir);
@@ -387,7 +404,7 @@ export function mountRoute(
       }
       if (firstRide && !isRailTimetableLoaded() && idx.lineMap.get(firstRide.lineId)?.kind === 'rail') {
         void loadRailTimetable().then((ok) => {
-          if (ok && last) render(last);
+          if (!destroyed && ok && last) render(last);
         });
       }
       const metroLegs = plan.legs.filter(
@@ -395,7 +412,7 @@ export function mountRoute(
       );
       if (metroLegs.length > 0 && !isMetroFaresLoaded()) {
         void loadMetroFares().then((ok) => {
-          if (ok && last) render(last);
+          if (!destroyed && ok && last) render(last);
         });
       }
       let waitMin = 0;
@@ -477,7 +494,7 @@ export function mountRoute(
         ${nightBannerHtml}
         <div class="sum">
           <div class="lab">Arrive about</div>
-          <div class="val sum-arrive">${clock(boardStartMs + plan.totalMinutes * 60_000)}</div>
+          <div class="val sum-arrive">${formatClock12(boardStartMs + plan.totalMinutes * 60_000)}</div>
           <div class="sum-meta">${fmtMin(plan.totalMinutes)} min · ${plan.totalStops} ${plan.totalStops === 1 ? 'stop' : 'stops'} · ${
             plan.changes === 0 ? 'No changes' : `${plan.changes} ${plan.changes === 1 ? 'change' : 'changes'}`
           }${waitMin > 0 ? ` · +${waitMin}m wait` : ''}</div>
@@ -667,7 +684,9 @@ export function mountRoute(
     renderList();
     listEl.scrollTop = 0;
     openDialogSafe(pickerEl);
-    inputEl.focus?.();
+    requestAnimationFrame(() => {
+      if (!destroyed && isDialogOpen(pickerEl)) inputEl.focus?.();
+    });
   };
 
   const choose = (stationId: string): void => {
@@ -834,6 +853,7 @@ export function mountRoute(
     openStationJump,
     closePicker,
     destroy: () => {
+      destroyed = true;
       container.removeEventListener('click', onContainerClick);
     unbindTabs();
       container.removeEventListener('input', onArrive);

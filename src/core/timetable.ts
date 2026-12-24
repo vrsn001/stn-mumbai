@@ -1,5 +1,6 @@
 import type { IndexedLine, NetworkIndex } from './networkIndex';
 import { exactMissedAndNext } from './railTimetable';
+import { formatClock12 } from './time';
 
 export type DepartureService = 'fast' | 'slow' | 'metro';
 
@@ -211,12 +212,9 @@ function parseServiceMin(hhmm: string): number {
   return mins < SERVICE_DAY_START_MIN ? mins + DAY_MIN : mins;
 }
 
-/** Formats epoch milliseconds as 24-hour local HH:MM (IST-compatible with Date inputs). */
+/** Formats epoch milliseconds as 12-hour AM/PM local clock string (e.g. "5:07 AM"). */
 export function formatClockHHMM(ms: number): string {
-  const d = new Date(ms);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  return formatClock12(ms);
 }
 
 function toNowMs(now?: Date | number): number {

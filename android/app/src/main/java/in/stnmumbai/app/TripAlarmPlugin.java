@@ -1,12 +1,15 @@
 package in.stnmumbai.app;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Build;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -73,6 +76,11 @@ public class TripAlarmPlugin extends Plugin {
     }
 
     @Override
+    protected void handleOnPause() {
+        if (preview != null) preview.stop();
+    }
+
+    @Override
     protected void handleOnDestroy() {
         if (TripAlarmService.listener == mine) TripAlarmService.listener = null;
         if (preview != null) preview.stop();
@@ -99,13 +107,30 @@ public class TripAlarmPlugin extends Plugin {
     }
 
     private void startTrip(PluginCall call) {
+        JSArray stops = call.getArray("stops");
+        if (stops == null) {
+            call.reject("Missing stops");
+            return;
+        }
+        Context context = getContext();
+        Activity activity = getActivity();
+        if (context == null || activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            call.reject("The app is not ready to start the trip alarm");
+            return;
+        }
+        boolean hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!hasFine && !hasCoarse) {
+            call.reject("Location is not allowed");
+            return;
+        }
         Intent intent = service(TripAlarmService.ARM);
-        intent.putExtra("stops", call.getArray("stops").toString());
+        intent.putExtra("stops", stops.toString());
         intent.putExtra("mode", call.getString("mode", "loud"));
         intent.putExtra("livePill", call.getBoolean("livePill", true));
         try {
-            if (TripAlarmService.running) getContext().startService(intent);
-            else ContextCompat.startForegroundService(getContext(), intent);
+            if (TripAlarmService.running) context.startService(intent);
+            else ContextCompat.startForegroundService(context, intent);
             call.resolve();
         } catch (RuntimeException e) {
             call.reject("Could not start the trip alarm", e);
@@ -142,7 +167,7 @@ public class TripAlarmPlugin extends Plugin {
         if (running) {
             try {
                 getContext().startService(intent);
-            } catch (IllegalStateException e) {
+            } catch (IllegalStateException | SecurityException e) {
                 call.reject("The trip alarm is not reachable", e);
                 return;
             }

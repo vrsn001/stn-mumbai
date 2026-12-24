@@ -15,9 +15,12 @@ export interface RawMetroFares {
   pairs: Record<string, number>;
 }
 
+const RETRY_COOLDOWN_MS = 30_000;
+
 let rawCache: RawMetroFares | null = null;
 let stationIdxCache: Map<string, number> | null = null;
 let loadPromise: Promise<boolean> | null = null;
+let failedAt = 0;
 
 function buildStationIndex(data: RawMetroFares): Map<string, number> {
   const map = new Map<string, number>();
@@ -31,6 +34,9 @@ function buildStationIndex(data: RawMetroFares): Map<string, number> {
 export function loadMetroFares(): Promise<boolean> {
   if (rawCache && stationIdxCache) return Promise.resolve(true);
   if (loadPromise) return loadPromise;
+  if (failedAt > 0 && Date.now() - failedAt < RETRY_COOLDOWN_MS) {
+    return Promise.resolve(false);
+  }
   if (typeof fetch !== 'function') return Promise.resolve(false);
   const base =
     (typeof import.meta !== 'undefined' &&
@@ -39,7 +45,10 @@ export function loadMetroFares(): Promise<boolean> {
   const url = `${base.endsWith('/') ? base : `${base}/`}metro-fares.json`;
   loadPromise = fetch(url)
     .then(async (res) => {
-      if (!res.ok) return false;
+      if (!res.ok) {
+        failedAt = Date.now();
+        return false;
+      }
       const json = (await res.json()) as RawMetroFares;
       if (
         !json ||
@@ -48,13 +57,21 @@ export function loadMetroFares(): Promise<boolean> {
         !json.pairs ||
         typeof json.pairs !== 'object'
       ) {
+        failedAt = Date.now();
         return false;
       }
       rawCache = json;
       stationIdxCache = buildStationIndex(json);
+      failedAt = 0;
       return true;
     })
-    .catch(() => false);
+    .catch(() => {
+      failedAt = Date.now();
+      return false;
+    })
+    .finally(() => {
+      loadPromise = null;
+    });
   return loadPromise;
 }
 
@@ -67,6 +84,7 @@ export function setMetroFaresForTest(data: RawMetroFares | null): void {
   rawCache = data;
   stationIdxCache = data ? buildStationIndex(data) : null;
   loadPromise = null;
+  failedAt = 0;
 }
 
 /**

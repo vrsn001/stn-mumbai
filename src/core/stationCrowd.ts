@@ -16,6 +16,7 @@ const SYNC_THROTTLE_MS = 60_000;
 
 let lastSyncAt = 0;
 let communityCache: Record<string, CrowdEntry> = {};
+let localCache: Record<string, CrowdEntry> | null = null;
 
 function isValidEntry(raw: unknown, now: number): raw is CrowdEntry {
   if (!raw || typeof raw !== 'object') return false;
@@ -33,18 +34,28 @@ function isValidEntry(raw: unknown, now: number): raw is CrowdEntry {
 }
 
 function readLocal(): Record<string, CrowdEntry> {
+  if (localCache !== null) return localCache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      localCache = {};
+      return localCache;
+    }
     const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return parsed as Record<string, CrowdEntry>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      localCache = {};
+      return localCache;
+    }
+    localCache = parsed as Record<string, CrowdEntry>;
+    return localCache;
   } catch {
-    return {};
+    localCache = {};
+    return localCache;
   }
 }
 
 function writeLocal(map: Record<string, CrowdEntry>): void {
+  localCache = map;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
@@ -176,4 +187,5 @@ export function formatCrowdAge(updatedAt: number, now = Date.now()): string {
 export function resetStationCrowdCacheForTest(): void {
   lastSyncAt = 0;
   communityCache = {};
+  localCache = null;
 }

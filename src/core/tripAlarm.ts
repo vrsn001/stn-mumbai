@@ -28,7 +28,8 @@ const plugin = registerPlugin<TripAlarmPlugin>('TripAlarm');
 export const phonePermissions = {
   query: async () => {
     const { location } = await plugin.checkPermissions();
-    return { state: location === 'granted' ? 'granted' : 'prompt', onchange: null };
+    const state = location === 'granted' ? 'granted' : location === 'denied' ? 'denied' : 'prompt';
+    return { state, onchange: null };
   },
 } as unknown as Permissions;
 
@@ -47,6 +48,15 @@ export function retryTripAlarm(): void {
   armed = null;
 }
 
+function stopDedupeKey(stops: TripStop[], mode: AlarmMode, livePill: boolean): string {
+  let key = `${mode}|${livePill ? 1 : 0}`;
+  for (const s of stops) {
+    const p0 = s.points[0];
+    key += `|${s.id}:${s.points.length}:${p0 ? p0.radiusM : 0}:${s.body}`;
+  }
+  return key;
+}
+
 /**
  * Tells the phone what to watch for. Cheap to call often: it only acts when something changed.
  * `onFail` runs when the phone still refuses although the app has a position.
@@ -56,10 +66,14 @@ export function syncTripAlarm(
   mode: AlarmMode,
   onFail: () => void,
   livePill = true,
+  dedupeKey?: string,
 ): void {
   if (!isNative) return;
   // Nothing left to ring and nothing running: there is no service to update.
-  const next = stops && (stops.length > 0 || armed) ? JSON.stringify([stops, mode, livePill]) : null;
+  const next =
+    stops && (stops.length > 0 || armed)
+      ? (dedupeKey ?? stopDedupeKey(stops, mode, livePill))
+      : null;
   if (next === armed) return;
   const wasArmed = armed;
   armed = next;

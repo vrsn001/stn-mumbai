@@ -15,8 +15,8 @@ import androidx.core.graphics.ColorUtils;
 final class TripCard {
 
     private static final int DARK = 0xFF14140F;
-    private static final int TRACK_W = 960;
-    private static final int TRACK_H = 96;
+    private static final int TRACK_W = 480;
+    private static final int TRACK_H = 48;
     /** More dots than this would touch each other. */
     private static final int MAX_DOTS = 26;
 
@@ -67,14 +67,15 @@ final class TripCard {
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        float r = TRACK_H / 2f - 4;
+        float r = TRACK_H / 2f - 2;
         float y = TRACK_H / 2f;
-        float start = r + 2;
-        float end = TRACK_W - r - 2;
-        int last = ride.path.size() - 1;
-        float train = start + (end - start) * (float) (at / last);
+        float start = r + 1;
+        float end = TRACK_W - r - 1;
+        int last = Math.max(1, ride.path.size() - 1);
+        float frac = Math.max(0f, Math.min(1f, (float) (at / last)));
+        float train = start + (end - start) * frac;
 
-        paint.setStrokeWidth(14);
+        paint.setStrokeWidth(7);
         paint.setColor(ColorUtils.setAlphaComponent(ink, 90));
         canvas.drawLine(start, y, end, y, paint);
         paint.setColor(ink);
@@ -84,26 +85,26 @@ final class TripCard {
             for (int i = 0; i < last; i++) {
                 float x = start + (end - start) * i / last;
                 paint.setColor(ink);
-                canvas.drawCircle(x, y, 13, paint);
+                canvas.drawCircle(x, y, 6.5f, paint);
                 paint.setColor(ride.color);
-                canvas.drawCircle(x, y, 7, paint);
+                canvas.drawCircle(x, y, 3.5f, paint);
             }
         }
         // The stop to get off at.
         paint.setColor(ink);
-        canvas.drawCircle(end, y, 28, paint);
+        canvas.drawCircle(end, y, 14, paint);
         paint.setColor(ride.color);
-        canvas.drawCircle(end, y, 18, paint);
-        paint.setColor(ink);
         canvas.drawCircle(end, y, 9, paint);
+        paint.setColor(ink);
+        canvas.drawCircle(end, y, 4.5f, paint);
 
         paint.setColor(ride.color);
-        canvas.drawCircle(train, y, r + 4, paint);
+        canvas.drawCircle(train, y, r + 2, paint);
         paint.setColor(ink);
         canvas.drawCircle(train, y, r, paint);
         Drawable icon = ContextCompat.getDrawable(context, R.drawable.ic_stat_train);
         if (icon != null) {
-            int half = 27;
+            int half = 14;
             icon = icon.mutate();
             icon.setTint(ride.color);
             icon.setBounds((int) train - half, (int) y - half, (int) train + half, (int) y + half);

@@ -6,6 +6,7 @@
  * Precached automatically by Workbox (`**\/*.json`) for 100% offline use.
  */
 import type { DepartureItem, DepartureService, MissedAndNextResult } from './timetable';
+import { formatClock12 } from './time';
 
 interface RawRailTimetable {
   asOf: string;
@@ -31,6 +32,7 @@ interface StopEvent {
 
 const MINUTE_MS = 60_000;
 const ROLLOVER_HOUR = 3;
+const RETRY_COOLDOWN_MS = 30_000;
 
 const LINE_ALIAS = new Map<string, string>([
   ['CRK', 'CR'],
@@ -42,6 +44,7 @@ const LINE_ALIAS = new Map<string, string>([
 let rawCache: RawRailTimetable | null = null;
 let indexCache: Map<string, StopEvent[]> | null = null;
 let loadPromise: Promise<boolean> | null = null;
+let lastFailAt = 0;
 
 function buildIndex(raw: RawRailTimetable): Map<string, StopEvent[]> {
   const byKey = new Map<string, StopEvent[]>();
@@ -75,6 +78,9 @@ function buildIndex(raw: RawRailTimetable): Map<string, StopEvent[]> {
 export function loadRailTimetable(): Promise<boolean> {
   if (indexCache) return Promise.resolve(true);
   if (loadPromise) return loadPromise;
+  if (lastFailAt > 0 && Date.now() - lastFailAt < RETRY_COOLDOWN_MS) {
+    return Promise.resolve(false);
+  }
   if (typeof fetch !== 'function') return Promise.resolve(false);
   const base =
     (typeof import.meta !== 'undefined' &&
@@ -83,14 +89,27 @@ export function loadRailTimetable(): Promise<boolean> {
   const url = `${base.endsWith('/') ? base : `${base}/`}rail-timetable.json`;
   loadPromise = fetch(url)
     .then(async (res) => {
-      if (!res.ok) return false;
+      if (!res.ok) {
+        lastFailAt = Date.now();
+        return false;
+      }
       const json = (await res.json()) as RawRailTimetable;
-      if (!json || !Array.isArray(json.trips) || !Array.isArray(json.stations)) return false;
+      if (!json || !Array.isArray(json.trips) || !Array.isArray(json.stations)) {
+        lastFailAt = Date.now();
+        return false;
+      }
       rawCache = json;
       indexCache = buildIndex(json);
+      lastFailAt = 0;
       return true;
     })
-    .catch(() => false);
+    .catch(() => {
+      lastFailAt = Date.now();
+      return false;
+    })
+    .finally(() => {
+      loadPromise = null;
+    });
   return loadPromise;
 }
 
@@ -114,11 +133,7 @@ export function setRailTimetableForTest(data: RawRailTimetable | null): void {
   rawCache = data;
   indexCache = data ? buildIndex(data) : null;
   loadPromise = null;
-}
-
-function formatClock(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  lastFailAt = 0;
 }
 
 /** Mon=bit0 .. Sun=bit6 matching GTFS calendar.txt */
@@ -176,7 +191,7 @@ export function exactMissedAndNext(
     const ms = midnightMs + ev.depMin * MINUTE_MS;
     return {
       departsAtMs: ms,
-      clock: formatClock(ms),
+      clock: formatClock12(ms),
       etaMin: Math.round((ms - nowMs) / MINUTE_MS),
       service: ev.fast ? 'fast' : 'slow',
       towards: ev.headsign,

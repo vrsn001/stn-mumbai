@@ -17,7 +17,7 @@
   <script>
     // Restore saved theme before first paint (prevents light/dark flash) and skip splash on warm reload.
     try {
-      var raw = localStorage.getItem('stn-store');
+      var raw = localStorage.getItem('stn');
       if (raw) {
         var s = JSON.parse(raw);
         var t = s && s.theme;

@@ -32,10 +32,16 @@ public class MainActivity extends BridgeActivity {
     }
 
     /** Many phones hold an app at 60 frames a second unless it asks for more. */
+    @SuppressWarnings("deprecation")
     private void useSmoothestRefreshRate() {
-        Display display = getWindowManager().getDefaultDisplay();
+        Display display = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            ? getDisplay()
+            : getWindowManager().getDefaultDisplay();
+        if (display == null) return;
         float best = 60;
-        for (float rate : display.getSupportedRefreshRates()) if (rate > best && rate < 121) best = rate;
+        for (float rate : display.getSupportedRefreshRates()) {
+            if (rate > best && rate < 166) best = rate;
+        }
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredRefreshRate = best;
         getWindow().setAttributes(params);

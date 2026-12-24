@@ -1,3 +1,5 @@
+import { closeDialogSafe, openDialogSafe } from './dom';
+
 export interface CoachCarDef {
   lbl: string;
   cls: 'c-l' | 'c-1' | 'c-d' | 'c-g' | 'c-lug';
@@ -258,13 +260,11 @@ export function mountCoachGuide(dialogEl: HTMLElement): CoachGuideController {
   const open = (initialLineId?: string | null): void => {
     activeLineId = normalizeInitialLine(initialLineId);
     render();
-    if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
-    else dlg.setAttribute('open', '');
+    openDialogSafe(dlg);
   };
 
   const close = (): void => {
-    if (typeof dlg.close === 'function' && dlg.open) dlg.close();
-    else dlg.removeAttribute('open');
+    closeDialogSafe(dlg);
   };
 
   dlg.addEventListener('click', onClick);

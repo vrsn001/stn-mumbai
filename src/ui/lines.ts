@@ -13,6 +13,7 @@ import {
 } from '../core/livePings';
 import type { IndexedLine, NetworkIndex } from '../core/networkIndex';
 import type { StoreData } from '../core/store';
+import { formatHHMM12 } from '../core/time';
 import { captureFocusKey, esc, morphHtml, restoreFocusKey, shortLineName } from './dom';
 import { bindTabs, tabsHtml } from './tabs';
 
@@ -115,7 +116,7 @@ export function mountLines(
               : '';
           const ttRow =
             isOpen && tt
-              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain)}</span><span>Last ~${esc(tt.lastTrain)}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}${liveSpan}</div>`
+              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain === '—' ? '—' : formatHHMM12(tt.firstTrain))}</span><span>Last ~${esc(tt.lastTrain === '—' ? '—' : formatHHMM12(tt.lastTrain))}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}${liveSpan}</div>`
               : '';
           const stops = isOpen
             ? line.stations

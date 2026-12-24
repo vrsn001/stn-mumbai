@@ -89,6 +89,6 @@ final class TripWatch {
         double dLng = Math.toRadians(lng2 - lng1);
         double a = Math.pow(Math.sin(dLat / 2), 2)
             + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(dLng / 2), 2);
-        return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
+        return 2 * 6_371_000 * Math.asin(Math.sqrt(Math.min(1.0, a)));
     }
 }

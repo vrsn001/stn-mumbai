@@ -16,19 +16,31 @@ export const CORRIDOR_NOTE_TTL_MS = 60 * 60_000;
  */
 export const CORRIDOR_API_URL: string | null = siteUrl('/api/corridor');
 
+let localCache: Record<string, CorridorNote> | null = null;
+
 function readAll(): Record<string, CorridorNote> {
+  if (localCache !== null) return localCache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      localCache = {};
+      return localCache;
+    }
     const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return parsed as Record<string, CorridorNote>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      localCache = {};
+      return localCache;
+    }
+    localCache = parsed as Record<string, CorridorNote>;
+    return localCache;
   } catch {
-    return {};
+    localCache = {};
+    return localCache;
   }
 }
 
 function writeAll(map: Record<string, CorridorNote>): void {
+  localCache = map;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
@@ -135,6 +147,7 @@ export function getCommunityCorridorReport(lineId: string, now = Date.now()): Co
 export function resetCommunityCacheForTest(): void {
   lastSyncAt = 0;
   communityCache = {};
+  localCache = null;
 }
 
 export function corridorTagLabel(tag: CorridorTag): string {

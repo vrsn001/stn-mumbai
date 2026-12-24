@@ -6,6 +6,7 @@ export interface GpsFixPayload {
   acc: number | null;
   spd: number | null;
   time: number;
+  isFresh?: boolean;
 }
 
 export interface GpsControllerDeps {
@@ -42,6 +43,7 @@ export interface GpsController {
 }
 
 const STALE_FIX_MS = 20_000;
+const WARMUP_FRESH_MS = 30_000;
 
 /**
  * Pure, framework-free GPS lifecycle manager handling permission monitoring,
@@ -59,6 +61,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   let permStatus: PermissionStatus | null = null;
 
   const setError = (err: string | null): void => {
+    if (gpsError === err) return;
     gpsError = err;
     deps.onStateChange(gpsError, gpsPerm);
   };
@@ -76,21 +79,33 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     watchId = null;
   };
 
-  const emitFix = (pos: GeolocationPosition, callEpoch: number): void => {
+  const emitFix = (pos: GeolocationPosition, callEpoch: number, fromWarmup = false): void => {
     if (callEpoch !== epoch) return;
+    const isFresh =
+      typeof pos.timestamp === 'number' &&
+      Number.isFinite(pos.timestamp) &&
+      Date.now() - pos.timestamp < WARMUP_FRESH_MS;
     const shouldUpgradeToFine =
       watchPhase === 'coarse' && !deps.isBatterySaver() && !retriedLowAcc;
+    const stateChanged = gpsError !== null || gpsPerm !== 'granted';
     gpsError = null;
     gpsPerm = 'granted';
     retriedLowAcc = false;
-    deps.onStateChange(null, gpsPerm);
-    deps.onFix({
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-      acc: pos.coords.accuracy ?? null,
-      spd: pos.coords.speed,
-      time: deps.now(),
-    });
+    if (stateChanged) {
+      deps.onStateChange(null, gpsPerm);
+    }
+    // Cached warm-up fixes older than 30s (maximumAge: 600_000) must not masquerade
+    // as a brand-new live fix that falsely triggers auto-stop or skips fine lock.
+    if (!fromWarmup || isFresh) {
+      deps.onFix({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        acc: pos.coords.accuracy ?? null,
+        spd: pos.coords.speed,
+        time: deps.now(),
+        isFresh,
+      });
+    }
     // Phase 2: once we have a fast cell/Wi-Fi lock, silently upgrade to high-accuracy GPS.
     if (shouldUpgradeToFine && watchId !== null) {
       start(false, false, 'fine');
@@ -100,10 +115,11 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   const handleDenied = (callEpoch: number, fromUserGesture: boolean): void => {
     if (callEpoch !== epoch) return;
     clearWatchOnly();
+    const stateChanged = gpsPerm !== 'denied' || gpsError !== 'Location blocked';
     gpsPerm = 'denied';
     gpsError = 'Location blocked';
     deps.onStop();
-    deps.onStateChange(gpsError, gpsPerm);
+    if (stateChanged) deps.onStateChange(gpsError, gpsPerm);
     deps.onToast('Location blocked · tap GPS pill to allow');
     deps.onBlocked(fromUserGesture);
   };
@@ -131,6 +147,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
 
     clearWatchOnly();
     const callEpoch = ++epoch;
+    const prevErr = gpsError;
     gpsError = null;
     if (fromUserGesture) deps.setUserPaused?.(false);
     if (!forceLowAcc) retriedLowAcc = false;
@@ -146,7 +163,9 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     };
 
     deps.onStart();
-    deps.onStateChange(null, gpsPerm);
+    if (prevErr !== null || phaseOverride !== 'fine') {
+      deps.onStateChange(null, gpsPerm);
+    }
 
     const onWatchErr = (err: GeolocationPositionError): void => {
       if (callEpoch !== epoch) return;
@@ -183,7 +202,7 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
     if ((fromUserGesture || !deps.hasActiveFix()) && typeof geo.getCurrentPosition === 'function') {
       try {
         geo.getCurrentPosition(
-          (pos) => emitFix(pos, callEpoch),
+          (pos) => emitFix(pos, callEpoch, true),
           (err) => {
             if (callEpoch === epoch && err.code === 1) {
               handleDenied(callEpoch, fromUserGesture);
@@ -208,11 +227,12 @@ export function createGpsController(deps: GpsControllerDeps): GpsController {
   const stop = (userInitiated = false): void => {
     epoch++;
     clearWatchOnly();
+    const hadError = gpsError !== null;
     gpsError = null;
     retriedLowAcc = false;
     if (userInitiated) deps.setUserPaused?.(true);
     deps.onStop();
-    deps.onStateChange(null, gpsPerm);
+    if (hadError) deps.onStateChange(null, gpsPerm);
   };
 
   const handleAction = (): void => {

@@ -26,6 +26,32 @@ export interface ActiveTrainDot {
 const MINUTE_MS = 60_000;
 const ROLLOVER_HOUR = 3;
 
+const tripBoundsCache = new WeakMap<object, Float64Array>();
+
+/** Pre-indexes `[startMin, endMin]` per GTFS trip so inactive trips skip in O(1). */
+function getTripBounds(raw: NonNullable<ReturnType<typeof getRawRailTimetable>>): Float64Array {
+  const cached = tripBoundsCache.get(raw);
+  if (cached) return cached;
+  const bounds = new Float64Array(raw.trips.length * 2);
+  for (let ti = 0; ti < raw.trips.length; ti++) {
+    const flat = raw.trips[ti][6];
+    if (flat.length < 4) {
+      bounds[ti * 2] = Infinity;
+      bounds[ti * 2 + 1] = -Infinity;
+      continue;
+    }
+    const startMin = flat[1];
+    let endMin = startMin;
+    for (let i = 2; i + 1 < flat.length; i += 2) {
+      endMin += flat[i + 1];
+    }
+    bounds[ti * 2] = startMin;
+    bounds[ti * 2 + 1] = endMin;
+  }
+  tripBoundsCache.set(raw, bounds);
+  return bounds;
+}
+
 interface MetroScheduleSpec {
   firstMin: number;
   lastMin: number;
@@ -112,19 +138,19 @@ export function getActiveScheduledTrains(
   // 1) Exact GTFS Suburban Rail trains
   const raw = getRawRailTimetable();
   if (raw) {
-    for (const [trainNo, lineIdx, hsIdx, dayMask, flags, , flat] of raw.trips) {
+    const bounds = getTripBounds(raw);
+    for (let ti = 0; ti < raw.trips.length; ti++) {
+      const startMin = bounds[ti * 2];
+      const endMin = bounds[ti * 2 + 1];
+      if (nowMin < startMin || nowMin > endMin) continue;
+      const [trainNo, lineIdx, hsIdx, dayMask, flags, , flat] = raw.trips[ti];
       if ((dayMask & dayBit) === 0) continue;
       const lineId = raw.lines[lineIdx];
       if (!lineId || (enabledLineIds && !enabledLineIds.has(lineId))) continue;
-      if (flat.length < 4) continue;
-
-      const startMin = flat[1];
-      if (nowMin < startMin) continue;
 
       // Walk delta times to find current segment without allocating arrays
       let prevMin = startMin;
       let prevSid = raw.stations[flat[0]];
-      let found = false;
       for (let i = 2; i + 1 < flat.length; i += 2) {
         const curMin = prevMin + flat[i + 1];
         const curSid = raw.stations[flat[i]];
@@ -151,13 +177,11 @@ export function getActiveScheduledTrains(
               label: `${line.code} #${trainNo}${ac ? ' AC' : ''}${fast ? ' Fast' : ''} → ${hs} (sched.)`,
             });
           }
-          found = true;
           break;
         }
         prevMin = curMin;
         prevSid = curSid;
       }
-      if (!found && nowMin > prevMin) continue;
       if (out.length >= maxTotal) break;
     }
   }

@@ -1331,16 +1331,23 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   };
 
+  let destroyed = false;
   let lastVehicleSig = '';
   let lastVehicleSyncAt = 0;
   const renderVehicles = (input: MapRenderInput): void => {
     const nowMs = Date.now();
+    const rideMode = onlyNetwork(input.store);
     const opts = {
       includeUpcoming: input.store.includeUpcoming,
       includeSuspended: input.store.includeSuspended,
-      networks: input.store.networks,
+      rideMode,
     };
-    const activeLines = [...idx.lineMap.values()].filter((l) => l.status === 'live' && isLineEnabled(l, opts));
+    const activeLines = [...idx.lineMap.values()].filter(
+      (l) =>
+        l.status === 'live' &&
+        isLineEnabled(l, opts) &&
+        (layerFilter === 'all' || (layerFilter === 'local' ? l.kind === 'rail' : l.kind !== 'rail')),
+    );
     const grouped = new Map<string, { x: number; y: number; color: string; count: number; fast: boolean; ac: boolean; label: string }>();
     for (const line of activeLines) {
       const mode: PingMode = line.kind === 'metro' ? 'metro' : 'rail';
@@ -1368,18 +1375,19 @@ export function mountMap(
       }
     }
     const sig = [...grouped.entries()].map(([k, v]) => `${k}:${v.count}:${v.fast ? 1 : 0}`).sort().join('|');
+    const timetableLoaded = isRailTimetableLoaded();
     // Scheduled moving Local & Metro trains (honest `scheduled` layer — works with 0 other users!)
-    if (!isRailTimetableLoaded()) {
+    if (!timetableLoaded) {
       void loadRailTimetable().then((ok) => {
-        if (ok && last) renderVehicles(last);
+        if (!destroyed && ok && last) renderVehicles(last);
       });
     }
     const enabledIds = new Set(activeLines.map((l) => l.id));
-    const schedTrains = getActiveScheduledTrains(idx, nowMs, enabledIds, 95);
     const minuteBucket = Math.floor(nowMs / 15_000);
-    const combinedSig = `${sig}#${minuteBucket}#${schedTrains.length}#${enabledIds.size}`;
+    const combinedSig = `${sig}#${minuteBucket}#${layerFilter}#${rideMode ?? 'both'}#${enabledIds.size}#${timetableLoaded ? 1 : 0}`;
     if (combinedSig !== lastVehicleSig) {
       lastVehicleSig = combinedSig;
+      const schedTrains = getActiveScheduledTrains(idx, nowMs, enabledIds, 95);
       const schedMarkup = schedTrains
         .map(
           (t) =>
@@ -1394,14 +1402,15 @@ export function mountMap(
         .join('');
       setHtml(vehiclesLayerEl, `${schedMarkup}${liveMarkup}`);
     }
-    // Softly refresh live rider beacons every 60s when Map is visible.
-    if (nowMs - lastVehicleSyncAt > 60_000 && activeLines.length > 0) {
+    // Softly refresh live rider beacons every 60s when Map is visible (skip during splash warmup).
+    const isVisible = !container.hidden && container.classList.contains('on');
+    if (isVisible && nowMs - lastVehicleSyncAt > 60_000 && activeLines.length > 0) {
       lastVehicleSyncAt = nowMs;
       const sample = activeLines.filter((l) => l.id === 'WR' || l.id === 'CR' || l.id === 'HR' || l.id === 'L1' || l.id === 'L2A' || l.id === 'L3' || l.id === 'L7');
       void Promise.allSettled(
         sample.map((l) => syncVehiclePings(l.kind === 'metro' ? 'metro' : 'rail', l.id)),
       ).then(() => {
-        if (last) renderVehicles(last);
+        if (!destroyed && last) renderVehicles(last);
       });
     }
   };
@@ -1816,6 +1825,8 @@ export function mountMap(
     focusStation,
     toggleFrame,
     destroy: () => {
+      destroyed = true;
+      last = null;
       cancelAnim();
       if (rafId && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(rafId);
       rafId = 0;

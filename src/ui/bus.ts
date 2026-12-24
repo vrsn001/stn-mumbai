@@ -19,6 +19,7 @@ import {
 import { getBusSchedule, loadBusSchedules } from '../core/busSchedules';
 import { formatPingAge, getLivePings, reportVehiclePing, syncVehiclePings } from '../core/livePings';
 import type { NetworkIndex } from '../core/networkIndex';
+import { formatHHMM12 } from '../core/time';
 import { esc, morphHtml } from './dom';
 import { iconClose, iconSwap } from './icons';
 import { msr } from './m3Icon';
@@ -452,7 +453,7 @@ export function mountBus(container: HTMLElement, idx: NetworkIndex, callbacks: B
             ? `<span class="bus-live-badge">Spotted ${esc(formatPingAge(pings[0].updatedAt))}${pings[0].stopName ? ` · ${esc(pings[0].stopName)}` : ''}</span>`
             : ''
         }<button type="button" class="bus-spot-btn" data-bus="spot">Just saw Bus ${esc(String(route.number))}</button></div>
-        ${sched ? `<div class="bus-sched"><span>First ${esc(sched.first)}</span><span>Last ${esc(sched.last)}</span>${sched.peakMin > 0 ? `<span>Peak ~${sched.peakMin}m</span>` : ''}${sched.offPeakMin > 0 ? `<span>Off-peak ~${sched.offPeakMin}m</span>` : ''}</div>` : ''}
+        ${sched ? `<div class="bus-sched"><span>First ${esc(formatHHMM12(sched.first))}</span><span>Last ${esc(formatHHMM12(sched.last))}</span>${sched.peakMin > 0 ? `<span>Peak ~${sched.peakMin}m</span>` : ''}${sched.offPeakMin > 0 ? `<span>Off-peak ~${sched.offPeakMin}m</span>` : ''}</div>` : ''}
         ${hasHoles(picked.lines) ? '<p class="bus-copy">Part of this path is missing from the map data.</p>' : ''}
         ${halts.length > 0 ? `<details class="info-fold" data-key="stops-${dir}"><summary><span class="info-answer">${halts.length} ${halts.length === 1 ? 'stop' : 'stops'} on the way</span></summary>
           <div class="info-body"><ol class="bus-stops">${halts.map((s) => `<li><button type="button" data-bus-stop="${net!.stops.indexOf(s)}">${esc(s.name)}</button></li>`).join('')}</ol>
