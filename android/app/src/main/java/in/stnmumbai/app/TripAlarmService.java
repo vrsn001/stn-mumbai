@@ -12,6 +12,8 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.location.Location;
@@ -84,6 +86,9 @@ public class TripAlarmService extends Service {
     /** What the live card shows now. */
     private String shown;
     private Bitmap trainIcon;
+    private int trainIconColor;
+    private Bitmap lineBadge;
+    private String lineBadgeKey;
 
     private final LocationListener onFix = new LocationListener() {
         @Override
@@ -356,8 +361,8 @@ public class TripAlarmService extends Service {
             TripWatch.Point end = next.points.get(next.points.size() - 1);
             text = TripProgress.distance(TripWatch.distanceM(fix.getLatitude(), fix.getLongitude(), end.lat, end.lng)) + " away";
         }
-        // Redraw only when the card would look different.
-        String now = title + text + livePill + (card == null ? "" : next.id + Math.round(card.progress.at * 20) + card.then);
+        // Redraw smoothly when the card would look different (~1% station step).
+        String now = title + text + livePill + (card == null ? "" : next.id + Math.round(card.progress.at * 100) + card.then);
         if (now.equals(shown)) return;
         shown = now;
         try {
@@ -412,32 +417,119 @@ public class TripAlarmService extends Service {
         return note.build();
     }
 
-    private Icon trainTrackerIcon() {
-        if (trainIcon == null || trainIcon.isRecycled()) {
-            Bitmap bmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+    /** High-contrast circular train tracker badge (visible on both light & dark shades). */
+    private Icon trainTrackerIcon(int lineColor) {
+        if (trainIcon == null || trainIcon.isRecycled() || trainIconColor != lineColor) {
+            int sz = 56;
+            Bitmap bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float r = sz / 2f;
+            // Solid line-color circle with crisp white rim
+            paint.setColor(Color.WHITE);
+            canvas.drawCircle(r, r, r - 1f, paint);
+            paint.setColor(lineColor);
+            canvas.drawCircle(r, r, r - 4.5f, paint);
             Drawable d = ContextCompat.getDrawable(this, R.drawable.ic_stat_train);
             if (d != null) {
                 d = d.mutate();
-                d.setBounds(0, 0, 48, 48);
+                int pad = 13;
+                d.setTint(contrastInk(lineColor));
+                d.setBounds(pad, pad, sz - pad, sz - pad);
                 d.draw(canvas);
             }
             trainIcon = bmp;
+            trainIconColor = lineColor;
         }
         return Icon.createWithBitmap(trainIcon);
     }
 
+    /** Clean circular line badge (e.g. L1, L3, WR, CR) replacing the default target icon. */
+    private Icon lineCodeBadge(String lineName, int lineColor) {
+        String code = shortLineCode(lineName);
+        String key = code + ":" + lineColor;
+        if (lineBadge == null || lineBadge.isRecycled() || !key.equals(lineBadgeKey)) {
+            int sz = 96;
+            Bitmap bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(lineColor);
+            canvas.drawCircle(sz / 2f, sz / 2f, sz / 2f - 2f, paint);
+            paint.setColor(contrastInk(lineColor));
+            paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(code.length() >= 3 ? 30f : 38f);
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float y = sz / 2f - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(code, sz / 2f, y, paint);
+            lineBadge = bmp;
+            lineBadgeKey = key;
+        }
+        return Icon.createWithBitmap(lineBadge);
+    }
+
+    private static int contrastInk(int bg) {
+        double lum = (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg)) / 255.0;
+        return lum > 0.62 ? Color.rgb(18, 18, 22) : Color.WHITE;
+    }
+
+    private static String shortLineCode(String name) {
+        if (name == null || name.isEmpty()) return "STN";
+        String upper = name.toUpperCase(java.util.Locale.ROOT);
+        if (upper.contains("2A")) return "2A";
+        if (upper.contains("2B")) return "2B";
+        if (upper.contains("NM1") || upper.contains("NAVI")) return "NM1";
+        if (upper.contains("MONO")) return "M";
+        if (upper.contains("LINE 1") || upper.contains("BLUE")) return "L1";
+        if (upper.contains("LINE 3") || upper.contains("AQUA")) return "L3";
+        if (upper.contains("LINE 4")) return "L4";
+        if (upper.contains("LINE 7")) return "L7";
+        if (upper.contains("LINE 9")) return "L9";
+        if (upper.contains("WESTERN")) return "WR";
+        if (upper.contains("CENTRAL")) return "CR";
+        if (upper.contains("TRANS")) return "TH";
+        if (upper.contains("HARBOUR")) return "HR";
+        if (upper.contains("URAN") || upper.contains("PORT")) return "UR";
+        return "STN";
+    }
+
     @android.annotation.TargetApi(36)
     private Notification livePillNote(Card card, String title, String text) {
+        int lineColor = card.ride.color;
+        int dimColor = Color.argb(68, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor));
         int last = Math.max(1, card.ride.path.size() - 1);
         int max = last * 100;
         int progress = Math.max(0, Math.min(max, (int) Math.round(card.progress.at * 100)));
+
         Notification.ProgressStyle style = new Notification.ProgressStyle()
-            .addProgressSegment(new Notification.ProgressStyle.Segment(max).setColor(card.ride.color))
+            .setStyledByProgress(true)
             .setProgress(progress)
-            .setProgressTrackerIcon(trainTrackerIcon());
+            .setProgressTrackerIcon(trainTrackerIcon(lineColor));
+
+        // 2-tone progress track: vivid line color behind the train, soft translucent ahead.
+        if (progress > 0 && progress < max) {
+            style.addProgressSegment(new Notification.ProgressStyle.Segment(progress).setColor(lineColor));
+            style.addProgressSegment(new Notification.ProgressStyle.Segment(max - progress).setColor(dimColor));
+        } else if (progress >= max) {
+            style.addProgressSegment(new Notification.ProgressStyle.Segment(max).setColor(lineColor));
+        } else {
+            style.addProgressSegment(new Notification.ProgressStyle.Segment(max).setColor(dimColor));
+        }
+
+        // Station milestone dots along the bar (sampled cleanly up to ~8 stops).
+        int step = Math.max(1, (int) Math.ceil(last / 7.0));
+        for (int i = 0; i <= last; i += step) {
+            int pos = i * 100;
+            int dotColor = pos <= progress ? lineColor : Color.argb(180, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor));
+            style.addProgressPoint(new Notification.ProgressStyle.Point(pos).setColor(dotColor));
+        }
+        if (last % step != 0) {
+            style.addProgressPoint(new Notification.ProgressStyle.Point(max).setColor(lineColor));
+        }
+
         Notification.Builder b = new Notification.Builder(this, TRIP_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_train)
+            .setLargeIcon(lineCodeBadge(card.ride.line, lineColor))
             .setContentTitle(title)
             .setContentText(card.then == null ? text : text + " \u00b7 " + card.then)
             .setSubText(card.ride.line)
@@ -448,7 +540,7 @@ public class TripAlarmService extends Service {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .setColor(card.ride.color)
+            .setColor(lineColor)
             .setColorized(false)
             .setRequestPromotedOngoing(true)
             .setContentIntent(openApp())
