@@ -1,7 +1,11 @@
 import '@material/web/ripple/ripple.js';
 import '@material/web/progress/circular-progress.js';
+import { haptic } from './dom';
 
-const RIPPLE_SELECTOR = 'button, .tabs .nav-pill, .row[role="option"], .row[role="button"]';
+const RIPPLE_SELECTOR =
+  'button, .tabs .nav-pill, .row[role="option"], .row[role="button"], .ticket-link, .home-recent, .where-to-pill, .trip-card, .recent-chip, .route-quick-chip, summary, .credit-link';
+const HAPTIC_SELECTOR =
+  '.tabs a, .tabs button, summary, .drawer-row, .ln > button, .ticket-link, .route-quick-chip, .recent-chip, .home-recent, .where-to-pill, .top .gps, .top .ticket-btn, .top .menu-btn, .map-layer-pill button';
 
 function ensureRipple(el: Element): void {
   if (!(el instanceof HTMLElement)) return;
@@ -48,6 +52,18 @@ export function initMaterialWeb(root: HTMLElement = document.body): () => void {
     }
   });
 
+  const onHapticClick = (ev: Event): void => {
+    const target = ev.target as Element | null;
+    if (!target) return;
+    const hit = target.closest(HAPTIC_SELECTOR);
+    if (!hit || hit.matches(':disabled')) return;
+    haptic(8);
+  };
+
+  root.addEventListener('click', onHapticClick, { passive: true });
   observer.observe(root, { childList: true, subtree: true });
-  return () => observer.disconnect();
+  return () => {
+    root.removeEventListener('click', onHapticClick);
+    observer.disconnect();
+  };
 }

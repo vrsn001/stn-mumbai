@@ -124,10 +124,13 @@ export function mountTicket(
   let savedQr: SavedTicketQr | null = null;
   let nfcState: 'idle' | 'scanning' | 'web' | 'no_nfc' | 'disabled' | 'error' = 'idle';
   let nfcResult: NfcCardResult | null = null;
+  let nfcActive = false;
 
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
   const stopNfc = (): void => {
+    if (!nfcActive && nfcState !== 'scanning') return;
+    nfcActive = false;
     void stopNfcScan();
     if (nfcState === 'scanning') nfcState = 'idle';
   };
@@ -178,15 +181,18 @@ export function mountTicket(
     }
     nfcResult = null;
     nfcState = 'scanning';
+    nfcActive = true;
     renderDialog();
     void startNfcScan((res) => {
       haptic(res.status === 'ok' ? [12, 40, 12] : 10);
       nfcResult = res;
       nfcState = 'idle';
+      nfcActive = false;
       void stopNfcScan();
       if (isDialogOpen(dialogEl)) renderDialog();
     }).then((out) => {
       if (!out.started) {
+        nfcActive = false;
         nfcState = out.reason ?? 'error';
         if (isDialogOpen(dialogEl)) renderDialog();
       }

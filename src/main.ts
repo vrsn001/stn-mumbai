@@ -1488,17 +1488,17 @@ const warmAfterSplash = (): void => {
   });
 };
 
-// Dismiss opening splash cleanly (skip immediately on warm reload, reduced motion, or native Android launch)
+// Dismiss opening splash cleanly (skip immediately on warm reload or reduced motion; plays on cold native launch)
 const splashEl = document.getElementById('splash');
 if (splashEl) {
   const skip =
-    isNative ||
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
     document.documentElement.classList.contains('warm');
   let removed = false;
   const cleanup = (): void => {
     if (removed) return;
     removed = true;
+    splashEl.style.willChange = 'auto';
     splashEl.remove();
     warmAfterSplash();
   };
@@ -1509,10 +1509,10 @@ if (splashEl) {
       return;
     }
     splashEl.addEventListener('transitionend', cleanup, { once: true });
-    setTimeout(cleanup, 420);
+    setTimeout(cleanup, 360);
   };
   if (skip) finish();
-  else setTimeout(() => requestAnimationFrame(finish), 260);
+  else setTimeout(() => requestAnimationFrame(finish), isNative ? 360 : 280);
 } else {
   warmAfterSplash();
 }

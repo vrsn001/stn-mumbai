@@ -1,4 +1,4 @@
-import { esc } from './dom';
+import { esc, haptic } from './dom';
 
 export interface TabItem {
   id: string;
@@ -45,6 +45,7 @@ export function bindTabs(root: HTMLElement, onChange?: (group: string, id: strin
   const activate = (btn: HTMLElement): void => {
     const { tabGroup, tabId } = btn.dataset;
     if (!tabGroup || !tabId) return;
+    if (btn.getAttribute('aria-selected') !== 'true') haptic(8);
     selectTab(root, tabGroup, tabId);
     onChange?.(tabGroup, tabId);
   };

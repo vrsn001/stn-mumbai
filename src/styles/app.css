@@ -4369,15 +4369,18 @@ input:focus {
 
 /* AOSP Android Material 3 Navigation Bar (Mobile): stacked icon-pill + label */
 .tabs {
+  gap: 0;
   border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding-top: 8px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
 .tabs a,
 .tabs button {
   flex-direction: column;
   gap: 4px;
-  padding: 6px 4px;
-  min-height: 64px;
+  padding: 4px 2px;
+  min-height: 56px;
   border-radius: 0;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
@@ -4411,12 +4414,12 @@ input:focus {
   z-index: -1;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-secondary-container);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: 0;
   opacity: 0;
-  transform: scaleX(0.32);
+  transform: scaleX(0.45);
   transition:
-    transform 240ms var(--md-sys-motion-easing-emphasized-decel),
-    opacity 180ms var(--md-sys-motion-easing-emphasized-decel);
+    transform 260ms var(--md-sys-motion-spring),
+    opacity 160ms var(--md-sys-motion-easing-emphasized-decel);
 }
 
 .tabs a.on .nav-pill,
@@ -4434,6 +4437,7 @@ input:focus {
 .tabs a:active .nav-pill::before,
 .tabs button:active .nav-pill::before {
   transform: scaleX(0.92);
+  transition-duration: var(--dur-instant);
 }
 
 .tabs .nav-pill svg {
@@ -4457,11 +4461,6 @@ input:focus {
   font-weight: var(--md-ref-typeface-weight-medium);
   line-height: var(--lh-tight);
   transition: color var(--dur-fast) var(--md-sys-motion-easing-standard);
-}
-
-.tabs a.on .nav-lab,
-.tabs button.on .nav-lab {
-  font-weight: var(--md-ref-typeface-weight-bold);
 }
 
 .tabs a.on .nav-lab,
@@ -4526,8 +4525,8 @@ input:focus {
   background: var(--bg);
   color: var(--ink);
   opacity: 1;
-  transition: opacity 340ms var(--md-sys-motion-easing-emphasized-decel),
-    transform 340ms var(--md-sys-motion-easing-emphasized-decel);
+  transition: opacity 280ms var(--md-sys-motion-easing-emphasized-decel),
+    transform 280ms var(--md-sys-motion-easing-emphasized-decel);
   will-change: opacity, transform;
 }
 
@@ -6271,12 +6270,6 @@ a:focus:not(:focus-visible) {
 @media (max-width: 1023px) {
   .tabs a.on .nav-pill {
     animation: none;
-  }
-}
-
-@keyframes nav-grow {
-  from {
-    width: 32px;
   }
 }
 
@@ -8521,26 +8514,33 @@ details[open]::details-content {
   }
 }
 
-/* GPU-composited tab entrance (zero Android status-bar snapshot glitches) */
+/* GPU-composited tab entrance (zero Android status-bar snapshot glitches; pure fade on Map) */
 @keyframes view-in {
   from {
-    opacity: 0.72;
-    transform: translateY(6px);
+    opacity: 0.86;
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+@keyframes map-fade {
+  from { opacity: 0.88; }
+  to { opacity: 1; }
+}
 .main > section.on {
-  animation: view-in 180ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: view-in 200ms var(--md-sys-motion-easing-emphasized-decel) both;
+}
+#v-map.on {
+  animation: map-fade 160ms var(--md-sys-motion-easing-emphasized-decel) both;
 }
 
 /* 120Hz GPU-composited M3 Expressive micro-animations & tactile spring press */
 @keyframes card-rise {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    opacity: 0.78;
+    transform: translateY(7px);
   }
   to {
     opacity: 1;
@@ -8549,29 +8549,28 @@ details[open]::details-content {
 }
 
 #v-here.on .page-link {
-  animation: card-rise 280ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: card-rise 200ms var(--md-sys-motion-easing-emphasized-decel) both;
 }
-#v-here.on .page-link:nth-child(1) { animation-delay: 20ms; }
-#v-here.on .page-link:nth-child(2) { animation-delay: 60ms; }
-#v-here.on .page-link:nth-child(3) { animation-delay: 100ms; }
-#v-here.on .page-link:nth-child(4) { animation-delay: 140ms; }
+#v-here.on .page-link:nth-child(1) { animation-delay: 0ms; }
+#v-here.on .page-link:nth-child(2) { animation-delay: 20ms; }
+#v-here.on .page-link:nth-child(3) { animation-delay: 40ms; }
+#v-here.on .page-link:nth-child(4) { animation-delay: 55ms; }
 
 #v-lines.on .ln {
-  animation: card-rise 240ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: card-rise 180ms var(--md-sys-motion-easing-emphasized-decel) both;
 }
-#v-lines.on .ln:nth-child(2) { animation-delay: 25ms; }
-#v-lines.on .ln:nth-child(3) { animation-delay: 50ms; }
-#v-lines.on .ln:nth-child(4) { animation-delay: 75ms; }
-#v-lines.on .ln:nth-child(5) { animation-delay: 100ms; }
-#v-lines.on .ln:nth-child(6) { animation-delay: 125ms; }
-#v-lines.on .ln:nth-child(n + 7) { animation-delay: 145ms; }
+#v-lines.on .ln:nth-child(2) { animation-delay: 15ms; }
+#v-lines.on .ln:nth-child(3) { animation-delay: 28ms; }
+#v-lines.on .ln:nth-child(4) { animation-delay: 40ms; }
+#v-lines.on .ln:nth-child(5) { animation-delay: 50ms; }
+#v-lines.on .ln:nth-child(n + 6) { animation-delay: 55ms; }
 
 #v-route.on .leg {
-  animation: card-rise 240ms var(--md-sys-motion-easing-emphasized-decel) both;
+  animation: card-rise 180ms var(--md-sys-motion-easing-emphasized-decel) both;
 }
-#v-route.on .leg:nth-child(2) { animation-delay: 45ms; }
-#v-route.on .leg:nth-child(3) { animation-delay: 90ms; }
-#v-route.on .leg:nth-child(4) { animation-delay: 135ms; }
+#v-route.on .leg:nth-child(2) { animation-delay: 20ms; }
+#v-route.on .leg:nth-child(3) { animation-delay: 40ms; }
+#v-route.on .leg:nth-child(4) { animation-delay: 55ms; }
 
 .ln.open .list {
   animation: card-rise 200ms var(--md-sys-motion-easing-emphasized-decel) both;
@@ -8645,6 +8644,7 @@ details[open]::details-content {
   #v-here.on .page-link,
   #v-lines.on .ln,
   #v-route.on .leg,
+  #v-map.on,
   .ln.open .list,
   .main > section.on,
   .tabs a.on .nav-pill svg,
@@ -9585,6 +9585,39 @@ details[open]::details-content {
 }
 
 /* Final cascade locks (override Hopper block above cleanly) */
+html,
+.main {
+  scroll-padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--dur-instant);
+}
+button.map-nearby-main:active:not(:disabled),
+.ln-tt:active,
+.bus-sched span:active {
+  transform: none;
+}
+.top .gps {
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+.top .gps:active {
+  transform: scale(0.95);
+  transition-duration: var(--dur-instant);
+}
+.ticket-link,
+.home-recent,
+.where-to-pill,
+.trip-card,
+.recent-chip,
+.route-quick-chip,
+.credit-link {
+  position: relative;
+  overflow: hidden;
+}
 .sn-ping,
 .bus-spot-btn {
   min-height: 40px;
@@ -9592,10 +9625,6 @@ details[open]::details-content {
 }
 .bus-sched {
   margin-top: 0;
-}
-.ln-tt:active,
-.bus-sched span:active {
-  transform: none;
 }
 .sn-dep {
   flex-wrap: wrap;
