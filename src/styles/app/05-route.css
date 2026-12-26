@@ -1,0 +1,277 @@
+/* ==========================================================================
+   Tab 2: ROUTE (Offline Planner & Search Picker)
+   ========================================================================== */
+
+.form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: var(--b);
+}
+
+.r-title {
+  font-size: var(--md-sys-typescale-headline-small-size);
+}
+
+.form .r {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.form .r input,
+.form .r .picker-trigger {
+  flex: 1;
+  justify-content: space-between;
+  text-align: left;
+  background: var(--bg);
+  border: var(--b);
+  padding: 10px 12px;
+  min-height: 46px;
+}
+
+.speed-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: var(--b);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.speed-toggle button {
+  border: 0;
+  border-radius: 0;
+  border-right: var(--b);
+  min-height: 46px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  background: var(--bg);
+}
+
+.speed-toggle button:last-child {
+  border-right: 0;
+}
+
+.speed-toggle button.on {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.picker-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--bg);
+  color: var(--ink);
+  display: none;
+  flex-direction: column;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.picker-modal.on,
+.picker-modal[open] {
+  display: flex;
+}
+
+.picker-modal::backdrop {
+  background: transparent;
+}
+
+.picker-modal .picker-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
+  border-bottom: var(--b);
+  background: var(--bg);
+  width: 100%;
+}
+
+.picker-modal .picker-hd input {
+  flex: 1;
+  font: inherit;
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--ink);
+  background: var(--bg);
+  border: var(--b);
+  min-height: 46px;
+  padding: 8px 12px;
+}
+
+.picker-modal .picker-hd input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.picker-modal .picker-context {
+  width: 100%;
+  padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  border-bottom: var(--b2);
+  background: var(--bg);
+}
+
+.picker-modal .picker-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  border-bottom: var(--b);
+  background: var(--surface-2);
+  width: 100%;
+}
+
+.picker-modal .picker-quick[hidden] {
+  display: none;
+}
+
+.picker-modal .picker-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  width: 100%;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.picker-modal .row[aria-selected="true"] {
+  background: var(--surface-2);
+}
+
+.picker-modal .row[aria-selected="true"] .n::after {
+  content: 'Selected';
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: var(--b2);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  border-radius: 8px;
+  line-height: var(--lh-tight);
+  vertical-align: middle;
+}
+
+.res {
+  padding: 0 0 12px;
+  animation: res-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes res-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.res-empty {
+  padding: 22px 14px;
+}
+
+.empty-title {
+  font-size: var(--md-sys-typescale-title-large-size);
+  margin-top: 6px;
+}
+
+.empty-copy {
+  margin-top: 8px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--mut);
+  line-height: var(--lh-text);
+}
+
+.sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: var(--b);
+  background: var(--surface-2);
+}
+
+.sum > div {
+  padding: 8px 12px;
+  border-right: var(--b);
+}
+
+.sum > div:last-child {
+  border-right: 0;
+}
+
+.leg {
+  display: flex;
+  border-bottom: var(--b);
+  background: var(--bg);
+}
+
+.leg .c {
+  width: 14px;
+  flex: none;
+  background: var(--lc);
+}
+
+.leg .b {
+  padding: 9px 14px;
+  flex: 1;
+}
+
+.leg .b .big {
+  font-size: var(--md-sys-typescale-title-large-size);
+}
+
+.leg-meta {
+  font-size: var(--md-sys-typescale-label-large-size);
+  color: var(--mut);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  margin-top: 2px;
+}
+
+.leg.walk .c {
+  background: repeating-linear-gradient(
+    0deg,
+    var(--ink) 0 6px,
+    transparent 6px 12px
+  );
+  width: 6px;
+  margin: 0 6px;
+}
+
+.leg-badge {
+  display: inline-block;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  padding: 2px 6px;
+  border: var(--b2);
+  border-radius: 8px;
+  margin-right: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+  line-height: var(--lh-tight);
+}
+
+.leg-stops {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: var(--b2);
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.route-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg);
+  border-bottom: var(--b);
+  padding: 8px 14px;
+}
+
+.route-acts button {
+  min-height: 46px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  padding: 10px 12px;
+}
+

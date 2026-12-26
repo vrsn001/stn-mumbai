@@ -74,7 +74,9 @@ describe('Live Last-Train Countdown (lastTrain.ts)', () => {
     expect(lastTrainBannerWithCountdown(at(22, 42), [], 'metro')).toBe(
       'Last Metro · L2A 18m · L7 18m · L1 43m',
     );
-    expect(lastTrainBannerWithCountdown(at(23, 40), [], 'metro')).toMatch(/likely gone/);
+    // Ghatkopar to Versova still runs until 11:50 PM.
+    expect(lastTrainBannerWithCountdown(at(23, 40), [], 'metro')).toMatch(/leaving now/);
+    expect(lastTrainBannerWithCountdown(at(23, 50), [], 'metro')).toMatch(/likely gone/);
     expect(lastTrainBannerWithCountdown(at(23, 45), ['WR'], 'local')).toMatch(
       /Western typically ~12:45 AM, about 1 h left/,
     );

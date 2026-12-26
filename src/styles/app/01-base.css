@@ -1,0 +1,255 @@
+/* ==========================================================================
+   STN. Mumbai — operate-mode commute UI (all-device responsive)
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) var(--surface-2);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface-2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink);
+}
+
+::selection {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+html {
+  /* The app updates itself, so pulling down must not reload it. */
+  overscroll-behavior-y: contain;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-body-large-size);
+  font-weight: var(--md-ref-typeface-weight-regular);
+  line-height: var(--lh-text);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Station name is the loudest text on the screen. */
+.hero .big,
+.sheet .hd .big,
+.boom .big {
+  font-family: var(--md-ref-typeface-plain);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.sec h2,
+.r-title,
+.empty-title,
+.alarm .big,
+.leg .b .big {
+  font-weight: var(--md-ref-typeface-weight-medium);
+  line-height: var(--lh-tight);
+}
+
+.val,
+.d,
+.sum .val,
+.leg-meta,
+.ln .ct,
+.status,
+.map-nearby-dist,
+.ln-hours,
+.fare-matrix,
+.walk-timer-time {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a,
+summary,
+.row[role="button"],
+.row[role="option"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg);
+  border: var(--b);
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-height: 46px;
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), filter var(--t-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+  button.inv:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+  button.map-nearby-main:hover:not(:disabled) {
+    background: transparent;
+  }
+  .map-key [data-legend-line]:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+  .row:hover {
+    background: var(--surface-2);
+  }
+  .commute-bar button:hover:not(:disabled) {
+    background: var(--hi);
+    color: var(--hi-ink, var(--fixed-ink));
+  }
+  .tabs a:not(.on):hover,
+  .tabs button:not(.on):hover,
+  .more-tools summary:hover,
+  .nearby-fold summary:hover {
+    background: var(--surface-2);
+  }
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.inv {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+button svg {
+  flex: none;
+}
+
+input {
+  background: var(--bg);
+  border: var(--b);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: var(--md-sys-typescale-body-large-size);
+  min-height: 46px;
+  width: 100%;
+  caret-color: var(--ink);
+}
+
+input::placeholder {
+  color: var(--mut);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button.inv:focus-visible,
+.ticket-link:focus-visible {
+  outline-color: var(--focus-inv);
+}
+
+.row:focus-visible,
+.ln > button:focus-visible,
+.ln-toggles button:focus-visible,
+.speed-toggle button:focus-visible,
+.strip .s:focus-visible,
+.tabs a:focus-visible,
+.tabs button:focus-visible,
+.acts button:focus-visible,
+.commute-bar button:focus-visible,
+.day-acts button:focus-visible,
+.more-acts button:focus-visible,
+.dir-grid button:focus-visible,
+.sheet .g button:focus-visible,
+.route-acts button:focus-visible,
+.ticket-link:focus-visible {
+  outline-offset: -6px;
+}
+
+.sw-toast button:focus-visible {
+  outline-color: var(--fixed-ink);
+}
+
+.boom button:focus-visible {
+  outline-color: var(--hi);
+  outline-offset: -8px;
+}
+
+.wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+/* Line-code chips are the only uppercase chrome. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-size: var(--md-sys-typescale-label-large-size);
+  padding: 2px 6px;
+  border: var(--b2);
+  border-radius: 8px;
+  margin-right: 4px;
+  line-height: var(--lh-snug);
+  text-transform: uppercase;
+  background: var(--surface-2);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.lab {
+  font-size: var(--md-sys-typescale-label-large-size);
+  color: var(--mut);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.note {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--mut);
+  padding: 12px 14px;
+}
+

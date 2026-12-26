@@ -1,5 +1,6 @@
+import { version } from '../../package.json';
 import type { UiLang } from '../core/i18n';
-import { isNative } from '../core/platform';
+import { isNative, siteUrl } from '../core/platform';
 import type { AccentId, AlarmMode, StoreData, ThemeMode } from '../core/store';
 import {
   captureFocusKey,
@@ -398,10 +399,13 @@ function privacyPageHtml(): string {
     <div class="set-shield-card">
       <div class="set-shield-head">
         <span class="set-row-icon" aria-hidden="true">${msr('verified_user')}</span>
-        <div class="set-shield-title">No cookies · No tracking · No account · Zero uploads</div>
+        <div class="set-shield-title">No cookies · No ads · No account</div>
       </div>
       <p class="set-shield-copy">
-        Your GPS coordinates stay strictly in browser memory and are never sent to a server.
+        Your GPS position is used on this phone and never sent to us or anyone else. If you report
+        a crowd or a delay, only the station or line and your report are sent, without your name.
+        Satellite photos load from Esri, which sees the part of the map you open.
+        <a href="${siteUrl('/privacy.html')}" target="_blank" rel="noopener noreferrer">Full privacy policy</a>.
         Your saved QR ticket stays in local IndexedDB on this device, and your preferences stay
         in localStorage.
       </p>
@@ -410,7 +414,7 @@ function privacyPageHtml(): string {
     <div class="set-group set-storage-list">
       <div class="set-storage-item">
         <span class="set-storage-key">GPS coordinates</span>
-        <span class="set-storage-val">Browser memory only</span>
+        <span class="set-storage-val">Only on this phone</span>
       </div>
       <div class="set-storage-item">
         <span class="set-storage-key">Saved QR ticket</span>
@@ -438,7 +442,7 @@ function aboutPageHtml(): string {
     <div class="set-about-hero">
       <div class="set-emblem" aria-hidden="true">STN.</div>
       <div class="set-app-name">STN. Mumbai</div>
-      <div class="set-app-ver">v1.5 · ${isNative ? 'Android' : 'Web'}</div>
+      <div class="set-app-ver">v${version} · ${isNative ? 'Android' : 'Web'}</div>
       <div class="app-credit">${creditHtml}</div>
     </div>
 

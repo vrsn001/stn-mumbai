@@ -149,6 +149,10 @@ function labelAttrs(lp: Station['lp']): { dx: number; dy: number; anchor: string
 const LABEL_OVERRIDES: Readonly<Record<string, { dx: number; dy: number; anchor: string }>> = {
   m2b_chembur: { dx: -12, dy: 5, anchor: 'end' },
   m2b_mandale: { dx: 0, dy: 26, anchor: 'end' },
+  // Outermost station: a label on the right would run off the screen.
+  r_khopoli: { dx: -12, dy: 5, anchor: 'end' },
+  // Between the two walkways that cross the Western line just above and below.
+  r_dadar: { dx: 12, dy: 17, anchor: 'start' },
 };
 
 function stationLabelAttrs(st: Station): { dx: number; dy: number; anchor: string } {
@@ -444,6 +448,21 @@ export function mountMap(
   const CORE_BOUNDS = { minX: -205, minY: -805, maxX: 855, maxY: 475 };
   type FrameMode = 'core' | 'all';
 
+  /** One network on its own gets the whole frame, with room for the labels at its edges. */
+  const networkBounds = (kind: 'local' | 'metro'): typeof CORE_BOUNDS => {
+    const sts = [...idx.lineMap.values()]
+      .filter((l) => (l.kind === 'rail') === (kind === 'local') && l.kind !== 'mono')
+      .flatMap((l) => l.stations.flatMap((id) => idx.stationMap.get(id) ?? []));
+    const xs = sts.map((s) => s.mx);
+    const ys = sts.map((s) => s.my);
+    return { minX: Math.min(...xs) - 175, minY: Math.min(...ys) - 40, maxX: Math.max(...xs) + (kind === 'metro' ? 100 : 40), maxY: Math.max(...ys) + 45 };
+  };
+  const NETWORK_BOUNDS = { local: networkBounds('local'), metro: networkBounds('metro') };
+  const coreBounds = (): typeof CORE_BOUNDS => {
+    const only = layerFilter !== 'all' ? layerFilter : last ? onlyNetwork(last.store) : undefined;
+    return only ? NETWORK_BOUNDS[only] : CORE_BOUNDS;
+  };
+
   const fitViewFor = (b: { minX: number; minY: number; maxX: number; maxY: number }): View => {
     const { w: bw, h: bh } = boxSize();
     // Fit the network cleanly between top layer pill/key button and bottom pill + nearby bar.
@@ -479,7 +498,7 @@ export function mountMap(
 
   let fit = fitViewFor(bounds);
   const activeFit = (): View =>
-    routeBounds ? fitViewFor(routeBounds) : frameMode === 'core' ? fitViewFor(CORE_BOUNDS) : fitViewFor(bounds);
+    routeBounds ? fitViewFor(routeBounds) : frameMode === 'core' ? fitViewFor(coreBounds()) : fitViewFor(bounds);
   let view: View = { ...activeFit() };
 
   const syncFrameButton = (): void => {
@@ -940,8 +959,8 @@ export function mountMap(
 
     const now = new Date();
     const crowd = crowdBand(now, null, 0, store.rideMode === 'metro' ? 'metro' : 'rail');
-    const sunday = sundayBlockNote(now);
-    const night = nightNote(now, null);
+    const sunday = store.rideMode === 'metro' ? null : sundayBlockNote(now);
+    const night = nightNote(now, null, store.rideMode);
     const pulseText = sunday
       ? 'Sunday mega block watch — check boards'
       : night
@@ -1479,7 +1498,7 @@ export function mountMap(
       }
       return;
     }
-    const frame = [frameMode, nearbyEl.hidden, pickPillEl.hidden, routeCardEl.hidden, planKey, box?.w, box?.h].join();
+    const frame = [frameMode, nearbyEl.hidden, pickPillEl.hidden, routeCardEl.hidden, planKey, layerFilter, store.networks, box?.w, box?.h].join();
     if (userMoved) fitted = '';
     else if (frame !== fitted) {
       fit = fitViewFor(bounds);

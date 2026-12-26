@@ -58,12 +58,13 @@ describe('weatherAlert', () => {
     expect(classifyRain(0, 0, 99)).toMatchObject({ level: 'heavy', weatherCode: 99 });
   });
 
-  it('fetches Open-Meteo current rain, caches per rounded coord for 10 min, and refreshes after TTL', async () => {
+  /** The service answers once per fixed place. */
+  const everywhere = (current: object) => Array.from({ length: 9 }, () => ({ current }));
+
+  it('fetches Open-Meteo current rain, caches it for 10 min, and refreshes after TTL', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({
-        current: { precipitation: 3.2, rain: 2.8, weather_code: 63 },
-      }),
+      json: async () => everywhere({ precipitation: 3.2, rain: 2.8, weather_code: 63 }),
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -79,12 +80,11 @@ describe('weatherAlert', () => {
       fetchedAt: baseNow,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://api.open-meteo.com/v1/forecast?latitude=19.076&longitude=72.878&current=precipitation,rain,weather_code&timezone=Asia%2FKolkata',
-    );
+    const asked = fetchMock.mock.calls[0][0] as string;
+    expect(asked).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=18\.94,.*&current=precipitation,rain,weather_code/);
     expect(getCachedRainStatus()).toEqual(first);
 
-    // Same rounded 2-decimal key within 10 min hits cache
+    // Any position within 10 min is answered from memory
     const second = await fetchRainStatus(19.079, 72.876, baseNow + 5 * 60_000);
     expect(second).toEqual(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -92,13 +92,23 @@ describe('weatherAlert', () => {
     // After 10 min TTL expires, refetches
     fetchMock.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({
-        current: { precipitation: 0, rain: 0, weather_code: 1 },
-      }),
+      json: async () => everywhere({ precipitation: 0, rain: 0, weather_code: 1 }),
     });
     const third = await fetchRainStatus(19.0761, 72.8777, baseNow + 10 * 60_000);
     expect(third?.level).toBe('none');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never tells the weather service where the rider is', async () => {
+    const wetInVirar = everywhere({ precipitation: 0, rain: 0, weather_code: 1 });
+    wetInVirar[3] = { current: { precipitation: 9, rain: 9, weather_code: 65 } };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => wetInVirar });
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await fetchRainStatus(19.4553, 72.8115, baseNow))?.level).toBe('heavy');
+    resetRainCacheForTest();
+    expect((await fetchRainStatus(18.9353, 72.8271, baseNow))?.level).toBe('none');
+    // Two riders at opposite ends of the city send the very same request.
+    expect(fetchMock.mock.calls[0][0]).toBe(fetchMock.mock.calls[1][0]);
   });
 
   it('returns cached status or null silently when fetch throws or fails', async () => {
@@ -109,7 +119,7 @@ describe('weatherAlert', () => {
 
     fetchMock.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ current: { precipitation: 9, rain: 9, weather_code: 95 } }),
+      json: async () => everywhere({ precipitation: 9, rain: 9, weather_code: 95 }),
     });
     const good = await fetchRainStatus(19.1, 72.85, baseNow + 1000);
     expect(good?.level).toBe('heavy');

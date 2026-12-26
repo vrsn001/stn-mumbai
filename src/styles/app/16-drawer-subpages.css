@@ -1,0 +1,487 @@
+/* ===== Navigation drawer, sub-pages and folds ===== */
+.top .menu-btn {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+}
+.top .gps {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+.ride-note:not(.is-detected) {
+  display: none;
+}
+:root {
+  --header-h: 104px;
+}
+:root:has(.ride-note.is-detected) {
+  --header-h: 134px;
+}
+
+.drawer,
+.subpage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+}
+.drawer:not([open]),
+.subpage:not([open]) {
+  display: none;
+}
+.drawer::backdrop,
+.subpage::backdrop {
+  background: var(--md-sys-color-scrim);
+}
+.drawer-card {
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 84vw);
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + max(20px, env(safe-area-inset-bottom))) calc(12px + env(safe-area-inset-left));
+  border-radius: 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0;
+  background: var(--md-sys-color-surface-container-low);
+  background-clip: padding-box;
+  box-shadow: 12px 0 32px -4px rgb(0 0 0 / 0.16), 2px 0 8px rgb(0 0 0 / 0.08);
+  isolation: isolate;
+}
+.drawer-card::-webkit-scrollbar {
+  display: none;
+}
+.drawer-card .app-credit {
+  margin: auto auto 0;
+  padding: 14px 0 6px;
+}
+.drawer-hd {
+  padding: 8px 16px 12px;
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.drawer-group + .drawer-group {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.drawer-title {
+  padding: 8px 16px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.drawer-row {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  text-align: left;
+}
+
+/* A sub-page opened from another tab shows only the page, not Here behind it. */
+#v-here.page-open:not(.on) {
+  display: block;
+}
+#v-here.page-open:not(.on) > :not(dialog) {
+  display: none !important;
+}
+.subpage-card {
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.subpage-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+}
+.subpage-hd h2 {
+  margin: 0;
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.subpage-back {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+}
+.subpage-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 4px calc(24px + env(safe-area-inset-bottom));
+}
+
+.here-lower {
+  display: block;
+}
+.here-lower .here-main {
+  border-right: 0;
+}
+.info-fold {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.info-fold > summary,
+.coach-fold > summary {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.info-fold > summary {
+  padding: 8px 16px;
+}
+.info-fold > summary::-webkit-details-marker,
+.coach-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.info-fold > summary::after,
+.coach-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px 0;
+  border: solid var(--md-sys-color-on-surface-variant);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 260ms var(--md-sys-motion-spring);
+}
+.info-fold[open] > summary::after,
+.coach-fold[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.info-copy {
+  min-width: 0;
+  display: grid;
+}
+.info-body {
+  padding: 0 16px 14px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-text);
+}
+.info-body .leave-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.info-body .leave-by {
+  margin-top: 8px;
+}
+.ln-filter .ln-toggles {
+  margin: 0;
+  padding: 0 12px 12px;
+}
+.coach-bar-card {
+  padding-block: 4px;
+}
+
+/* Map: one options button, everything else is behind it. */
+.map-key-toggle {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-key-wrap .map-layer-pill {
+  position: relative;
+  inset: auto;
+  pointer-events: auto;
+}
+.map-key-toggle[aria-expanded="false"] ~ .map-layer-pill,
+.map-pick-pill[hidden] {
+  display: none;
+}
+.map-live-hud {
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+}
+@media (max-width: 1023px) {
+  .mctl {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+  }
+  #mapBox:has(.map-pick-pill:not([hidden])) .mctl {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 126px);
+  }
+  .mctl button {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  /* Pinch zooms on a phone. The buttons stay available with the options open. */
+  #mapBox:has(.map-key-toggle[aria-expanded="false"]) .mctl :is([data-map="zoom-in"], [data-map="zoom-out"], [data-map="frame"]) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  :root,
+  :root:has(.ride-note.is-detected) {
+    --header-h: 110px;
+  }
+}
+
+@media (max-width: 1023px) {
+  #mapBox:has(.map-key-toggle[aria-expanded="true"]) .map-live-hud {
+    display: none;
+  }
+  #mapBox:has(.map-key-toggle[aria-expanded="true"]) .mctl {
+    display: flex;
+    max-height: none;
+  }
+  .map-pick-text {
+    white-space: normal;
+    line-height: var(--lh-snug);
+  }
+}
+@media (min-width: 1024px) {
+  #mapBox {
+    height: calc(100dvh - var(--header-h) - env(safe-area-inset-top));
+  }
+}
+.subpage .day-board {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.help-acts .help-sos,
+.help-acts .help-sos:hover:not(:disabled) {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+/* The map fills the screen exactly, so the page behind it never scrolls. */
+main:has(> :is(#v-map, #v-bus).on) {
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  main:has(> :is(#v-map, #v-bus).on) {
+    padding-bottom: 0;
+  }
+}
+
+/* Tabs inside a page or sheet */
+.tab-strip {
+  display: flex;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.tab-strip [role="tab"] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  white-space: nowrap;
+}
+.tab-strip [aria-selected="true"] {
+  color: var(--ink);
+}
+.tab-strip [aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--md-sys-color-primary);
+}
+.tab-panel[hidden] {
+  display: none;
+}
+
+.sheet .tab-panel {
+  min-height: 180px;
+}
+.sheet .hd {
+  position: relative;
+  padding-right: 72px;
+  border-bottom: 0;
+}
+.sheet-close,
+.map-route-close {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+}
+.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+}
+.sheet .sheet-guide,
+.sheet .sheet-crowd {
+  border-bottom: 0;
+}
+.sheet-guide {
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px 20px;
+}
+.sheet-guide .info-fold {
+  margin: 0;
+}
+.info-body p {
+  margin: 0 0 6px;
+}
+.ticket-card .tab-strip {
+  margin: 0;
+}
+.ticket-card .tab-panel:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.ln .tab-strip {
+  margin: 0;
+}
+.ticket-card .ticket-wa-group {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Map with a planned trip: one card at the bottom, nothing repeated. */
+.map-route-card {
+  top: auto;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: 10px;
+  width: auto;
+  max-width: 480px;
+  margin-inline: auto;
+  max-height: calc(100% - 84px);
+  gap: 10px;
+}
+.map-route-title {
+  min-width: 0;
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+.map-route-main {
+  display: flex;
+  gap: 8px;
+}
+.map-route-main button {
+  flex: 1 1 0;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+.map-route-main .inv {
+  flex-grow: 2;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.map-route-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.map-route-acts button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+}
+@media (max-width: 1023px) {
+  #mapBox[data-route-card] .mctl {
+    bottom: calc(var(--route-card-h, 170px) + 22px);
+  }
+  #mapBox:has(.map-route-fold[aria-expanded="true"]) .mctl {
+    display: none;
+  }
+}
+
+/* Menu choice: Both / Local / Metro */
+.drawer-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 4px 12px;
+  padding: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+.drawer-seg button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.drawer-seg button[aria-pressed="true"],
+.drawer-seg button[aria-pressed="true"]:hover {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.ride-switch[hidden],
+.map-key-wrap .map-layer-pill[hidden] {
+  display: none;
+}
+:root:has(.ride-switch[hidden]) {
+  --header-h: 49px;
+}
+.top .menu-btn:focus-visible {
+  outline-offset: -4px;
+}
+

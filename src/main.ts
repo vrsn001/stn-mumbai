@@ -4,6 +4,7 @@ import '@fontsource/noto-sans-devanagari/devanagari-500.css';
 import '@fontsource/noto-sans-devanagari/devanagari-700.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/features.css';
 import { registerSW } from 'virtual:pwa-register';
 import network from './data/network.json';
 import type { NetworkData } from './data/types';
@@ -40,6 +41,8 @@ import {
 } from './core/tracker';
 import { fareBreakdown, missedStop } from './core/everyday';
 import { exitTip } from './core/gates';
+import { onWidgetGo, pinHomeWidget, syncHomeWidget } from './core/homeWidget';
+import { isMetroFaresLoaded, loadMetroFares } from './core/metroFares';
 import { createRideDetectState, detectRideMode, type RideDetectFix } from './core/rideDetect';
 import { t } from './core/i18n';
 import { updateLiveTripNotification } from './core/liveNotification';
@@ -54,6 +57,7 @@ import { mountCoachPicker } from './ui/coachPicker';
 import { closeDialogSafe, haptic, openDialogSafe, setHapticsEnabled, showToast, warmDialog } from './ui/dom';
 import { mountBus } from './ui/bus';
 import { mountDrawer } from './ui/drawer';
+import { mountGnssSheet } from './ui/gnssSheet';
 import { mountHeader } from './ui/header';
 import { mountHere } from './ui/here';
 import { mountLines } from './ui/lines';
@@ -61,6 +65,7 @@ import { mountMap } from './ui/map';
 import { initMaterialWeb } from './ui/material';
 import { initBackButton, syncSystemBars } from './ui/nativeShell';
 import { mountRoute } from './ui/route';
+import { mountSatMap } from './ui/satMap';
 import { mountSettings } from './ui/settings';
 import { mountSheet } from './ui/sheet';
 import { mountTicket } from './ui/ticket';
@@ -554,11 +559,16 @@ const drawer = mountDrawer($('drawer'), (item) => {
     case 'about':
       settings.open(store, 'about');
       break;
+    case 'satellites':
+      gnssSheet.open();
+      break;
     default:
       renderHere();
       here.openPage(item);
   }
 }, chooseNetworks);
+
+const gnssSheet = mountGnssSheet($('gnss'), () => (tracker.mode === 'gps' ? (tracker.fix?.acc ?? null) : null));
 
 const header = mountHeader($('hdr'), {
   onOpenMenu: () => drawer.open(menuState()),
@@ -767,12 +777,18 @@ function openTicket(plan?: RoutePlan | null): void {
     if (fares.metroSingle !== null) {
       bits.push(`Metro ₹${fares.metroSingle} (ret ₹${fares.metroReturn})`);
     }
+    const official = fares.metroOfficial && fares.railSecond === null;
+    if (!isMetroFaresLoaded() && fares.metroSingle !== null) {
+      void loadMetroFares().then((ok) => {
+        if (ok && ticket.isOpen()) openTicket(activePlan);
+      });
+    }
     ticket.open({
       fromName: idx.stationMap.get(activePlan.fromId)?.name ?? activePlan.fromId,
       toName: idx.stationMap.get(activePlan.toId)?.name ?? activePlan.toId,
       lineIds,
       hasRail,
-      fareSummary: bits.length > 0 ? `Est. ${bits.join(' + ')}` : undefined,
+      fareSummary: bits.length > 0 ? `${official ? '' : 'Est. '}${bits.join(' + ')}${official ? ' · official' : ''}` : undefined,
     });
     return;
   }
@@ -900,7 +916,26 @@ function startCommute(target: 'home' | 'work'): void {
   toast(`Alarm set · ${idx.stationMap.get(from)?.name} to ${idx.stationMap.get(dest)?.name}`);
 }
 
+/** One tap from anywhere: find the rider, then start the saved trip. */
+function quickCommute(target: 'home' | 'work'): void {
+  if (!store[target]) return toast(`Set ${target} first`);
+  if (tracker.state) return startCommute(target);
+  // No position yet: start GPS, and leave from the other saved station if it takes too long.
+  overlay.unlockAudio();
+  if (!tracker.gpsActive) handleGpsAction();
+  toast('Finding you, then starting your trip');
+  clearTimeout(pendingCommute?.timer);
+  pendingCommute = { target, timer: setTimeout(() => startCommute(target), COMMUTE_WAIT_MS) };
+}
+
 const here = mountHere($('v-here'), idx, {
+  onOpenSatellites: () => gnssSheet.open(),
+  onAddWidget: () => {
+    if (!store.home || !store.work) return toast('Save your home and work first');
+    void pinHomeWidget().then((asked) => {
+      if (!asked) toast('Long-press your home screen, then Widgets, then STN.');
+    });
+  },
   onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : handleGpsAction()),
   onRideMode: setRideByHand,
   onToggleDemo: toggleDemo,
@@ -930,16 +965,7 @@ const here = mountHere($('v-here'), idx, {
     boardNextLeg();
   },
   onClearAlarm: clearAlarm,
-  onQuickCommute: (target) => {
-    if (!store[target]) return toast(`Set ${target} first`);
-    if (tracker.state) return startCommute(target);
-    // No position yet: start GPS, and leave from the other saved station if it takes too long.
-    overlay.unlockAudio();
-    if (!tracker.gpsActive) handleGpsAction();
-    toast('Finding you, then starting your trip');
-    clearTimeout(pendingCommute?.timer);
-    pendingCommute = { target, timer: setTimeout(() => startCommute(target), COMMUTE_WAIT_MS) };
-  },
+  onQuickCommute: quickCommute,
   onOpenRouteSearch: () => {
     const from = currentStationId();
     if (from) setStore({ routeFrom: from });
@@ -999,7 +1025,7 @@ const here = mountHere($('v-here'), idx, {
   onToggleWeekday: () => {
     const next = !store.weekdayArm;
     setStore({ weekdayArm: next });
-    toast(next ? 'Weekday arm on' : 'Weekday arm off');
+    toast(next ? 'Weekday reminder on' : 'Weekday reminder off');
   },
   onReverse: () => {
     if (!store.lastTrip) return toast('No last trip');
@@ -1063,6 +1089,7 @@ const route = mountRoute($('v-route'), $('picker'), idx, {
   onPickCoach: (leg) => coachPicker.open(leg),
   onShowOnMap: (plan) => {
     mapRoute = plan;
+    satMap.showSchematic();
     navigate('map');
   },
   onOpenTicket: (plan) => openTicket(plan),
@@ -1122,6 +1149,7 @@ const map = mountMap($('v-map'), idx, {
   },
   onOpenSearch: () => {
     route.openStationJump('Jump to station on map', (stationId) => {
+      satMap.showSchematic();
       map.focusStation(stationId);
       const name = idx.stationMap.get(stationId)?.name;
       if (name) toast(`Centered · ${name}`);
@@ -1132,6 +1160,11 @@ const map = mountMap($('v-map'), idx, {
   },
   onRequestGps: handleGpsAction,
   onToast: toast,
+});
+
+const satMap = mountSatMap($('v-map').querySelector<HTMLElement>('#mapBox')!, idx, {
+  onSelectStation: openSheet,
+  onRequestGps: handleGpsAction,
 });
 
 const lines = mountLines($('v-lines'), idx, {
@@ -1259,11 +1292,19 @@ function syncLiveTripNotification(): void {
   });
 }
 
+/** Where the rider stands, when GPS is sure and they are not on a train. */
+function onFoot(): { lat: number; lng: number } | null {
+  const { fix, mode, speedMps } = tracker;
+  if (mode !== 'gps' || !fix || !freshPosition || (speedMps ?? 0) > 3 || (fix.acc ?? 0) > 200) return null;
+  return { lat: fix.lat, lng: fix.lng };
+}
+
 function renderRoute(): void {
   route.render({
     store,
     meStationId: currentStationId(),
     nearbyIds: tracker.state?.nearby.map((n) => n.stationId) ?? [],
+    onFoot: onFoot(),
   });
 }
 
@@ -1278,11 +1319,12 @@ function renderHere(): void {
   const nowMs = Date.now();
   const remainingSec = walkLeftSec();
   const walkState = walkTimer && remainingSec > 0 ? { targetName: walkTimer.targetName, remainingSec } : null;
-  here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState });
+  here.render({ tracker, store, alarm, gpsError, nowMs, walkTimer: walkState, onFoot: onFoot() });
 }
 
 function renderAll(): void {
   evaluateAlarm();
+  syncHomeWidget(idx, store);
   changeGuide.update(store.activeTrip, walkLeftSec());
   syncLiveTripNotification();
   syncPhone();
@@ -1305,6 +1347,7 @@ function renderAll(): void {
   if (tab === 'route') renderRoute();
   else if (tab === 'map') {
     map.render({ tracker, store, activeRoute: mapRoute ?? store.activeTrip?.plan ?? null, gpsError });
+    satMap.render({ coord: tracker.estCoord ?? tracker.fix, networks: store.networks, includeUpcoming: store.includeUpcoming });
   } else if (tab === 'lines') lines.render({ store });
   else if (tab === 'bus') bus.render({ coord: tracker.estCoord ?? tracker.fix });
 }
@@ -1376,6 +1419,7 @@ document.addEventListener('keydown', (ev) => {
     ev.preventDefault();
     if (tab === 'map') {
       route.openStationJump('Jump to station on map', (stationId) => {
+        satMap.showSchematic();
         map.focusStation(stationId);
       });
     } else {
@@ -1462,11 +1506,19 @@ document.addEventListener('visibilitychange', () => {
 // A plain start (no page in the address) returns to the bus map if that is where the rider left off.
 if (!location.hash && store.onBus) history.replaceState(null, '', '#bus');
 
+// Small and bundled. Loaded up front so the first fare shown is already the official one.
+void loadMetroFares().then((ok) => {
+  if (ok && mapRoute) renderAll();
+});
 hydrateLastFix();
 setHapticsEnabled(store.hapticsEnabled);
 initMaterialWeb(document.body);
 gps.initPermissionMonitor();
 applyHashState();
+onWidgetGo((target) => {
+  navigate('here');
+  quickCommute(target);
+});
 
 // Build the menu and settings in quiet moments after the splash exits, so first paint never janks.
 const warmAfterSplash = (): void => {

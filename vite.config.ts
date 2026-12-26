@@ -14,6 +14,14 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // Station photos are too many to load up front. Each one stays offline once seen.
+        runtimeCaching: [
+          {
+            urlPattern: /\/photos\/.+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'station-photos', expiration: { maxEntries: 200 } },
+          },
+        ],
       },
     }),
   ],

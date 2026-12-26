@@ -31,6 +31,10 @@ import {
 
 const idx = buildIndex(network as NetworkData);
 
+/** The app's styles in the order app.css imports them. */
+const readAppCss = (): string =>
+  [...readFileSync('src/styles/app.css', 'utf8').matchAll(/@import '\.\/(.+?)';/g)].map(([, file]) => readFileSync(`src/styles/${file}`, 'utf8')).join('');
+
 describe('persistent store & legacy v1 migration', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -361,7 +365,7 @@ describe('operate-mode CSS token system', () => {
     expect(tokens).toContain('--md-sys-typescale-label-small-size: 11px');
     expect(tokens).toContain('--md-sys-typescale-headline-small-size: 24px');
 
-    const appCss = readFileSync('src/styles/app.css', 'utf8');
+    const appCss = readAppCss();
     expect(appCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(appCss).not.toMatch(/font-size:\s*\d/);
     expect(appCss).toContain('outline: 4px solid var(--focus)');
@@ -387,7 +391,7 @@ describe('operate-mode CSS token system', () => {
     expect(tokens).toContain('--md-sys-elevation-1');
     expect(tokens).toContain('--md-sys-elevation-3');
 
-    const appCss = readFileSync('src/styles/app.css', 'utf8');
+    const appCss = readAppCss();
     expect(appCss).toContain('md-ripple');
     expect(appCss).toContain('.gps-spin[hidden]');
     expect(appCss).toContain('.map-layer-pill');
@@ -465,7 +469,7 @@ describe('operate-mode CSS token system', () => {
   });
 
   it('includes full UA <dialog> resets on .picker-modal and .ticket-modal in app.css', () => {
-    const appCss = readFileSync('src/styles/app.css', 'utf8');
+    const appCss = readAppCss();
 
     const extractBlock = (selector: string): string => {
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

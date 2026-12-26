@@ -1,0 +1,247 @@
+/* ===== Exits and gates ===== */
+.leg-gate {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-snug);
+}
+.gate-change {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+.gate-change > span {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.gate-change > .gate-use {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.gate-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.gate-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container);
+  color: var(--ink);
+  text-align: left;
+  transition: background 200ms, color 200ms;
+}
+.gate-row[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.gate-no {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.gate-near {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  font-weight: var(--md-ref-typeface-weight-regular);
+  line-height: var(--lh-snug);
+}
+.gate-mine {
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+.gate-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 8px;
+}
+.gate-form-row > * {
+  min-height: 48px;
+}
+.gate-form input {
+  width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+.gate-foot {
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--lh-text);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== One-tap commute, my coach and the change screen ===== */
+.spot-btn {
+  flex: 1 1 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+.spot-btn[hidden] {
+  display: none;
+}
+.leg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.leg-acts .leg-stops {
+  flex: 1 1 100%;
+  order: 3;
+}
+.cp {
+  display: grid;
+  gap: 14px;
+}
+.cp-lead {
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-text);
+}
+.cp-train {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+}
+.cp-car {
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: color-mix(in srgb, var(--lc) 20%, var(--card-bg));
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-title-medium-size);
+}
+.cp-car:first-child {
+  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-extra-large);
+}
+.cp-car[aria-pressed="true"],
+.cp-car[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.chg-card {
+  gap: 16px;
+  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+}
+.chg-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chg-hd .sheet-close {
+  position: static;
+  flex: none;
+}
+.chg-hd h2 {
+  margin: 2px 0 0;
+  font-size: var(--md-sys-typescale-headline-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: var(--lh-tight);
+}
+.chg-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: chg;
+}
+.chg-step {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+  counter-increment: chg;
+}
+.chg-step::before {
+  content: counter(chg);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.chg-step b {
+  display: block;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--lh-snug);
+}
+.chg-step span {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  font-variant-numeric: tabular-nums;
+}
+.chg-next {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  border: 2px solid var(--lc);
+  background: color-mix(in srgb, var(--lc) 14%, var(--card-bg));
+}
+.chg-line {
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.chg-towards {
+  font-size: var(--md-sys-typescale-title-medium-size);
+}
+.chg-coach {
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.chg-go {
+  flex: none;
+  min-height: 60px;
+  font-size: var(--md-sys-typescale-title-medium-size);
+}
+.cp .sheet-close {
+  position: static;
+  flex: none;
+}
+.walk-timer-bar {
+  flex-wrap: wrap;
+}
+.walk-timer-acts {
+  flex-wrap: nowrap;
+}
+@media (max-width: 359px) {
+  .cells .val {
+    font-size: var(--md-sys-typescale-body-medium-size);
+  }
+}
+

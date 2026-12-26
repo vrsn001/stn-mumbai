@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TripAlarmPlugin.class);
         registerPlugin(NfcCardPlugin.class);
+        registerPlugin(GnssPlugin.class);
+        registerPlugin(HomeWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         useSmoothestRefreshRate();

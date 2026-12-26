@@ -1,0 +1,212 @@
+/* ===== Hopper + Rapido + Uber Parallel Unified Home Grid ===== */
+/* Clean 12px outer rail across every Home block */
+#v-here .where-to-pill {
+  min-height: 56px;
+  margin: 12px 12px 0;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: none;
+}
+#v-here .where-to-arrow {
+  width: 34px;
+  height: 34px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+}
+/* Kill outer white card box when live-card is idle (only showing Last Metro strip) */
+#v-here .live-card.is-idle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+/* Slim 1-line last-train strip with crisp dot (zero double box, exact 12px rail) */
+#v-here .night-banner.here-night,
+#v-here .live-card .night-banner.here-night {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 10px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid color-mix(in srgb, var(--hi) 30%, var(--md-sys-color-outline-variant));
+  background: color-mix(in srgb, var(--hi) 12%, var(--md-sys-color-surface-container-low));
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+}
+#v-here .night-banner.here-night::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--hi);
+}
+/* Sleek 50px Start GPS CTA aligned flush to the exact 12px rail */
+#v-here .acts {
+  padding: 10px 12px 0;
+  margin: 0;
+}
+#v-here .acts button.inv {
+  width: 100%;
+  margin: 0;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+#v-here .ride-cue {
+  margin: 8px 12px 0;
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+/* Unified borderless grouped Your trips card (zero Russian-doll nesting!) */
+#v-here .trips {
+  margin: 14px 12px 0;
+}
+#v-here .trips h2 {
+  margin: 0 0 8px 2px;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  letter-spacing: var(--tracking-tight);
+}
+#v-here .trip-list {
+  display: grid;
+  gap: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+  box-shadow: none;
+}
+#v-here .trip-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 13px 14px;
+  margin: 0;
+}
+#v-here .trip-card + .trip-card,
+#v-here .trip-card + .trip-add {
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 38%, transparent);
+}
+#v-here .trip-hd {
+  gap: 10px;
+  margin-bottom: 4px;
+}
+#v-here .trip-hd .qt-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+#v-here .trip-hd h3 {
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+#v-here .trip-edit {
+  min-height: 40px;
+  padding: 0 10px;
+  margin-right: -6px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+#v-here .trip-main {
+  margin-top: 2px;
+  padding-left: 44px;
+  gap: 10px;
+  align-items: center;
+}
+#v-here .trip-stops {
+  gap: 4px;
+}
+#v-here .trip-stop {
+  padding-left: 18px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-tight);
+}
+#v-here .trip-stop::before {
+  width: 8px;
+  height: 8px;
+  left: 2px;
+  top: 0.34em;
+}
+#v-here .trip-stop:not(.is-end)::after {
+  left: 5px;
+  top: calc(0.34em + 10px);
+  bottom: calc(-4px - 0.18em);
+}
+#v-here .trip-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+#v-here .share-eta-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+#v-here .trip-go {
+  min-height: 40px;
+  padding: 0 14px;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  box-shadow: none;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+#v-here .trip-facts {
+  margin-top: 6px;
+  padding-left: 44px;
+  gap: 2px 8px;
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+/* Clean flush Add a place row inside the same unified group */
+#v-here .trip-add {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 12px;
+  min-height: 48px;
+}
+#v-here .trip-add button {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+@media (min-width: 1024px) {
+  #v-here .where-to-pill,
+  #v-here .night-banner.here-night,
+  #v-here .acts,
+  #v-here .trips,
+  #v-here .ride-cue {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  #v-here .acts {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

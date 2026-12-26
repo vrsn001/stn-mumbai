@@ -1,0 +1,363 @@
+/* ==========================================================================
+   Spherical / Pill Rapido-Hopper Polish & Flagship Next-Trains Card
+   ========================================================================== */
+.start-btn,
+.btn-primary,
+.trip-card .btn,
+.search-pill,
+.where-pill,
+.alarm-acts button,
+.sn-ping,
+.bus-spot-btn,
+.route-quick-chip {
+  border-radius: var(--md-sys-shape-corner-full);
+  padding-inline: 18px;
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    box-shadow var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.start-btn:active,
+.btn-primary:active,
+.trip-card .btn:active,
+.home-recent:active,
+.search-pill:active,
+.where-pill:active,
+.alarm-acts button:active,
+.ln-tt:active,
+.bus-sched span:active,
+.sn-ping:active,
+.bus-spot-btn:active,
+.route-quick-chip:active {
+  transform: scale(0.97);
+}
+
+.home-recent {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 12px 18px;
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.ln-tt {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 12px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.bus-sched {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bus-sched span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.search-pill,
+.where-pill {
+  padding-block: 10px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.alarm-acts button {
+  min-height: 40px;
+  padding-block: 8px;
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.sn-ping,
+.bus-spot-btn {
+  min-height: 38px;
+  padding-block: 6px;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.route-quick-chip {
+  min-height: 40px;
+  padding-block: 8px;
+}
+
+/* Tighten Station Sheet "Next trains" into a flagship Pixel transit card */
+.sheet-next {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sn-row {
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.sn-head {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.sn-deps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sn-dep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.sn-dep b {
+  font-weight: var(--md-ref-typeface-weight-bold);
+  color: var(--ink);
+}
+
+.sn-eta {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+/* Final cascade locks (override Hopper block above cleanly) */
+/* Tight, modern STN. wordmark with signature transit-yellow dot */
+.top-row {
+  gap: 4px;
+  padding-inline: 6px 12px;
+}
+.top .brand {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  padding: 4px 4px 4px 0;
+  margin-right: auto;
+  font-variation-settings: "ROND" 100;
+}
+.top .brand .brand-dot {
+  color: var(--hi);
+  margin-left: 1px;
+}
+/* Liquid-glass iOS Metro | Local segmented pill (zero drop shadow, GPU water glide) */
+.ride-switch {
+  --drag-p: 0;
+  --drag-sx: 1;
+  --drag-sy: 1;
+  max-width: 248px;
+  width: calc(100% - 32px);
+  margin: 2px auto 10px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 78%, transparent);
+  box-shadow: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+:root[data-theme="dark"] .ride-switch,
+:root[data-theme="amoled"] .ride-switch {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 72%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  box-shadow: none;
+}
+.ride-switch::before {
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
+  box-shadow: none;
+  transform-origin: center;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  transition: transform 360ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  will-change: transform;
+}
+:root[data-theme="dark"] .ride-switch::before,
+:root[data-theme="amoled"] .ride-switch::before {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, var(--md-sys-color-surface-container-highest));
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent);
+  box-shadow: none;
+}
+.ride-switch[data-mode="metro"]::before {
+  left: 3px;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+}
+.ride-switch[data-mode="local"]::before {
+  left: 3px;
+  transform: translate3d(100%, 0, 0) scale(1, 1);
+}
+.ride-switch.is-flowing[data-mode="metro"]::before {
+  animation: liquid-to-metro 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ride-switch.is-flowing[data-mode="local"]::before {
+  animation: liquid-to-local 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes liquid-to-local {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  42% { transform: translate3d(52%, 0, 0) scale(1.14, 0.92); }
+  76% { transform: translate3d(103%, 0, 0) scale(0.985, 1.015); }
+  100% { transform: translate3d(100%, 0, 0) scale(1, 1); }
+}
+@keyframes liquid-to-metro {
+  0% { transform: translate3d(100%, 0, 0) scale(1, 1); }
+  42% { transform: translate3d(48%, 0, 0) scale(1.14, 0.92); }
+  76% { transform: translate3d(-3%, 0, 0) scale(0.985, 1.015); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+.ride-switch.dragging::before {
+  animation: none;
+  transition: none;
+  left: 3px;
+  transform: translate3d(calc(var(--drag-p, 0) * 100%), 0, 0) scale(var(--drag-sx, 1), var(--drag-sy, 1));
+}
+.ride-switch button {
+  min-height: 38px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  color: var(--md-sys-color-on-surface-variant);
+  transition:
+    color 240ms var(--md-sys-motion-easing-emphasized-decel),
+    transform var(--dur-instant) var(--md-sys-motion-easing-standard);
+}
+.ride-switch button.on {
+  color: var(--md-sys-color-on-surface);
+}
+.ride-switch.dragging button[data-ride="metro"] {
+  transition: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc((1 - var(--drag-p, 0)) * 100%), var(--md-sys-color-on-surface-variant));
+}
+.ride-switch.dragging button[data-ride="local"] {
+  transition: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--drag-p, 0) * 100%), var(--md-sys-color-on-surface-variant));
+}
+.ride-switch button:active {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-switch.is-flowing::before {
+    animation: none;
+  }
+  .ride-switch::before {
+    transition-duration: 1ms;
+  }
+}
+/* Hero "Where are you going?" M3 Expressive search pill */
+.where-to-pill {
+  min-height: 60px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-2);
+}
+.where-to-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+/* Soft tonal "+ Add a place" pill card (replaces wireframe dashed box) */
+.trip-add {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  min-height: 68px;
+  padding: 12px 16px;
+}
+/* Horizontal rounded recent chips polish */
+.home-recents {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+}
+html,
+.main {
+  scroll-padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--dur-instant);
+}
+button.map-nearby-main:active:not(:disabled),
+.ln-tt:active,
+.bus-sched span:active {
+  transform: none;
+}
+.top .gps {
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+.top .gps:active {
+  transform: scale(0.95);
+  transition-duration: var(--dur-instant);
+}
+.ticket-link,
+.home-recent,
+.where-to-pill,
+.trip-card,
+.recent-chip,
+.route-quick-chip,
+.credit-link {
+  position: relative;
+  overflow: hidden;
+}
+.sn-ping,
+.bus-spot-btn {
+  min-height: 40px;
+  padding: 8px 18px;
+}
+.bus-sched {
+  margin-top: 0;
+}
+.sn-dep {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+}
+@media (min-width: 390px) {
+  .sn-dep {
+    flex-wrap: nowrap;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+}
+

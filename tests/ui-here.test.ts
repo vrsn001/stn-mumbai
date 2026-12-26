@@ -421,7 +421,7 @@ describe('Here View (here.ts)', () => {
     expect(container.querySelector<HTMLElement>('.corridor-bar')?.hidden).toBe(true);
     expect(container.querySelector('.cell-dist-lab')?.textContent).toBe('To station');
     expect(container.querySelector('[data-action="toggle-gps"]')?.textContent).toBe('Stop GPS');
-    expect(container.querySelector('[data-action="act-third"]')?.textContent).toBe('Demo ride');
+    expect(container.querySelector('[data-action="act-third"] .act-t')?.textContent).toBe('Demo ride');
     expect((container.querySelector('.acts') as HTMLElement).hidden).toBe(true);
 
     container.querySelector<HTMLButtonElement>('[data-action="toggle-gps"]')!.click();
@@ -444,7 +444,7 @@ describe('Here View (here.ts)', () => {
       nowMs: 3_000,
     });
 
-    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('Resume estimate');
+    expect(container.querySelector('.acts [data-action="act-third"] .act-t')?.textContent).toBe('Resume estimate');
     expect(container.querySelector('.alarm')?.textContent).toContain('Leg 2 of 2 · Final stop · BKC');
     expect(container.querySelector('[data-action="next-leg"]')).toBeNull();
     expect(container.querySelector('[data-action="clear-alarm"]')).not.toBeNull();
@@ -470,7 +470,7 @@ describe('Here View (here.ts)', () => {
       alarm: evaluateTripAlarm(idx, null, null, false, demoTracker),
       nowMs: 1_000,
     });
-    expect(container.querySelector('.acts [data-action="act-third"]')?.textContent).toBe('Stop demo');
+    expect(container.querySelector('.acts [data-action="act-third"] .act-t')?.textContent).toBe('Stop demo');
 
     here.destroy();
   });

@@ -1,0 +1,258 @@
+/* ===== Opening and closing =====
+   Overlays slide in and out with transitions. `allow-discrete` keeps a closed dialog painted
+   until it has left; older browsers simply show and hide it. */
+.sheet,
+.picker-modal,
+.ticket-modal,
+.settings-modal,
+.drawer,
+.subpage {
+  --leave: 200ms var(--md-sys-motion-easing-emphasized-accel);
+  --enter: 360ms var(--md-sys-motion-easing-emphasized-decel);
+  pointer-events: none;
+  transition: opacity var(--leave), transform var(--leave), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.sheet,
+.picker-modal,
+.ticket-modal,
+.settings-modal {
+  opacity: 0;
+}
+.sheet:is([open], .on),
+.picker-modal:is([open], .on),
+.ticket-modal:is([open], .on),
+.settings-modal:is([open], .on),
+.drawer:is([open], .on),
+.subpage:is([open], .on) {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms linear, transform var(--enter), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.sheet .p,
+.settings-modal .set-card,
+.ticket-modal .ticket-card,
+.drawer .drawer-card,
+.subpage .subpage-card {
+  transition: transform var(--leave), opacity var(--leave);
+}
+.sheet .p,
+.settings-modal .set-card {
+  transform: translateY(min(100%, 320px));
+}
+.ticket-modal .ticket-card {
+  transform: translateY(24px) scale(0.96);
+}
+.picker-modal {
+  transform: translateY(32px);
+}
+.drawer .drawer-card {
+  transform: translateX(-104%);
+}
+.subpage .subpage-card {
+  transform: translateX(56px);
+  opacity: 0;
+}
+.picker-modal:is([open], .on) {
+  transform: none;
+}
+.sheet:is([open], .on) .p,
+.settings-modal:is([open], .on) .set-card,
+.ticket-modal:is([open], .on) .ticket-card,
+.drawer:is([open], .on) .drawer-card,
+.subpage:is([open], .on) .subpage-card {
+  transform: none;
+  opacity: 1;
+  transition: transform var(--enter), opacity 200ms linear;
+}
+:is(.sheet, .drawer, .subpage)::backdrop {
+  opacity: 0;
+  transition: opacity 200ms linear, display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+:is(.sheet, .drawer, .subpage)[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet:is([open], .on),
+  .picker-modal:is([open], .on),
+  .ticket-modal:is([open], .on),
+  .settings-modal:is([open], .on),
+  :is(.sheet, .drawer, .subpage)[open]::backdrop {
+    opacity: 0;
+  }
+  .sheet:is([open], .on) .p,
+  .settings-modal:is([open], .on) .set-card {
+    transform: translateY(min(100%, 320px));
+  }
+  .ticket-modal:is([open], .on) .ticket-card {
+    transform: translateY(24px) scale(0.96);
+  }
+  .picker-modal:is([open], .on) {
+    transform: translateY(32px);
+  }
+  .drawer:is([open], .on) .drawer-card {
+    transform: translateX(-104%);
+  }
+  .subpage:is([open], .on) .subpage-card {
+    transform: translateX(56px);
+    opacity: 0;
+  }
+}
+
+/* Folds grow and shrink instead of jumping. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 260ms var(--md-sys-motion-easing-emphasized-decel), content-visibility 260ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* Snackbars fade out too. */
+.toast {
+  opacity: 0;
+  transition: opacity 180ms linear, display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+.toast.on {
+  opacity: 1;
+}
+
+.warm .splash {
+  display: none;
+}
+
+@media print {
+  .top,
+  .tabs,
+  .sw-toast,
+  .mctl,
+  .map-key-wrap,
+  .map-route-card,
+  .map-pick-pill,
+  .map-nearby,
+  .legend,
+  .acts,
+  .route-acts,
+  .sheet,
+  .picker-modal,
+  .ticket-modal,
+  .boom,
+  .toast {
+    display: none !important;
+  }
+  body,
+  .main {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    background: var(--white);
+    color: var(--fixed-ink);
+  }
+  #v-route.on {
+    display: block !important;
+  }
+  #v-route .form {
+    position: static !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--fixed-ink) !important;
+  }
+  .leg {
+    break-inside: avoid;
+  }
+}
+
+/* Bus stops */
+.bus-pin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.bus-dist {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+.bus-stop-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--md-sys-typescale-title-large-size);
+  overflow-wrap: anywhere;
+}
+.bus-stops {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.bus-stops li {
+  position: relative;
+}
+.bus-stops li::before,
+.bus-stops li::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  width: 2px;
+  background: var(--bus-line);
+  top: 0;
+  bottom: 0;
+}
+.bus-stops li:first-child::before {
+  top: 50%;
+}
+.bus-stops li:last-child::before {
+  bottom: 50%;
+}
+.bus-stops li::after {
+  left: 5px;
+  top: calc(50% - 5px);
+  bottom: auto;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--bus-line);
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-low);
+}
+.bus-stops button {
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 8px 4px 30px;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+/* The alarm card opens and closes in place, so the page below it slides instead of jumping. */
+.alarm {
+  overflow: clip;
+  transition: height 340ms var(--md-sys-motion-easing-emphasized), padding 340ms var(--md-sys-motion-easing-emphasized),
+    opacity 220ms, display 340ms allow-discrete;
+}
+.alarm.active {
+  animation: none;
+}
+.alarm[hidden] {
+  height: 0;
+  padding-block: 0;
+  opacity: 0;
+}
+@starting-style {
+  .alarm:not([hidden]) {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+}
+

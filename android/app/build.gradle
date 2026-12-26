@@ -7,6 +7,14 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// One version number for the website and the app.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+
+// The upload key lives outside the project. This file says where, and is never committed.
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
 android {
     namespace = "in.stnmumbai.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -14,8 +22,8 @@ android {
         applicationId "in.stnmumbai.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.5.0"
+        versionCode 17
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,8 +31,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keyFile.exists()) {
+            upload {
+                storeFile file(key['storeFile'])
+                storePassword key['storePassword']
+                keyAlias key['keyAlias']
+                keyPassword key['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            // -PlocalTest signs like a debug build, so a phone with the test app keeps its data.
+            if (project.hasProperty('localTest')) signingConfig = signingConfigs.debug
+            else if (keyFile.exists()) signingConfig = signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

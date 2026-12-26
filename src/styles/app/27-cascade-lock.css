@@ -1,0 +1,89 @@
+/* ===== Cascade lock: final visual polish ===== */
+
+/* 1. Here late-night banner: tonal card so Start GPS stays the single yellow CTA.
+ * Inset 3px accent stripe via box-shadow hugs the rounded corners cleanly. */
+.night-banner.here-night,
+.live-card .night-banner.here-night {
+  margin: 8px 12px 0;
+  padding: 10px 14px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--hi) 42%, var(--md-sys-color-outline-variant));
+  box-shadow: inset 3px 0 0 var(--hi);
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+/* 2. Flatten outer .trip-add wrapper so + Add a place is one clean tonal pill */
+.trip-add {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  min-height: auto;
+}
+
+/* 3. Keep Lines toggle pills symmetrical and single-line */
+.ln-toggles button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  white-space: nowrap;
+  flex: 1 1 0;
+  text-align: center;
+}
+
+/* 4. Drawer brand dot matches header STN. wordmark */
+.drawer-hd .brand-dot,
+.drawer-title .brand-dot {
+  color: var(--hi);
+  margin-left: 1px;
+}
+
+/* 5. Compact 1-tap ETA share pill on saved trip cards */
+.share-eta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--md-sys-motion-spring),
+    background-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+.share-eta-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.share-eta-btn:hover {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+.share-eta-btn:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.share-eta-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  transition-duration: var(--dur-instant);
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-eta-btn {
+    transition: none;
+  }
+}
+

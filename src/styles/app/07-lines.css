@@ -1,0 +1,118 @@
+/* ==========================================================================
+   Tab 4: LINES & Status Badges
+   ========================================================================== */
+
+.ln-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: var(--b);
+  background: var(--surface-2);
+}
+
+.ln-toggles button {
+  min-height: 46px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  padding: 8px 12px;
+  flex: 1 1 220px;
+}
+
+.ln-toggles button.on {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.ln {
+  border-bottom: var(--b);
+}
+
+.ln > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  border: 0;
+  text-align: left;
+  padding: 0;
+  min-height: 64px;
+  border-radius: 0;
+  text-transform: none;
+}
+
+.ln .sw {
+  align-self: stretch;
+  width: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--md-ref-typeface-weight-bold);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  text-transform: uppercase;
+  flex: none;
+}
+
+.ln .nm {
+  flex: 1;
+  padding: 10px 0;
+}
+
+.ln .nm b {
+  display: block;
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.ln .nm > span {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--mut);
+}
+
+.ln .ct {
+  padding: 0 14px;
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.ln .list {
+  display: none;
+  border-top: var(--b);
+}
+
+.ln.open .list {
+  display: block;
+}
+
+.ln .list .row {
+  padding-left: 24px;
+  break-inside: avoid;
+}
+
+.status-badge {
+  display: inline-block;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  padding: 2px 6px;
+  border: var(--b2);
+  border-radius: 8px;
+  margin-left: 6px;
+  line-height: var(--lh-tight);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.status-badge.upcoming {
+  background: var(--warn);
+  color: var(--fixed-ink);
+}
+
+.status-badge.suspended {
+  background: var(--err);
+  color: var(--fixed-ink);
+}
+
+.status-badge.partial {
+  background: var(--hi);
+  color: var(--fixed-ink);
+}
+

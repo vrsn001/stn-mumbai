@@ -73,7 +73,8 @@ describe('everyday Mumbai tools', () => {
     expect(lastTrainBanner(at(22, 29), ['WR'])).toBeNull();
     expect(lastTrainBanner(at(22, 30), ['WR'])).toMatch(/Western typically ~12:45 AM, about 2 h 15 min left/);
     expect(lastTrainBanner(at(0, 10), ['WR'])).toMatch(/about 35 min left/);
-    expect(lastTrainBanner(at(0, 45), ['WR'])).toMatch(/likely gone/);
+    expect(lastTrainBanner(at(0, 45), ['WR'])).toMatch(/leaving now/);
+    expect(lastTrainBanner(at(1, 0), ['WR'])).toMatch(/likely gone/);
     expect(lastTrainBanner(at(3, 0), ['WR'])).toMatch(/likely gone/);
     expect(lastTrainBanner(at(5, 0), ['WR'])).toBeNull();
     // Early finishers warn before 22:30, and the earliest line on a route wins.

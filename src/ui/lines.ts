@@ -31,6 +31,22 @@ export interface LinesController {
   destroy: () => void;
 }
 
+/** Branches of one railway share a name, so the branch goes in the title. */
+const CORRIDOR: Record<string, string> = {
+  CR: 'Main',
+  CRK: 'Karjat–Khopoli',
+  CRX: 'Kasara',
+  HR: 'Panvel',
+  HRW: 'Goregaon',
+  THR: 'Vashi',
+  THR2: 'Juinagar link',
+};
+
+function lineTitle(line: IndexedLine): string {
+  const name = shortLineName(line.name).replace(/\s*\(.*\)$/, '');
+  return CORRIDOR[line.id] ? `${name.replace(/ (Railway|Line)$/, '')} · ${CORRIDOR[line.id]}` : name;
+}
+
 function statusBadge(line: IndexedLine): string {
   switch (line.status) {
     case 'upcoming':
@@ -116,7 +132,14 @@ export function mountLines(
               : '';
           const ttRow =
             isOpen && tt
-              ? `<div class="ln-tt"><span>First ~${esc(tt.firstTrain === '—' ? '—' : formatHHMM12(tt.firstTrain))}</span><span>Last ~${esc(tt.lastTrain === '—' ? '—' : formatHHMM12(tt.lastTrain))}</span><span>Peak ${esc(tt.peakEveryMin)}</span><span>Off-peak ${esc(tt.offPeakEveryMin)}</span>${tt.note ? `<span class="ln-tt-note">${esc(tt.note)} · approx.</span>` : '<span class="ln-tt-note">Typical band · check board</span>'}${liveSpan}</div>`
+              ? `<dl class="ln-times">${[
+                  ['First train', tt.firstTrain === '—' ? '—' : `~${formatHHMM12(tt.firstTrain)}`],
+                  ['Last train', tt.lastTrain === '—' ? '—' : `~${formatHHMM12(tt.lastTrain)}`],
+                  ['Peak, every', tt.peakEveryMin],
+                  ['Off-peak, every', tt.offPeakEveryMin],
+                ]
+                  .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`)
+                  .join('')}</dl><p class="ln-times-note">${esc(tt.note ? `${tt.note} Typical times, so check the board.` : 'Typical times. Check the platform board.')}</p>${liveSpan}`
               : '';
           const stops = isOpen
             ? line.stations
@@ -146,7 +169,7 @@ export function mountLines(
             <div class="ln${isOpen ? ' open' : ''}" data-line-id="${esc(line.id)}" style="--lc:${esc(line.color)}">
               <button type="button" data-focus-key="line-${esc(line.id)}" aria-expanded="${isOpen}" aria-controls="${esc(listId)}">
                 <span class="sw" style="background:${esc(line.color)};color:${lumContrast(line.color)}">${esc(line.code)}</span>
-                <span class="nm"><b class="ln-title-row">${esc(shortLineName(line.name))}${statusBadge(line)}${liveBadge}</b><span>${esc(first)} – ${esc(lastName)}</span></span>
+                <span class="nm"><b class="ln-title-row">${esc(lineTitle(line))}${statusBadge(line)}${liveBadge}</b><span>${esc(first)} – ${esc(lastName)}</span></span>
                 <span class="ct" aria-label="${line.stations.length} stations">${line.stations.length}</span>
               </button>
               <div class="list" id="${esc(listId)}">${noteBanner}${stationRows}</div>

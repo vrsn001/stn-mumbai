@@ -387,7 +387,7 @@ export const GEO_WATER_LABELS: readonly GeoLabel[] = [
   { id: 'label-vasai-creek', lines: ['Vasai Creek'], x: 205, y: -790, lineHeightEm: 1.2 },
   { id: 'label-thane-creek', lines: ['Thane', 'Creek'], x: 446, y: -268, lineHeightEm: 1.2 },
   { id: 'label-mumbai-harbour', lines: ['Mumbai', 'Harbour'], x: 315, y: 242, lineHeightEm: 1.2 },
-  { id: 'label-mahim-bay', lines: ['Mahim Bay'], x: -108, y: -116, lineHeightEm: 1.2 },
+  { id: 'label-mahim-bay', lines: ['Mahim Bay'], x: -150, y: -52, lineHeightEm: 1.2 },
   { id: 'label-back-bay', lines: ['Back Bay'], x: -86, y: 316, lineHeightEm: 1.2 },
 ];
 

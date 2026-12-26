@@ -1,0 +1,145 @@
+/* ===== Option A+ balanced M3 header (brand left, slim GPS + icon Ticket right) ===== */
+.top-row {
+  gap: 8px;
+  padding-inline: 8px 12px;
+}
+.top .brand {
+  margin-right: auto;
+}
+.top .gps {
+  flex: 0 1 auto;
+  margin-right: 0;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+.top .gps.is-err {
+  color: var(--warn);
+  background: var(--md-sys-color-surface-container-high);
+}
+.top .gps .dot.err {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+.top .ticket-btn {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: var(--md-sys-shape-corner-full);
+  flex: none;
+}
+.top .ticket-btn span:not(.msr) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .top .gps {
+    margin-right: 0;
+  }
+}
+
+/* ===== Settings Back header breathing room ===== */
+.set-hdr {
+  gap: 12px;
+}
+.set-hdr-btn {
+  padding: 0 8px;
+}
+
+/* ===== Swiggy/Zepto editorial Home footer + Rapido left-aligned Drawer credit ===== */
+.home-foot {
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+  margin: 20px auto 0;
+  padding: 0 16px 32px;
+}
+.home-foot .foot-skyline {
+  margin-bottom: 12px;
+}
+.foot-tagline {
+  margin: 0;
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.72;
+}
+.foot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.foot-meta .credit-name {
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+.foot-meta .credit-link {
+  min-height: 32px;
+  margin-top: 0;
+  padding: 0 0 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  gap: 3px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  text-decoration: underline;
+  text-decoration-color: var(--md-sys-color-outline-variant);
+  text-underline-offset: 3px;
+}
+.foot-meta .credit-link svg {
+  width: 14px;
+  height: 14px;
+}
+.drawer-card .app-credit {
+  align-items: flex-start;
+  text-align: left;
+  margin: auto 0 0;
+  padding: 16px 16px 8px;
+  gap: 2px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.drawer-card .credit-line {
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+.drawer-card .credit-name {
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+.drawer-card .credit-link {
+  min-height: 30px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+  gap: 3px;
+  text-decoration: underline;
+  text-decoration-color: var(--md-sys-color-outline-variant);
+  text-underline-offset: 3px;
+}
+.drawer-card .credit-link svg {
+  width: 13px;
+  height: 13px;
+}
+

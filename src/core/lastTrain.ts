@@ -1,4 +1,6 @@
 import { lastTrainBanner, lineTimetable } from './everyday';
+import { formatHHMM12 } from './time';
+import { finalDepartureMin } from './timetable';
 
 export const LAST_TRAIN_WINDOW_MIN = 90;
 
@@ -132,6 +134,30 @@ export function lastTrainCountdown(
   });
 
   return `${prefix} · ${parts.join(' · ')}`;
+}
+
+/**
+ * One-line last-train warning for a planned trip. The line that finishes first decides, because
+ * missing it breaks the trip. Null while there is still plenty of time.
+ */
+export function lastTrainStrip(now: Date, lineIds: readonly string[]): string | null {
+  const banner = lastTrainBanner(now, lineIds);
+  if (!banner) return null;
+  const nowMin = nowServiceMinutes(now);
+  const first = lineIds
+    .flatMap((id) => {
+      const last = toServiceMinutes(lineTimetable(id)?.lastTrain ?? '');
+      return last === null ? [] : [{ id, last }];
+    })
+    .sort((a, b) => a.last - b.last)[0];
+  if (!first) return null;
+  const name = lineDisplayLabel(first.id) ?? first.id;
+  const at = formatHHMM12(lineTimetable(first.id)!.lastTrain);
+  const left = first.last - nowMin;
+  if (left <= 0 && (finalDepartureMin(first.id) ?? 0) > nowMin) return `${name} last trains are leaving now`;
+  if (left <= 0) return `${name} last train (~${at}) has likely gone`;
+  const mins = left < 60 ? `${left}m` : `${Math.floor(left / 60)}h ${left % 60}m`;
+  return `Last ${name} ~${at} · ${mins} left`;
 }
 
 /** Concise commuter-facing line name for banners and ETA shares (e.g. `L2A` -> `"Metro 2A"`). */

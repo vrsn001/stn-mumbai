@@ -189,10 +189,14 @@ export function mountCoachGuide(dialogEl: HTMLElement): CoachGuideController {
       ? `← Front (${spec.townEnd})`
       : `Front (${spec.outerEnd}) →`;
 
-    const linePills = COACH_LINE_SPECS.map(
-      (s) =>
-        `<button type="button" class="cg-pill${s.id === spec.id ? ' on' : ''}" data-cg-line="${s.id}" aria-pressed="${s.id === spec.id}">${escHtml(s.label)}</button>`,
-    ).join('');
+    const pill = (s: CoachLineSpec): string =>
+        `<button type="button" class="cg-pill${s.id === spec.id ? ' on' : ''}" data-cg-line="${s.id}" aria-pressed="${s.id === spec.id}">${escHtml(s.label.replace(/^Metro /, ''))}</button>`;
+    const linePills = (['metro', 'local'] as const)
+      .map(
+        (group) =>
+          `<div class="cg-line-row"><span class="cg-line-lab">${group === 'metro' ? 'Metro' : 'Local'}</span>${COACH_LINE_SPECS.filter((s) => s.group === group).map(pill).join('')}</div>`,
+      )
+      .join('');
 
     const roleBtn = (r: HighlightRole, lbl: string) =>
       `<button type="button" class="coach-fbtn${role === r ? ' on' : ''}" data-cg-role="${r}" aria-pressed="${role === r}">${lbl}</button>`;

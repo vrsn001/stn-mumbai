@@ -9,7 +9,9 @@ import {
   stepFreeNote,
 } from '../core/everyday';
 import { MY_GATE_MAX, changeGateNote, myGate, setMyGate, stationGates } from '../core/gates';
+import { floodAtStation } from '../core/floodRisk';
 import { lumContrast } from '../core/geo';
+import { loadStationPhotos, stationPhoto } from '../core/stationPhotos';
 import type { LocateOptions } from '../core/locate';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
 import type { TrackerState, TravelDir } from '../core/tracker';
@@ -151,7 +153,9 @@ export function mountSheet(
         <div class="lab sheet-sub"></div>
         <div class="big" id="sheetStationName"></div>
         <div class="lines sheet-lines" style="margin-top:8px"></div>
+        <button type="button" class="sheet-thumb" data-sheet-action="photo" aria-label="See the station photo" hidden><img alt="" decoding="async"></button>
       </div>
+      <div class="sheet-chips" hidden></div>
       ${tabsHtml(
         'station',
         [
@@ -179,6 +183,9 @@ export function mountSheet(
   const pinBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="pin"]')!;
   const hereBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="here"]')!;
   const dirGridEl = dialogEl.querySelector<HTMLElement>('.dir-grid')!;
+  const thumbEl = dialogEl.querySelector<HTMLButtonElement>('.sheet-thumb')!;
+  const thumbImg = thumbEl.querySelector('img')!;
+  const chipsEl = dialogEl.querySelector<HTMLElement>('.sheet-chips')!;
   const nextTrainsEl = dialogEl.querySelector<HTMLElement>('.sheet-next')!;
   const cardEl = dialogEl.querySelector<HTMLElement>('.p')!;
   const homeBtn = dialogEl.querySelector<HTMLButtonElement>('[data-sheet-action="home"]')!;
@@ -432,6 +439,31 @@ export function mountSheet(
     closeDialogSafe(dialogEl);
   };
 
+  const photoHtml = (p: NonNullable<ReturnType<typeof stationPhoto>>, name: string): string =>
+    `<figure class="sheet-photo"><img src="${esc(p.src)}" alt="${esc(name)} station" decoding="async"><figcaption>Photo: <a href="${esc(p.page)}" target="_blank" rel="noopener noreferrer">${esc(p.author)}</a>, ${p.licenceUrl ? `<a href="${esc(p.licenceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.licence)}</a>` : esc(p.licence)}, cropped</figcaption></figure>`;
+
+  /** The list of photos is loaded once; the first station opened gets its picture a moment later. */
+  const showPhoto = (stationId: string): void => {
+    const photo = stationPhoto(stationId);
+    thumbEl.hidden = !photo;
+    hdEl.classList.toggle('has-photo', Boolean(photo));
+    if (photo) {
+      if (!thumbImg.src.endsWith(photo.src)) thumbImg.src = photo.src;
+      return;
+    }
+    void loadStationPhotos().then((fresh) => {
+      const late = fresh && currentStationId === stationId && isDialogOpen(dialogEl) ? stationPhoto(stationId) : null;
+      if (!late) return;
+      showPhoto(stationId);
+      guideEl.insertAdjacentHTML('afterbegin', photoHtml(late, idx.stationMap.get(stationId)?.name ?? ''));
+    });
+  };
+  // A photo that cannot load leaves no broken picture behind.
+  thumbImg.addEventListener('error', () => {
+    thumbEl.hidden = true;
+    hdEl.classList.remove('has-photo');
+  });
+
   const open = (stationId: string, ctx: SheetOpenContext = {}): void => {
     const station = idx.stationMap.get(stationId);
     if (!station) return;
@@ -467,6 +499,16 @@ export function mountSheet(
     pinBtn.textContent = ctx.pinned ? 'Unpin' : 'Pin';
     pinBtn.setAttribute('aria-pressed', String(Boolean(ctx.pinned)));
 
+    const flood = floodAtStation(stationId);
+    const named = stationGates(stationId).filter((g) => g.near && !g.closed);
+    chipsEl.innerHTML = [
+      flood ? `<span class="sheet-chip is-flood">${flood.level === 'high' ? 'High waterlogging' : 'Waterlogging'} risk · ${esc(flood.spot.name)}</span>` : '',
+      ...named.slice(0, 3).map((g) => `<button type="button" class="sheet-chip" data-sheet-action="exits"><b>${esc(g.no)}</b>${esc(g.near)}</button>`),
+      named.length > 3 ? `<button type="button" class="sheet-chip" data-sheet-action="exits">All ${named.length} exits</button>` : '',
+    ].join('');
+    chipsEl.hidden = !flood && named.length === 0;
+    showPhoto(stationId);
+
     const guideBits: string[] = [];
     const local = ctx.showLocalNames ? localLabel(stationId) : null;
     if (local) guideBits.push(`<div class="local-name">${esc(local)}</div>`);
@@ -494,6 +536,8 @@ export function mountSheet(
         `<details class="info-fold"><summary><span class="info-answer">Lifts, stairs and toilets</span></summary><div class="info-body">${esc(stepFreeNote())}</div></details>`,
       );
     }
+    const photo = stationPhoto(stationId);
+    if (photo) guideBits.unshift(photoHtml(photo, station.name));
     guideEl.innerHTML = guideBits.join('') || '<div>No extra details for this station yet.</div>';
     renderExits(stationId);
     selectTab(dialogEl, 'station', 'go');
@@ -598,6 +642,12 @@ export function mountSheet(
     switch (action) {
       case 'here':
         renderDirGrid('first');
+        break;
+      case 'exits':
+        selectTab(dialogEl, 'station', 'exits');
+        break;
+      case 'photo':
+        selectTab(dialogEl, 'station', 'info');
         break;
       case 'alarm':
         void requestNotificationPermission();

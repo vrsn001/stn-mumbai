@@ -1,0 +1,1383 @@
+/* ==========================================================================
+   Fixed World-Space Map Labels + Solid Lightweight Android Material 3 Pills
+   ========================================================================== */
+
+/* Labels stay permanently pinned to station world coords — zero shifting/flipping on zoom,
+   while staying crisp and readable across phone overview, tablet, and desktop views. */
+#svg .geo-label {
+  font-size: calc(var(--md-sys-typescale-label-small-size) * clamp(0.9, var(--k, 1) * 0.92, 2.2));
+  letter-spacing: var(--tracking-wide);
+}
+
+#svg .lbl {
+  font-size: calc(var(--md-sys-typescale-label-medium-size) * clamp(0.85, var(--k, 1) * 0.92, 2.2));
+  stroke-width: calc(3.2px * clamp(0.85, var(--k, 1) * 0.85, 2));
+  transition: opacity 160ms var(--md-sys-motion-easing-standard);
+}
+
+#svg .lbl.minor {
+  font-size: calc(var(--md-sys-typescale-label-small-size) * clamp(0.85, var(--k, 1) * 0.88, 1.85));
+  font-weight: var(--md-ref-typeface-weight-medium);
+  stroke-width: calc(2.8px * clamp(0.8, var(--k, 1) * 0.8, 1.7));
+}
+
+#svg .geo-land {
+  stroke-width: calc(1.3px * clamp(0.85, var(--k, 1) * 0.75, 1.8));
+}
+
+/* Interactive GPS retry/permission bar & recovery modal */
+.map-nearby.empty:not(:disabled) {
+  cursor: pointer;
+  color: var(--ink);
+  opacity: 1;
+}
+
+.map-nearby.empty.is-err {
+  border-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-error);
+}
+
+.loc-help {
+  padding: 12px 20px 20px;
+}
+
+.loc-help-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.loc-help-hd h3 {
+  margin: 0;
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.loc-help-close {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+
+.loc-help-lead {
+  margin: 0 0 12px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-text);
+  color: var(--mut);
+}
+
+.loc-help-steps {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-text);
+}
+
+.loc-help-acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.loc-help-acts button {
+  flex: 1 1 140px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+
+.loc-help-acts button.inv {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+/* Alarm exit gate guide, interactive coach finder, corridor status tags, and M3 pin dialog */
+.boom-exit {
+  margin-top: 8px;
+  padding: 8px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  max-width: 92vw;
+}
+
+.boom-exit[hidden] {
+  display: none;
+}
+
+.coach-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coach-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.coach-fbtn {
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--mut);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.coach-fbtn.on {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+  border-color: var(--hi);
+}
+
+.coach-seg.dim {
+  opacity: 0.25;
+}
+
+.corridor-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.corridor-tag {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-tonal);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.corridor-tag.on {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+  border-color: var(--hi);
+}
+
+.corridor-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--mut);
+}
+
+.pin-dlg-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--mut);
+}
+
+.pin-dlg-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  border: 1px solid var(--md-sys-color-outline);
+  background: var(--card-bg);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+
+.pin-dlg-input:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Dedicated 1-tap Coach & Ladies Guide dialog */
+.cg-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cg-pill {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-tonal);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.cg-pill.on {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+  border-color: var(--hi);
+}
+
+.cg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cg-cars {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  color: var(--ink);
+}
+
+.cg-flip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.cg-strip {
+  margin: 8px 0 10px;
+}
+
+.cg-filters {
+  margin-bottom: 12px;
+}
+
+.cg-note {
+  margin: 0 0 8px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--lh-text);
+  color: var(--ink);
+}
+
+.cg-foot {
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--lh-text);
+  color: var(--mut);
+}
+
+.cg-open-inline {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.cg-lines-launch {
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+/* Live community delay badges (Lines), recent trip chips & delay alert banner (Route) */
+.ln-live-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  vertical-align: middle;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ln-live-badge.tag-delayed {
+  background: var(--warn);
+  color: var(--fixed-ink);
+}
+
+.ln-live-badge.tag-block {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+.ln-live-badge.tag-smooth {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.recent-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.recent-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-tonal);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.route-live-alert {
+  margin: 0 12px 10px;
+  padding: 10px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--warn);
+  color: var(--fixed-ink);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+/* Zomato / Swiggy-inspired Live ETA progress bar inside active trip alarm */
+.live-eta-wrap {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.live-eta-wrap[hidden] {
+  display: none;
+}
+
+.live-eta-meta {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.live-eta-track {
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.live-eta-fill {
+  height: 100%;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--hi);
+  transition: width 360ms var(--md-sys-motion-easing-emphasized-decel);
+}
+
+/* Vertical connected timeline rail on Route legs */
+.leg {
+  position: relative;
+}
+
+.leg.walk {
+  border-left: 3px dashed var(--md-sys-color-outline);
+  margin-left: 20px;
+  padding-left: 16px;
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* Compact Map route action pills (prevent lonely full-width Details row) */
+.map-route-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-route-acts button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+
+/* Pixel Launcher Google Sans Flex ROND across headlines & key UI labels (numbers use tabular figures) */
+.top .brand,
+.hero .big,
+.sheet .hd .big,
+.boom .big,
+.splash-title,
+.sec h2,
+.loc-help-hd h3,
+.nav-lab,
+.ln .nm b,
+.map-nearby-name,
+.row .n,
+.ride-switch button,
+.map-layer-pill button,
+.map-key-toggle {
+  font-variation-settings: "ROND" 100;
+}
+
+/* Solid, lightweight M3 draggable segmented control (zero blur overhead on Android) */
+.ride-switch {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.ride-switch.dragging {
+  cursor: grabbing;
+}
+
+.ride-switch::before {
+  left: 3px;
+  width: calc(50% - 3px);
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--dur-base) var(--md-sys-motion-spring);
+  will-change: transform;
+}
+
+.ride-switch[data-mode="metro"]::before {
+  left: 3px;
+  transform: translate3d(100%, 0, 0);
+}
+
+.ride-switch.dragging::before {
+  transition: none;
+  left: 3px;
+  transform: translate3d(calc(var(--drag-left, 3px) - 3px), 0, 0);
+}
+
+/* Pure solid Android Material 3 tonal surfaces (fast, battery-friendly, crisp contrast) */
+.top {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.tabs {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+/* Smooth sliding thumb inside All | Local | Metro map layer pill */
+.map-layer-pill {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(48px, 1fr));
+  gap: 0;
+  padding: 3px;
+  background: var(--card-bg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-layer-pill .layer-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  box-shadow: var(--md-sys-elevation-1);
+  transform: translateX(0%);
+  transition: transform 220ms var(--md-sys-motion-easing-emphasized-decel);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.map-layer-pill[data-layer-idx="1"] .layer-thumb {
+  transform: translateX(100%);
+}
+
+.map-layer-pill[data-layer-idx="2"] .layer-thumb {
+  transform: translateX(200%);
+}
+
+.map-layer-pill button {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition: color 180ms var(--md-sys-motion-easing-standard);
+}
+
+.map-layer-pill button.on {
+  background: transparent;
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Suppress harsh click flashes while keeping keyboard :focus-visible intact */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.map-live-hud,
+.map-key-toggle,
+.map-key,
+.map-route-card,
+.map-nearby,
+.map-nearby-split-btn,
+.mctl button {
+  background: var(--card-bg);
+}
+
+/* Compact phone header & pill guards (must sit AFTER M3 layer so narrow 360px phones stay uncrowded) */
+@media (max-width: 419px) {
+  .top .brand {
+    font-size: var(--md-sys-typescale-body-medium-size);
+    padding: 6px 8px;
+  }
+  .top .theme-btn,
+  .top .ticket-btn {
+    padding: 6px 10px;
+    margin: 4px 2px 4px 0;
+    font-size: var(--md-sys-typescale-body-small-size);
+  }
+  .top .gps {
+    padding: 0 6px;
+    gap: 5px;
+    font-size: var(--md-sys-typescale-body-small-size);
+  }
+}
+
+@media (max-width: 359px) {
+  .top .brand {
+    padding: 6px 4px;
+  }
+  .top .theme-btn span:not(.msr),
+  .top .ticket-btn span:not(.msr) {
+    display: none;
+  }
+  .top .theme-btn,
+  .top .ticket-btn {
+    padding: 6px 8px;
+  }
+  .route-acts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Crisp Swiggy/Zomato/Rapido-inspired rounded M3 polish across remaining cards & tabular badges */
+.ln {
+  border-radius: var(--md-sys-shape-corner-large);
+  overflow: hidden;
+}
+
+.ln > button {
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+.ln .sw {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.map-key-swatch {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.chip {
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.top .gps {
+  padding: 0 10px;
+  min-height: 36px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.top .gps .dot.on {
+  background: var(--ok);
+}
+
+/* Remove harsh blinking on active route highlight / live dot */
+#svg .hi-route {
+  animation: none;
+}
+
+/* 5-second rule: obvious A -> B trip entry pill right at the top of Here */
+.where-to-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 24px);
+  min-height: 58px;
+  margin: 12px 12px 0;
+  padding: 10px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: var(--md-sys-elevation-1);
+  transition: transform 0.14s var(--ease-out), background 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
+}
+
+.where-to-pill:active {
+  transform: scale(0.985);
+}
+
+.where-to-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-primary);
+  flex: none;
+}
+
+.where-to-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.where-to-title {
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: var(--lh-tight);
+  color: var(--ink);
+}
+
+.where-to-sub {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--mut);
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.where-to-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mut);
+  flex: none;
+}
+
+.first-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container);
+  color: var(--mut);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--lh-snug);
+}
+
+.first-hint[hidden] {
+  display: none;
+}
+
+.first-hint strong {
+  color: var(--ink);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.first-hint-close {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: 1;
+}
+
+/* Station Sheet live platform crowd chips (M3 pill group, Upstash Redis backed) */
+.sheet-crowd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.crowd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.crowd-status {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+
+.crowd-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.crowd-chip {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  transition: transform 0.14s var(--ease-out), background 0.14s var(--ease-out), color 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
+}
+
+.crowd-chip:active {
+  transform: scale(0.97);
+}
+
+.crowd-chip[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+.crowd-chip[data-crowd-level='light'][aria-pressed='true'] {
+  background: var(--ok);
+  color: var(--white);
+}
+
+.crowd-chip[data-crowd-level='packed'][aria-pressed='true'] {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.crowd-chip[data-crowd-level='crowded'][aria-pressed='true'] {
+  background: var(--err);
+  color: var(--white);
+}
+
+/* Tiny live boarding-station crowd badge inside Route leg meta */
+.leg-crowd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: var(--lh-snug);
+  vertical-align: middle;
+}
+
+.leg-crowd-light {
+  background: var(--ok);
+  color: var(--white);
+}
+
+.leg-crowd-packed {
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.leg-crowd-crowded {
+  background: var(--err);
+  color: var(--white);
+}
+
+/* Same badge beside the station name on the Here hero card */
+.hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.hero-title .hero-name {
+  min-width: 0;
+}
+
+.hero-crowd[hidden] {
+  display: none;
+}
+
+/* Late-night last-train window banner (Here) */
+.night-banner {
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--hi);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  line-height: var(--lh-snug);
+}
+
+.night-banner[hidden] {
+  display: none;
+}
+
+.route-night {
+  margin: 10px 12px 0;
+}
+
+/* ---- Here: search first, one live card ---- */
+.live-card {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.live-card .status,
+.live-card .hero,
+.live-card .cells,
+.live-card .night-banner {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-card .hero {
+  background: transparent;
+  padding: 14px 16px;
+}
+
+.live-card .night-banner {
+  padding: 8px 14px;
+  background: var(--hi);
+  color: var(--hi-ink, var(--fixed-ink));
+}
+
+.live-card .corridor-bar {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.live-card .corridor-bar button {
+  background: var(--md-sys-color-surface-container-high);
+  border: 0;
+}
+
+.live-card .cells {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+}
+
+.live-card .cells[hidden] {
+  display: none;
+}
+
+.live-card .cells > div {
+  padding: 10px;
+}
+
+.live-card .cells .val {
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+
+.live-card .cell-next {
+  font-family: inherit;
+  white-space: normal;
+}
+
+
+.nb-card {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+}
+
+/* Live card takes a soft tint of the line you are on */
+.live-card.has-line {
+  background: color-mix(in srgb, var(--lc) 9%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--lc) 35%, var(--md-sys-color-outline-variant));
+}
+
+/* Station strip: gliding train, faded stops behind it. */
+.strip {
+  --cell: 96px;
+  position: relative;
+  padding-top: 8px;
+}
+
+.strip .s {
+  padding-top: 4px;
+}
+
+.strip .s::before {
+  top: 11px;
+}
+
+.strip .s.passed {
+  color: var(--mut);
+}
+
+.strip .s::before,
+.strip .s i {
+  transition: opacity 400ms, background 300ms, transform 360ms var(--md-sys-motion-spring);
+}
+
+.strip .s.dest i {
+  transform: scale(1.2);
+}
+
+.strip .s.passed::before,
+.strip .s.passed i {
+  opacity: 0.35;
+}
+
+.strip-train {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--hi);
+  transform: translateX(calc((var(--at, 0) + 0.5) * var(--cell) - 15px));
+  /* Even speed, lasting until the next position: easing here would stop and start the train. */
+  transition: transform var(--glide, 900ms) linear;
+  pointer-events: none;
+}
+
+.strip-train[hidden] {
+  display: none;
+}
+
+.strip-train .msr {
+  width: 16px;
+  height: 16px;
+}
+
+/* Route result: arrival time first, then one continuous journey line */
+.sum {
+  display: block;
+  padding: 14px 16px;
+}
+
+.sum > div {
+  padding: 0;
+  border: 0;
+}
+
+#v-route .route-acts {
+  border-bottom: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.sum .sum-arrive {
+  font-size: var(--md-sys-typescale-headline-large-size);
+  line-height: var(--lh-tight);
+}
+
+.sum-meta {
+  margin-top: 4px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.sum-note {
+  margin-top: 2px;
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--mut);
+}
+
+.journey {
+  list-style: none;
+  margin: 10px 12px 0;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.journey > li {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0 0 26px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.journey > .walk {
+  padding-left: 32px;
+  margin-left: 0;
+  border-left: 0;
+  border-radius: 0;
+}
+
+.journey > .jn-end {
+  padding-bottom: 0;
+}
+
+/* Line segment runs from this node's centre to the next one's */
+.journey > li > .c {
+  position: absolute;
+  top: 13px;
+  bottom: -13px;
+  left: 7px;
+  width: 6px;
+  margin: 0;
+  background: var(--lc);
+}
+
+.journey > .walk > .c {
+  background: repeating-linear-gradient(0deg, var(--mut) 0 4px, transparent 4px 9px);
+}
+
+.journey > .jn-end > .c {
+  display: none;
+}
+
+.journey > li::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  box-sizing: border-box;
+}
+
+.journey > .jn-end::after {
+  background: var(--hi);
+}
+
+.journey > li > .b {
+  padding: 0;
+}
+
+.jn-stop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jn-stop .big {
+  min-width: 0;
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  line-height: var(--lh-tight);
+}
+
+.jn-time {
+  flex: none;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Out of flow, so the node stays level with the station name */
+.jn-change {
+  position: absolute;
+  top: -16px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  color: var(--mut);
+}
+
+.jn-toggle {
+  margin-top: 8px;
+}
+
+.journey .leg-stops {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.journey .leg-stops li {
+  position: relative;
+  padding: 4px 0;
+}
+
+.journey .leg-stops li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -26px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* ---- Material 3 Expressive ---- */
+
+/* Snackbar with an optional action */
+.toast.on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: snack-in 320ms var(--md-sys-motion-spring) both;
+}
+
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+.toast-action {
+  flex: none;
+  margin: -8px -10px -8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Shapes relax when pressed, then spring back. Real radii so the change can animate. */
+.where-to-pill,
+.acts button,
+.route-acts button,
+.live-card .corridor-bar button {
+  border-radius: 28px;
+}
+
+.where-to-pill,
+.acts button,
+.route-acts button,
+.live-card .corridor-bar button {
+  transition: border-radius 260ms var(--md-sys-motion-spring), transform 260ms var(--md-sys-motion-spring),
+    background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.where-to-pill:active,
+.acts button:active,
+.route-acts button:active,
+.live-card .corridor-bar button:active {
+  border-radius: 14px;
+}
+
+/* Tile icons sit in a tonal container that picks up the current line colour */
+.qt-ic {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: color-mix(in srgb, var(--lc, var(--rule)) 22%, var(--card-bg));
+}
+
+.where-to-ic {
+  color: var(--ink);
+}
+
+/* Navigation indicator grows out from the centre */
+@media (max-width: 1023px) {
+  .tabs a.on .nav-pill {
+    animation: none;
+  }
+}
+
+/* Wavy trip progress: travelled part is a moving wave, the rest a plain track */
+.live-eta-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.live-eta-track::after {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline-variant);
+}
+
+.live-eta-fill {
+  flex: none;
+  position: relative;
+  height: 12px;
+  border-radius: 0;
+  overflow: hidden;
+  background: transparent;
+  transition: width 900ms var(--md-sys-motion-easing-emphasized);
+}
+
+/* The wave slides as one layer, so the browser never redraws it. */
+.live-eta-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -24px;
+  /* Text colour, so the wave shows on the yellow card too. */
+  background: var(--md-sys-color-on-primary-container);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M-6 6Q0-2 6 6T18 6T30 6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 24px 12px repeat-x;
+  animation: wave-run 1.8s linear infinite;
+}
+
+.alarm.arrived .live-eta-track {
+  display: none;
+}
+
+@keyframes wave-run {
+  to {
+    transform: translateX(24px);
+  }
+}
+
+/* M3 switch: the thumb grows when on */
+.set-switch {
+  width: 52px;
+  height: 32px;
+}
+
+.set-switch-thumb {
+  top: 7px;
+  left: 7px;
+  width: 16px;
+  height: 16px;
+  transition: transform 260ms var(--md-sys-motion-spring), background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+.set-switch.on .set-switch-thumb {
+  transform: translateX(20px) scale(1.5);
+}
+
+/* Fold headers use a turning chevron at the end of the row */
+.more-tools summary,
+.nearby-fold summary,
+.help-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.more-tools summary::before,
+.nearby-fold summary::before,
+.help-fold summary::before,
+.more-tools[open] summary::before,
+.nearby-fold[open] summary::before,
+.help-fold[open] summary::before {
+  content: none;
+}
+
+.more-tools summary::after,
+.nearby-fold summary::after,
+.help-fold summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px 0;
+  border: solid var(--md-sys-color-on-surface-variant);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 260ms var(--md-sys-motion-spring);
+}
+
+.more-tools[open] summary::after,
+.nearby-fold[open] summary::after,
+.help-fold[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+/* Station picker sections */
+.picker-sec {
+  padding: 12px 14px 6px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  color: var(--mut);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+/* Header row: every control the same height, clear of the screen edge */
+.top-row {
+  align-items: center;
+  padding-right: 8px;
+}
+
+.top .gps {
+  min-width: 0;
+  min-height: 40px;
+}
+
+/* Small phones: icon-only theme button leaves room for the GPS accuracy */
+@media (max-width: 389px) {
+  .top .theme-btn span:not(.msr) {
+    display: none;
+  }
+}
+
+/* Visual-QA polish for laptop (>=1024px): flush left column + non-overlapping map controls */
+@media (min-width: 1024px) {
+  .top .gps {
+    flex: 0 1 auto;
+    margin-right: auto;
+    padding: 0 16px;
+  }
+  .mctl {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    bottom: 16px;
+    right: 16px;
+    max-height: none;
+  }
+  .map-key {
+    max-height: min(460px, calc(100dvh - var(--header-h) - 160px));
+  }
+}
+

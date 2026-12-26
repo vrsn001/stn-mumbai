@@ -1,3 +1,4 @@
+import { gnssAvailable } from '../core/gnss';
 import { t, type UiLang } from '../core/i18n';
 import type { NetworkChoice } from '../core/store';
 import { creditHtml, closeDialogSafe, esc, morphHtml, openDialogSafe } from './dom';
@@ -10,6 +11,7 @@ export type DrawerItem =
   | 'ticket'
   | 'help'
   | 'tools'
+  | 'satellites'
   | 'theme'
   | 'settings'
   | 'about';
@@ -50,6 +52,8 @@ function groups(dark: boolean, lang: UiLang): { title: string; rows: Row[] }[] {
       title: 'App',
       rows: [
         { id: 'tools', icon: 'notifications_active', label: s.tripTools },
+        // Browsers cannot see satellites.
+        ...(gnssAvailable ? [{ id: 'satellites', icon: 'satellite', label: 'Satellites' } as const] : []),
         dark
           ? { id: 'theme', icon: 'light_mode', label: lang === 'en' ? 'Light theme' : s.day }
           : { id: 'theme', icon: 'dark_mode', label: lang === 'en' ? 'Dark theme' : s.night },

@@ -8,7 +8,6 @@ import {
   branchNote,
   fareBreakdown,
   fastDecision,
-  lastTrainBanner,
   leaveByText,
   localLabel,
   routeShareText,
@@ -19,17 +18,14 @@ import {
 } from '../core/everyday';
 import { coachCount, myCoach } from '../core/coach';
 import { exitTip } from '../core/gates';
-import { lumContrast } from '../core/geo';
+import { hav, lumContrast } from '../core/geo';
 import { nearestStations } from '../core/locate';
 import { searchLandmarks } from '../core/landmarkSearch';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { formatPingAge, getLivePings, syncVehiclePings } from '../core/livePings';
 import { missedAndNext } from '../core/timetable';
-import {
-  getExactMetroTripFare,
-  isMetroFaresLoaded,
-  loadMetroFares,
-} from '../core/metroFares';
+import { isMetroFaresLoaded, loadMetroFares } from '../core/metroFares';
+import { lastTrainStrip } from '../core/lastTrain';
 import { isRailTimetableLoaded, loadRailTimetable } from '../core/railTimetable';
 import { loadRecentRoutes, saveRecentRoute } from '../core/recentRoutes';
 import { isLineEnabled, type IndexedLine, type NetworkIndex } from '../core/networkIndex';
@@ -47,6 +43,9 @@ import {
   plainLabel,
   restoreFocusKey,
 } from './dom';
+import { floodAtStation } from '../core/floodRisk';
+import { PASS_DAYS, comparePasses, tripsPerMonth } from '../core/passCalc';
+import { runOrChill } from '../core/runOrChill';
 import { bindTabs, tabsHtml } from './tabs';
 import { msr } from './m3Icon';
 import { iconClose, iconHome, iconSearch, iconSwap, iconWork } from './icons';
@@ -65,6 +64,8 @@ export interface RouteRenderInput {
   meStationId?: string | null;
   /** Closest stations to the rider, nearest first. */
   nearbyIds?: readonly string[];
+  /** The rider's position while they are off the train and GPS is sure. */
+  onFoot?: { lat: number; lng: number } | null;
 }
 
 export interface RouteCallbacks {
@@ -203,6 +204,8 @@ export function mountRoute(
   let plan: RoutePlan | null = null;
   let pickerFor: 'from' | 'to' = 'from';
   let customPickCb: ((stationId: string) => void) | null = null;
+  /** Commuting days a week, for the pass calculator. */
+  let passDays = 5;
   let arriveBy = '';
   let arriveTouched = false;
   const expanded = new Set<number>();
@@ -251,7 +254,7 @@ export function mountRoute(
     return `<li class="leg" style="--lc:${esc(color)}"><div class="c"></div><div class="b">
       ${isChange ? '<div class="jn-change">Change trains here</div>' : ''}
       ${nodeHtml(leg.fromId, startMs)}
-      <div class="leg-meta"><span class="leg-badge">${SERVICE_LABEL[leg.service]}</span>${esc(line?.code ?? '')} · Towards ${esc(leg.towards)}${crowdBadge}</div>
+      <div class="leg-meta">${line ? `<span class="chip" style="background:${esc(line.color)};color:${lumContrast(line.color)};border-color:${esc(line.color)}">${esc(line.code)}</span>` : ''}<span class="leg-towards">${leg.service === 'fast' || leg.service === 'slow' ? `${SERVICE_LABEL[leg.service]} · ` : ''}Towards ${esc(leg.towards)}</span>${crowdBadge}</div>
       <div class="leg-meta">${stopsLabel} · ${fmtMin(leg.minutes)} min${branch ? ` · ${esc(branch)}` : ''}</div>
       <div class="leg-acts">${stops}${coachBtn}</div>
     </div></li>`;
@@ -438,9 +441,7 @@ export function mountRoute(
       const boardStartMs = startMs + waitMin * 60_000;
       const decision = fastDecision(idx, plan.fromId, plan.toId, new Date(), locOpts());
       const fares = fareBreakdown(idx, plan);
-      const exactMetroFare = metroLegs.length > 0 ? getExactMetroTripFare(metroLegs) : null;
-      const metroSingle = exactMetroFare ?? fares.metroSingle;
-      const metroReturn = metroSingle !== null ? metroSingle * 2 : null;
+      const { metroSingle, metroReturn, metroOfficial } = fares;
       const trap = shortLoopTrap(plan.fromId);
       const fareCells: string[] = [];
       if (fares.railSecond !== null) {
@@ -450,25 +451,43 @@ export function mountRoute(
         fareCells.push(`<span>Pass/mo ~<b>₹${fares.railPassMonthly}</b></span>`);
       }
       if (metroSingle !== null) {
-        const officialTag = exactMetroFare !== null ? ' · official' : '';
+        const officialTag = metroOfficial ? ' · official' : '';
         fareCells.push(`<span>Metro <b>₹${metroSingle}</b> (ret ₹${metroReturn})${officialTag}</span>`);
       }
       const fareNote =
-        fares.railSecond === null && exactMetroFare !== null
+        fares.railSecond === null && metroOfficial
           ? 'Official token fare from operator tariff (Dec 2026). Confirm in Mumbai One.'
           : 'Estimated slab fare. Confirm real tariff in Mumbai One.';
-      const fareSummary =
-        exactMetroFare !== null
-          ? fares.railSecond !== null
-            ? `Est. Rail 2nd ₹${fares.railSecond} + Metro ₹${exactMetroFare}`
-            : `Metro ₹${exactMetroFare} · official`
-          : fares.summary;
       const fareHtml = `<div class="fare-matrix">${fareCells.join('')}</div><div class="fare-note">${fareNote}</div>`;
+      const passes = comparePasses(plan, fares.railSecond === null && metroOfficial ? metroSingle : null, tripsPerMonth(passDays));
+      const passHtml = passes
+        ? `<div class="pass-days" role="group" aria-label="Days you travel each week">${PASS_DAYS.map(
+            (d) => `<button type="button" data-pass-days="${d}" data-focus-key="pass-${d}" aria-pressed="${d === passDays}">${d} days</button>`,
+          ).join('')}</div>
+          <div class="pass-list">${passes.options
+            .map((o) => `<div class="pass-row${o === passes.best ? ' is-best' : ''}"><span>${esc(o.label)}</span><b>₹${o.cost}</b></div>`)
+            .join('')}</div>
+          <p class="fare-note">${passes.trips} trips in 30 days, there and back. The 45-trip pass wins from ${passes.breakEven} trips. ${esc(passes.note)} Rates can change, so check at the counter.</p>`
+        : '';
+      const passTitle = passes
+        ? passes.best.id === 'token' ? 'Single tickets cost least' : `Save about ₹${passes.saves} a month`
+        : '';
+      const boardAt = idx.stationMap.get(firstRide?.fromId ?? '');
+      const pace =
+        input.onFoot && boardAt && dep?.status === 'live'
+          ? runOrChill(hav(input.onFoot.lat, input.onFoot.lng, boardAt.lat, boardAt.lng), dep.upcoming, startMs)
+          : null;
+      const floods = [...new Map(
+        plan.legs.flatMap((l) => (l.kind === 'ride' ? l.path : [])).flatMap((id) => {
+          const f = floodAtStation(id);
+          return f ? [[f.spot.id, f] as const] : [];
+        }),
+      ).values()];
       const leave = leaveByText(plan.totalMinutes, arriveBy, new Date());
       const rideLineIds = plan.legs.flatMap((l) => (l.kind === 'ride' ? [l.lineId] : []));
-      const routeNight = rideLineIds.length > 0 ? lastTrainBanner(new Date(), rideLineIds) : null;
+      const routeNight = rideLineIds.length > 0 ? lastTrainStrip(new Date(), rideLineIds) : null;
       const nightBannerHtml = routeNight
-        ? `<div class="night-banner route-night" role="status">${esc(routeNight)}</div>`
+        ? `<div class="route-night" role="status">${esc(routeNight)}</div>`
         : '';
       const tripHtml = `${journeyHtml(plan, boardStartMs)}
         <div class="route-acts">
@@ -481,7 +500,8 @@ export function mountRoute(
         <div class="more-info">
           ${decision ? fold(plainLabel(decision.verdict), 'Fast or slow', esc(decision.detail)) : ''}
           ${trap ? fold('Check the board', 'Before you board', esc(trap)) : ''}
-          ${fold(fareSummary, 'Fare estimate', fareHtml)}
+          ${fold(fares.summary, metroOfficial && fares.railSecond === null ? 'Fare' : 'Fare estimate', fareHtml)}
+          ${passes ? fold(passTitle, 'Pass or tickets', passHtml) : ''}
           ${fold(
             'Plan by arrival time',
             'When to leave',
@@ -494,6 +514,8 @@ export function mountRoute(
         </div>`;
       results = `
         ${nightBannerHtml}
+        ${floods.length > 0 ? `<div class="route-night flood-strip" role="status">Waterlogging risk near ${esc(floods.map((f) => f.spot.name).join(', '))}. Allow extra time.</div>` : ''}
+        ${pace ? `<div class="pace pace-card" data-pace="${pace.verdict}"><b>${esc(pace.title)}</b><span>${esc(pace.detail)} (sched.)</span></div>` : ''}
         <div class="sum">
           <div class="lab">Arrive about</div>
           <div class="val sum-arrive">${formatClock12(boardStartMs + plan.totalMinutes * 60_000)}</div>
@@ -778,6 +800,12 @@ export function mountRoute(
     const pick = target.closest<HTMLElement>('[data-pick]');
     if (pick) {
       openPicker(pick.dataset.pick === 'to' ? 'to' : 'from');
+      return;
+    }
+    const days = target.closest<HTMLElement>('[data-pass-days]');
+    if (days && last) {
+      passDays = Number(days.dataset.passDays);
+      render(last);
       return;
     }
     const speed = target.closest<HTMLElement>('[data-speed]');

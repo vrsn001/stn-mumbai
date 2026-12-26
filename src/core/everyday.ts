@@ -1,8 +1,10 @@
 import { shareBase } from './platform';
 import { walkMinutes } from './geo';
+import { getExactMetroTripFare } from './metroFares';
 import type { IndexedLine, NetworkIndex } from './networkIndex';
-import { planRoute, type RouteOptions, type RoutePlan } from './router';
+import { planRoute, type RideLeg, type RouteOptions, type RoutePlan } from './router';
 import { formatClock12, formatHHMM12 } from './time';
+import { finalDepartureMin } from './timetable';
 
 export type CrowdBand = 'CRUSH' | 'BUSY' | 'OK';
 export type TravelDir = -1 | 0 | 1;
@@ -565,10 +567,37 @@ export function fareBand(idx: NetworkIndex, plan: RoutePlan): FareRead {
   };
 }
 
-/** Approximate last and first locals. Not today's timetable. */
-export function nightNote(now: Date, lineId: string | null): string | null {
+const NIGHT_METRO_LINES = ['L3', 'L2A', 'L7', 'L1'] as const;
+
+function metroNightNote(now: Date, lineId: string | null): string {
+  const clock = now.getHours() * 60 + now.getMinutes();
+  const nowMin = clock < SERVICE_DAY_START_MIN ? clock + DAY_MIN : clock;
+  const ids = lineId ? [lineId] : NIGHT_METRO_LINES;
+  const lines = ids.flatMap((id) => {
+    const tt = lineTimetable(id);
+    const last = tt ? serviceMinutes(tt.lastTrain) : null;
+    return tt && last !== null ? [{ name: own(LAST_TRAIN_NAMES, id) ?? id, tt, last }] : [];
+  });
+  if (lines.length === 0) return 'Read the station indicator for the last train.';
+  const left = lines.filter((l) => l.last > nowMin);
+  if (left.length > 0) {
+    const times = left.map((l) => `${l.name} ~${formatHHMM12(l.tt.lastTrain)}`).join(', ');
+    return `Typical last trains: ${times}. Approximate. Read the station indicator.`;
+  }
+  if (ids.some((id) => (finalDepartureMin(id) ?? 0) > nowMin)) return 'The last metros are leaving now. Read the station indicator.';
+  const first = lines.map((l) => l.tt.firstTrain).sort()[0];
+  return `Metro has likely stopped for the night. First trains from about ${formatHHMM12(first)}. Approximate. Read the station indicator.`;
+}
+
+/** Approximate last and first trains. Not today's timetable. */
+export function nightNote(
+  now: Date,
+  lineId: string | null,
+  mode: 'local' | 'metro' = 'local',
+): string | null {
   const h = hourOf(now);
   if (h < 21 && h >= 5) return null;
+  if (lineId ? /^(L\d|NM)/.test(lineId) : mode === 'metro') return metroNightNote(now, lineId);
 
   const late = h >= 21 || h < 1;
   const byLine: Record<string, string> = {
@@ -826,7 +855,7 @@ export function lastTrainBanner(
     .flatMap((id) => {
       const time = lineTimetable(id)?.lastTrain;
       const last = time ? serviceMinutes(time) : null;
-      return time && last !== null ? [{ name: own(LAST_TRAIN_NAMES, id) ?? id, time, last }] : [];
+      return time && last !== null ? [{ name: own(LAST_TRAIN_NAMES, id) ?? id, time, last, end: Math.max(last, finalDepartureMin(id) ?? 0) }] : [];
     })
     .sort((a, b) => a.last - b.last);
   if (lines.length === 0) return null;
@@ -836,12 +865,15 @@ export function lastTrainBanner(
 
   if (!known) {
     const left = lines.filter((l) => l.last > nowMin);
+    // One direction often runs later than the other, so nobody is told to give up too early.
+    if (left.length === 0 && lines.some((l) => l.end > nowMin)) return 'The last trains are leaving now. Check the platform board.';
     return left.length === 0
       ? 'Typical last trains have likely gone. Check the platform board.'
       : `Last train window · typically ${left.map((l) => `${l.name} ~${formatHHMM12(l.time)}`).join(', ')}. Check the platform board.`;
   }
 
   const minsLeft = first.last - nowMin;
+  if (minsLeft <= 0 && first.end > nowMin) return `${first.name}: the last trains are leaving now. Check the platform board.`;
   return minsLeft > 0
     ? `Last train window · ${first.name} typically ~${formatHHMM12(first.time)}, about ${fmtCountdown(minsLeft)} left. Check the platform board.`
     : `${first.name}: typical last train (~${formatHHMM12(first.time)}) has likely gone. Check the platform board.`;
@@ -878,6 +910,8 @@ export interface FareBreakdown {
   railPassMonthly: number | null;
   metroSingle: number | null;
   metroReturn: number | null;
+  /** True when the Metro fare is the operator's own station-pair fare, not our estimate. */
+  metroOfficial: boolean;
   summary: string;
 }
 
@@ -897,7 +931,10 @@ function railFirstBand(stops: number): number {
   return 185;
 }
 
-/** Expanded offline fare slab estimate (2nd/1st/AC/Return/Pass + Metro). Not a live tariff. */
+/**
+ * Every fare the app shows comes from here, so two screens can never disagree. Metro uses the
+ * operator's station-pair fare once `metro-fares.json` is loaded; rail is a slab estimate.
+ */
 export function fareBreakdown(idx: NetworkIndex, plan: RoutePlan): FareBreakdown {
   let railStops = 0;
   let metroStops = 0;
@@ -916,13 +953,20 @@ export function fareBreakdown(idx: NetworkIndex, plan: RoutePlan): FareBreakdown
   const railFirst = railStops > 0 ? railFirstBand(railStops) : null;
   const railAc = railStops > 0 ? railAcBand(railStops) : null;
   const railPassMonthly = railSecond !== null ? Math.round(railSecond * 22 / 10) * 10 : null;
-  const metroSingle = metroStops > 0 ? inrBand(metroStops, [2, 7, 12, 18]) : null;
+  const metroLegs = legs.filter(
+    (leg): leg is RideLeg => leg.kind === 'ride' && idx.lineMap.get(leg.lineId)?.kind === 'metro',
+  );
+  const official = getExactMetroTripFare(metroLegs);
+  const metroSingle = official ?? (metroStops > 0 ? inrBand(metroStops, [2, 7, 12, 18]) : null);
   const metroReturn = metroSingle !== null ? metroSingle * 2 : null;
 
   const bits: string[] = [];
   if (railSecond !== null) bits.push(`Rail 2nd ₹${railSecond}`);
   if (metroSingle !== null) bits.push(`Metro ₹${metroSingle}`);
-  const summary = bits.length > 0 ? `Est. ${bits.join(' + ')}` : 'Est. —';
+  const allOfficial = railSecond === null && official !== null;
+  const summary = allOfficial
+    ? `Metro ₹${official} · official`
+    : bits.length > 0 ? `Est. ${bits.join(' + ')}` : 'Est. —';
 
   return {
     railSecond,
@@ -932,6 +976,7 @@ export function fareBreakdown(idx: NetworkIndex, plan: RoutePlan): FareBreakdown
     railPassMonthly,
     metroSingle,
     metroReturn,
+    metroOfficial: official !== null,
     summary,
   };
 }

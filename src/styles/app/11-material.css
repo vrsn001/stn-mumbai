@@ -1,0 +1,990 @@
+/* ==========================================================================
+   Material 3 Expressive Layer (@material/web + M3 color/shape/elevation roles)
+   ========================================================================== */
+
+/* Ripple host containment for genuine @material/web <md-ripple> elements */
+button,
+.tabs .nav-pill,
+.row[role="option"],
+.row[role="button"] {
+  position: relative;
+  overflow: hidden;
+}
+
+md-ripple {
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* M3 Pill Buttons */
+button {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  transition:
+    background var(--dur-fast) var(--md-sys-motion-easing-standard),
+    color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    box-shadow var(--dur-fast) var(--md-sys-motion-easing-standard),
+    border-color var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+button.inv {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-color: transparent;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.inv:hover:not(:disabled) {
+    box-shadow: var(--md-sys-elevation-2);
+    opacity: 0.94;
+  }
+}
+
+input {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid transparent;
+  color: var(--md-sys-color-on-surface);
+  transition: border-color var(--dur-fast) var(--md-sys-motion-easing-standard),
+    background var(--dur-fast) var(--md-sys-motion-easing-standard);
+}
+
+input:focus {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+/* M3 Top App Bar & Segmented Mode Switch (notch / Dynamic Island / landscape safe-area ready) */
+.top {
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.top .brand {
+  background: transparent;
+  border-right: 0;
+  font-family: var(--md-ref-typeface-plain);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.top .theme-btn,
+.top .ticket-btn {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  margin: 4px 4px 4px 0;
+  padding: 6px 14px;
+  min-height: 40px;
+}
+
+.top .theme-btn {
+  background: transparent;
+}
+
+.top .ticket-btn {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ride-switch {
+  margin: 4px 12px 2px;
+  padding: 3px;
+  border-top: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+:root[data-theme="dark"] .ride-switch,
+:root[data-theme="amoled"] .ride-switch {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ride-switch::before {
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+:root[data-theme="dark"] .ride-switch::before,
+:root[data-theme="amoled"] .ride-switch::before {
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ride-switch[data-mode="metro"]::before {
+  left: 50%;
+}
+
+.ride-switch button {
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 0;
+  background: transparent;
+}
+
+.ride-note {
+  padding: 4px 14px 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* M3 Bottom Navigation Bar (Mobile) & Navigation Rail (Desktop) — safe-area insets for all notches/gesture bars */
+.main {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
+}
+
+.tabs {
+  background: var(--md-sys-color-surface-container-low);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+  gap: 4px;
+  padding-top: 6px;
+  padding-left: max(6px, env(safe-area-inset-left));
+  padding-right: max(6px, env(safe-area-inset-right));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.tabs a,
+.tabs button {
+  border-right: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  min-height: 48px;
+  margin: 0 2px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  transition: background var(--dur-base) var(--md-sys-motion-easing-emphasized-decel),
+    color var(--dur-base) var(--md-sys-motion-easing-emphasized-decel);
+}
+
+.tabs a.on,
+.tabs button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.tabs a.on::before,
+.tabs button.on::before {
+  display: none;
+}
+
+/* Crisp visible GPS lock spinner (works instantly on light, dark & AMOLED without shadow DOM delay) */
+.gps-spin {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 2px solid var(--md-sys-color-outline-variant);
+  border-top-color: var(--hi);
+  animation: gps-ring-spin 0.75s linear infinite;
+  display: inline-block;
+  flex: none;
+  --md-circular-progress-size: 0px;
+}
+
+.gps-spin[hidden],
+.dot[hidden] {
+  display: none !important;
+}
+
+@keyframes gps-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (hover: none) {
+  md-ripple {
+    --md-ripple-hover-opacity: 0;
+  }
+}
+
+/* M3 Elevated Tonal Cards across HERE, ROUTE, LINES (lighter than canvas in dark mode!) */
+.status {
+  margin: 10px 12px 0;
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  padding: 8px 14px;
+}
+
+.status.idle {
+  background: var(--card-tonal);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hero {
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  margin: 10px 12px 0;
+  padding: 18px 20px;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.hero .hero-pre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero .hero-pre::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--lc);
+  flex: none;
+}
+
+.ride-cue {
+  margin: 10px 14px 0;
+  padding: 0 2px;
+  line-height: var(--lh-text);
+  border-bottom: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.cells {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.cells > div {
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  padding: 12px 14px;
+}
+
+.strip {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Primary GPS button sits cleanly without a redundant dark outer card */
+.acts {
+  margin: 12px 12px 0;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.acts button.inv {
+  min-height: 54px;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.commute-bar,
+.day-board,
+.alarm,
+.corridor-bar {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  padding: 12px 14px;
+}
+
+.alarm.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: transparent;
+}
+
+.walk-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  box-shadow: var(--md-sys-elevation-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.walk-timer-bar[hidden] {
+  display: none;
+}
+
+.walk-timer-main {
+  display: grid;
+  gap: 2px;
+}
+
+.walk-timer-time {
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: var(--lh-tight);
+}
+
+.walk-timer-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.walk-timer-acts button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  border: 0;
+  background: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary);
+}
+
+.alarm-prefs {
+  display: grid;
+  gap: 8px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.alarm-pref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.alarm-pref-row .lab {
+  min-width: 72px;
+}
+
+.alarm-pref-row button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 0;
+}
+
+.alarm-pref-row button.on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.commute-bar button {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.more-tools,
+.nearby-fold {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.more-acts,
+.day-acts {
+  border-top: 0;
+  background: transparent;
+  padding: 8px 12px 12px;
+}
+
+.row {
+  background: transparent;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+/* M3 ROUTE Cards & Inputs */
+.form {
+  margin: 10px 12px;
+  padding: 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.form .r .picker-trigger {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid transparent;
+  padding: 12px 14px;
+}
+
+.speed-toggle {
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  padding: 3px;
+}
+
+.speed-toggle button {
+  border-right: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  min-height: 42px;
+  background: transparent;
+}
+
+.speed-toggle button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.sum,
+.day-note,
+.leg,
+.leave-row,
+.res-empty {
+  margin: 10px 12px 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Symmetrical M3 Route Form: From + To stacked cleanly beside centered Swap button */
+.route-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.route-inputs {
+  display: grid;
+  gap: 8px;
+}
+
+.route-swap-btn {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.leg {
+  overflow: hidden;
+}
+
+.leg .c {
+  flex: none;
+  width: 8px;
+}
+
+.ln-toggles {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 6px 0 0;
+}
+
+.ln-toggles button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 6px 10px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ln-toggles button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+.ln .status-badge {
+  margin-left: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.ln .nm .ln-hours {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* M3 All | Local | Metro floating layer pill on Map */
+.map-layer-pill {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.map-layer-pill[hidden] {
+  display: none;
+}
+
+.map-layer-pill button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.map-layer-pill button.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+
+.map-route-card {
+  top: calc(max(10px, env(safe-area-inset-top) * 0.25) + 52px);
+}
+
+.route-acts {
+  margin: 12px 12px 12px;
+  gap: 8px;
+}
+
+/* M3 LINES Cards */
+.ln {
+  margin: 10px 12px 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  box-shadow: var(--md-sys-elevation-1);
+  overflow: hidden;
+}
+
+.ln > button {
+  border-radius: 0;
+  background: transparent;
+}
+
+/* M3 Line Code Chips */
+.chip {
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 0;
+  padding: 2px 8px;
+}
+
+/* M3 Floating Map Chrome (notch & gesture-bar safe on all devices & orientations) */
+#mapBox {
+  height: calc(100vh - var(--header-h) - var(--tab-h));
+  height: calc(100dvh - var(--header-h) - var(--tab-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.mctl {
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 118px);
+  gap: 5px;
+  max-height: calc(100% - 178px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mctl::-webkit-scrollbar {
+  display: none;
+}
+
+.mctl button {
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.mctl [data-map="frame"] {
+  width: auto;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: var(--md-sys-typescale-body-small-size);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.map-key-wrap {
+  top: max(10px, env(safe-area-inset-top) * 0.25);
+  right: max(10px, env(safe-area-inset-right));
+}
+
+.map-key-toggle {
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+  padding: 6px 14px;
+}
+
+.map-key {
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 12px 14px;
+  gap: 8px;
+  width: min(296px, calc(100vw - 24px));
+  max-height: min(360px, calc(100dvh - var(--header-h) - var(--tab-h) - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}
+
+.map-key-groups {
+  gap: 8px;
+}
+
+.map-key-group {
+  gap: 4px;
+}
+
+.map-key-chips {
+  gap: 5px;
+}
+
+.map-key [data-legend-line] {
+  min-height: 30px;
+  min-width: 34px;
+  padding: 4px 8px;
+  font-size: var(--md-sys-typescale-body-small-size);
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 0;
+}
+
+.map-key-filters button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 0;
+}
+
+.map-key-filters button.on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.map-route-card {
+  top: calc(max(10px, env(safe-area-inset-top) * 0.25) + 52px);
+  left: max(10px, env(safe-area-inset-left));
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 14px 16px;
+}
+
+.map-route-note {
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.map-route-acts button {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: 0;
+}
+
+.map-route-acts button.inv {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.map-pick-pill {
+  border: 0;
+  box-shadow: var(--md-sys-elevation-3);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
+}
+
+.map-nearby {
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.map-nearby-dist {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* M3 Modal Bottom Sheet with drag handle pill & notch-safe padding */
+.sheet {
+  background: var(--md-sys-color-scrim);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.sheet::backdrop {
+  background: var(--md-sys-color-scrim);
+}
+
+.sheet .p {
+  background: var(--md-sys-color-surface-container-low);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+  box-shadow: var(--md-sys-elevation-4);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.sheet .p::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 12px auto 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline-variant);
+}
+
+.sheet .hd {
+  border-left: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: 12px 20px 16px;
+}
+
+.sheet .g {
+  background: transparent;
+  padding: 12px 16px 18px;
+}
+
+/* M3 Modal Dialog (Ticket) */
+.ticket-modal {
+  background: var(--md-sys-color-scrim);
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+
+.ticket-modal .ticket-card {
+  background: var(--card-bg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 24px;
+}
+
+.ticket-modal .ticket-route {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.ticket-modal .ticket-link {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.ticket-modal .ticket-link.secondary {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  box-shadow: none;
+}
+
+.ticket-fares {
+  margin-top: 4px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-wa-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ticket-wa-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ticket-wallet {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.ticket-wallet-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ticket-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+
+.ticket-qr-frame {
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--white);
+  display: flex;
+  justify-content: center;
+}
+
+.ticket-qr-img {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+}
+
+.ticket-wallet-meta {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: var(--lh-snug);
+}
+
+/* M3 Full-screen Search Picker */
+.picker-modal .picker-hd {
+  border-bottom: 0;
+  background: var(--md-sys-color-surface);
+}
+
+.picker-modal .picker-hd input {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  border: 0;
+  padding: 10px 18px;
+}
+
+.picker-modal .picker-quick {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+}
+
+/* M3 Snackbar / Toast (above bottom nav + gesture bar) */
+.toast {
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-3);
+  padding: 14px 18px;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
+}
+
+.sw-toast {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-bottom: 0;
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+.sw-toast #installHide {
+  background: transparent;
+  color: var(--md-sys-color-on-primary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.sw-toast button:focus-visible {
+  outline-color: var(--md-sys-color-on-primary-container);
+}
+
+/* Desktop M3 Navigation Rail polish */
+@media (min-width: 1024px) {
+  .top {
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .tabs {
+    border-top: 0;
+    border-right: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: none;
+    padding: 12px 10px max(12px, env(safe-area-inset-bottom));
+  }
+  .tabs a,
+  .tabs button {
+    border-bottom: 0;
+    margin: 2px 0;
+    padding: 0 18px;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+  .main {
+    padding-bottom: 24px;
+  }
+  .ride-switch {
+    margin: 6px 12px;
+    border-right: 0;
+  }
+  .ride-note {
+    border-top: 0;
+  }
+  #v-route .form {
+    border-right: 0;
+    margin: 12px;
+  }
+  .sheet .p {
+    border-radius: var(--md-sys-shape-corner-extra-large);
+  }
+}
+

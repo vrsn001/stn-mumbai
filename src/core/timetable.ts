@@ -212,6 +212,13 @@ function parseServiceMin(hhmm: string): number {
   return mins < SERVICE_DAY_START_MIN ? mins + DAY_MIN : mins;
 }
 
+/** Minute of the service day when the line's final train leaves, whichever direction runs later. */
+export function finalDepartureMin(lineId: string): number | null {
+  if (!Object.prototype.hasOwnProperty.call(SCHEDULES, lineId)) return null;
+  const s = SCHEDULES[lineId];
+  return Math.max(parseServiceMin(s.dir1.last), parseServiceMin(s.dirNeg1.last));
+}
+
 /** Formats epoch milliseconds as 12-hour AM/PM local clock string (e.g. "5:07 AM"). */
 export function formatClockHHMM(ms: number): string {
   return formatClock12(ms);

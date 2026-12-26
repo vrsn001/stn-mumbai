@@ -1,0 +1,249 @@
+/* ===== Live Timetable ("Missed / Next train") & Crowd Ping UI ===== */
+.sheet-next {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sheet-next:empty {
+  display: none;
+}
+.sn-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.sn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-src,
+.sn-badge {
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sn-src.is-live,
+.sn-badge.is-live {
+  color: var(--ok);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-missed {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--warn);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.sn-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-variant-numeric: tabular-nums;
+}
+.sn-chip.is-next {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-svc {
+  font-size: var(--md-sys-typescale-label-small-size);
+  opacity: 0.78;
+}
+.sn-note {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sn-ping {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+.sn-ping:active {
+  transform: scale(0.96);
+}
+.sn-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.sn-dir {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-badge.is-exact {
+  color: var(--md-sys-color-primary);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.sn-deps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.sn-dep {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-variant-numeric: tabular-nums;
+}
+.sn-eta {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sn-svc-fast {
+  color: var(--warn);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.sn-ac {
+  padding: 1px 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+}
+.sn-no {
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.85;
+}
+.ln-tt-live {
+  color: var(--ok);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.bus-live-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bus-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ok);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.bus-spot-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+.bus-chalo-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bus-sched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.bus-sched span {
+  padding: 3px 9px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Live crowd-pinged train beacons + subtle scheduled moving pills on the Map SVG */
+.layer-vehicles {
+  pointer-events: none;
+}
+.sched-pin rect {
+  fill: var(--bg);
+  stroke: var(--vc, var(--ink));
+  stroke-width: 1.6;
+  opacity: 0.9;
+}
+.sched-pin.is-fast rect {
+  fill: var(--vc, var(--ink));
+  stroke: var(--bg);
+  stroke-width: 1.2;
+}
+.veh-pin .veh-dot {
+  fill: var(--vc, var(--ok));
+  stroke: var(--bg);
+  stroke-width: 1.6;
+}
+.veh-pin .veh-pulse {
+  fill: none;
+  stroke: var(--vc, var(--ok));
+  stroke-width: 1.8;
+  opacity: 0.65;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: veh-beat 2.1s var(--md-sys-motion-easing-standard) infinite;
+}
+.acts > button {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+.closer-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 2px 16px 8px;
+  padding: 0 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+.closer-mode-pill:active {
+  transform: scale(0.97);
+}
+.closer-mode-pill[hidden] {
+  display: none;
+}
+

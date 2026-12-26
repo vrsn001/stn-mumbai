@@ -4,4 +4,14 @@
     <string name="title_activity_main">STN. Mumbai</string>
     <string name="package_name">in.stnmumbai.app</string>
     <string name="custom_url_scheme">in.stnmumbai.app</string>
+    <string name="widget_label">Next train</string>
+    <string name="widget_description">The next scheduled train of your commute, and one tap to start it.</string>
+    <string name="widget_from">Next from %1$s</string>
+    <string name="widget_in">in %s</string>
+    <string name="widget_then">To %1$s. Then %2$s</string>
+    <string name="widget_towards">To %1$s</string>
+    <string name="widget_go_home">Go home\n%1$d min</string>
+    <string name="widget_go_work">Go to work\n%1$d min</string>
+    <string name="widget_set_up">Save your home and work in the app to see your next train.</string>
+    <string name="widget_refresh">Open STN. to load new train times.</string>
 </resources>

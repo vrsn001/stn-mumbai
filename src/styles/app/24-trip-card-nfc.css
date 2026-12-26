@@ -1,0 +1,134 @@
+/* ===== Refined "Signal Accent" active trip card (calm surface + vivid accent bar) ===== */
+.alarm.active {
+  background: var(--card-bg);
+  color: var(--ink);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-left: 5px solid var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 12px 14px;
+  gap: 8px;
+}
+.alarm.active .alarm-kind-lab {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.alarm.active .alarm-title {
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  line-height: 1.15;
+}
+.alarm.active .alarm-msg {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.alarm.active .spot-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+.alarm.active .trip-leg-chip {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.sum-arrive {
+  font-weight: var(--md-ref-typeface-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Calm live Mumbai rain / waterlogging pill (Open-Meteo, hidden when dry) */
+.rain-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 9px 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--ink);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: 1.25;
+}
+.rain-pill.is-heavy {
+  border-color: var(--warn);
+}
+.rain-pill .rain-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  flex: none;
+}
+.rain-pill.is-heavy .rain-dot {
+  background: var(--warn);
+}
+.rain-pill[hidden] {
+  display: none;
+}
+.picker-landmark-sub {
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== NFC NCMC Metro Card Balance Reader inside Ticket dialog ===== */
+.nfc-panel {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 4px;
+}
+.nfc-stage {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 14px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+.nfc-ring {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--md-sys-shape-corner-full);
+  display: grid;
+  place-items: center;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.nfc-ring.is-scanning {
+  animation: dot-breathe 1.8s var(--md-sys-motion-easing-standard) infinite;
+}
+.nfc-bal {
+  font-size: var(--md-sys-typescale-headline-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.05;
+}
+.nfc-meta {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.nfc-msg {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+.nfc-scan-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+.nfc-privacy {
+  margin: 0;
+  text-align: center;
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
