@@ -1,6 +1,7 @@
 import { t, type UiLang } from '../core/i18n';
 import type { RideMode } from '../core/locate';
 import type { TrackerState } from '../core/tracker';
+import { haptic } from './dom';
 import { msr } from './m3Icon';
 
 export interface HeaderRenderInput {
@@ -91,6 +92,18 @@ export function mountHeader(
 
   const onGpsClick = () => callbacks.onGpsAction?.();
   const onTicketClick = () => callbacks.onOpenTicket();
+  let flowTimer: ReturnType<typeof setTimeout> | null = null;
+  const triggerFlow = (): void => {
+    switchEl.classList.remove('is-flowing');
+    void switchEl.offsetWidth;
+    switchEl.classList.add('is-flowing');
+    if (flowTimer !== null) clearTimeout(flowTimer);
+    flowTimer = setTimeout(() => {
+      switchEl.classList.remove('is-flowing');
+      flowTimer = null;
+    }, 380);
+  };
+
   const onSwitchClick = (ev: Event): void => {
     if (suppressNextClick) {
       suppressNextClick = false;
@@ -98,49 +111,84 @@ export function mountHeader(
     }
     const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-ride]');
     if (!btn) return;
-    callbacks.onRideMode?.(btn.dataset.ride === 'metro' ? 'metro' : 'local');
+    const next: RideMode = btn.dataset.ride === 'metro' ? 'metro' : 'local';
+    if (switchEl.dataset.mode !== next) {
+      haptic(8);
+      triggerFlow();
+    }
+    callbacks.onRideMode?.(next);
   };
 
-  // Clean M3 sliding pill with 6px drag threshold (zero jump on tap or hold)
+  // Liquid glass 1:1 pointer-tracking slider with midpoint haptic tick & zero-shadow stretch
   let dragStartX: number | null = null;
+  let dragStartP = 0;
+  let dragLastSide = 0;
+  let dragP = 0;
   let dragging = false;
   let suppressNextClick = false;
+  const clearDragStyles = (): void => {
+    switchEl.classList.remove('dragging');
+    switchEl.style.removeProperty('--drag-p');
+    switchEl.style.removeProperty('--drag-sx');
+    switchEl.style.removeProperty('--drag-sy');
+  };
   const onSwitchDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     dragStartX = ev.clientX;
+    dragStartP = switchEl.dataset.mode === 'local' ? 1 : 0;
+    dragLastSide = dragStartP;
+    dragP = dragStartP;
     dragging = false;
+    try {
+      switchEl.setPointerCapture?.(ev.pointerId);
+    } catch {
+      // Ignore synthetic events in tests.
+    }
   };
   const onSwitchMove = (ev: PointerEvent): void => {
     if (dragStartX === null) return;
     if (!dragging) {
-      if (Math.abs(ev.clientX - dragStartX) < 6) return;
+      if (Math.abs(ev.clientX - dragStartX) < 5) return;
       dragging = true;
+      switchEl.classList.remove('is-flowing');
       switchEl.classList.add('dragging');
     }
     const r = switchEl.getBoundingClientRect();
     if (r.width <= 0) return;
     const half = r.width / 2;
-    const x = Math.max(0, Math.min(half, ev.clientX - r.left - half / 2));
-    switchEl.style.setProperty('--drag-left', `${x.toFixed(1)}px`);
+    const p = Math.max(0, Math.min(1, dragStartP + (ev.clientX - dragStartX) / half));
+    dragP = p;
+    const bulge = Math.sin(p * Math.PI);
+    switchEl.style.setProperty('--drag-p', p.toFixed(4));
+    switchEl.style.setProperty('--drag-sx', (1 + 0.14 * bulge).toFixed(4));
+    switchEl.style.setProperty('--drag-sy', (1 - 0.08 * bulge).toFixed(4));
+    const side = p >= 0.5 ? 1 : 0;
+    if (side !== dragLastSide) {
+      dragLastSide = side;
+      haptic(8);
+    }
   };
   const onSwitchUp = (ev: PointerEvent): void => {
     if (dragStartX === null) return;
+    try {
+      switchEl.releasePointerCapture?.(ev.pointerId);
+    } catch {
+      // Ignore if not captured.
+    }
     const wasDragging = dragging;
+    const endP = dragP;
     dragStartX = null;
     dragging = false;
-    switchEl.classList.remove('dragging');
-    switchEl.style.removeProperty('--drag-left');
+    clearDragStyles();
     if (!wasDragging) return;
     suppressNextClick = true;
     setTimeout(() => {
       suppressNextClick = false;
     }, 0);
-    const r = switchEl.getBoundingClientRect();
-    if (r.width > 0) {
-      const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'local' : 'metro';
-      if (switchEl.dataset.mode !== next) {
-        callbacks.onRideMode?.(next);
-      }
+    const next: RideMode = endP >= 0.5 ? 'local' : 'metro';
+    if (switchEl.dataset.mode !== next) {
+      triggerFlow();
+      callbacks.onRideMode?.(next);
     }
   };
 
@@ -207,6 +255,7 @@ export function mountHeader(
   };
 
   const destroy = (): void => {
+    if (flowTimer !== null) clearTimeout(flowTimer);
     gpsBtn.removeEventListener('click', onGpsClick);
     ticketBtn.removeEventListener('click', onTicketClick);
     switchEl.removeEventListener('click', onSwitchClick);

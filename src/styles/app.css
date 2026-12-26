@@ -9605,37 +9605,111 @@ details[open]::details-content {
   color: var(--hi);
   margin-left: 1px;
 }
-/* Compact centered Metro | Local segmented pill (Metro first/left, Local second/right) */
+/* Liquid-glass iOS Metro | Local segmented pill (zero drop shadow, GPU water glide) */
 .ride-switch {
+  --drag-p: 0;
+  --drag-sx: 1;
+  --drag-sy: 1;
   max-width: 248px;
   width: calc(100% - 32px);
   margin: 2px auto 10px;
   padding: 3px;
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent);
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container-high);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 78%, transparent);
+  box-shadow: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+:root[data-theme="dark"] .ride-switch,
+:root[data-theme="amoled"] .ride-switch {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 72%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  box-shadow: none;
 }
 .ride-switch::before {
+  top: 3px;
+  bottom: 3px;
   left: 3px;
   width: calc(50% - 3px);
-  transform: translate3d(0, 0, 0);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
+  box-shadow: none;
+  transform-origin: center;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  transition: transform 360ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  will-change: transform;
+}
+:root[data-theme="dark"] .ride-switch::before,
+:root[data-theme="amoled"] .ride-switch::before {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, var(--md-sys-color-surface-container-highest));
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent);
+  box-shadow: none;
 }
 .ride-switch[data-mode="metro"]::before {
   left: 3px;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1, 1);
 }
 .ride-switch[data-mode="local"]::before {
   left: 3px;
-  transform: translate3d(100%, 0, 0);
+  transform: translate3d(100%, 0, 0) scale(1, 1);
+}
+.ride-switch.is-flowing[data-mode="metro"]::before {
+  animation: liquid-to-metro 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ride-switch.is-flowing[data-mode="local"]::before {
+  animation: liquid-to-local 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes liquid-to-local {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  42% { transform: translate3d(52%, 0, 0) scale(1.14, 0.92); }
+  76% { transform: translate3d(103%, 0, 0) scale(0.985, 1.015); }
+  100% { transform: translate3d(100%, 0, 0) scale(1, 1); }
+}
+@keyframes liquid-to-metro {
+  0% { transform: translate3d(100%, 0, 0) scale(1, 1); }
+  42% { transform: translate3d(48%, 0, 0) scale(1.14, 0.92); }
+  76% { transform: translate3d(-3%, 0, 0) scale(0.985, 1.015); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1); }
 }
 .ride-switch.dragging::before {
+  animation: none;
+  transition: none;
   left: 3px;
-  transform: translate3d(calc(var(--drag-left, 3px) - 3px), 0, 0);
+  transform: translate3d(calc(var(--drag-p, 0) * 100%), 0, 0) scale(var(--drag-sx, 1), var(--drag-sy, 1));
 }
 .ride-switch button {
   min-height: 38px;
   padding: 0 12px;
+  gap: 6px;
   font-size: var(--md-sys-typescale-label-large-size);
+  color: var(--md-sys-color-on-surface-variant);
+  transition:
+    color 240ms var(--md-sys-motion-easing-emphasized-decel),
+    transform var(--dur-instant) var(--md-sys-motion-easing-standard);
+}
+.ride-switch button.on {
+  color: var(--md-sys-color-on-surface);
+}
+.ride-switch.dragging button[data-ride="metro"] {
+  transition: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc((1 - var(--drag-p, 0)) * 100%), var(--md-sys-color-on-surface-variant));
+}
+.ride-switch.dragging button[data-ride="local"] {
+  transition: none;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--drag-p, 0) * 100%), var(--md-sys-color-on-surface-variant));
+}
+.ride-switch button:active {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-switch.is-flowing::before {
+    animation: none;
+  }
+  .ride-switch::before {
+    transition-duration: 1ms;
+  }
 }
 /* Hero "Where are you going?" M3 Expressive search pill */
 .where-to-pill {
