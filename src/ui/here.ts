@@ -59,6 +59,7 @@ export interface HereRenderInput {
 
 export interface HereCallbacks {
   onToggleGps: () => void;
+  onRideMode?: (mode: StoreData['rideMode']) => void;
   onToggleDemo: () => void;
   onToggleEst: () => void;
   onSwitchLine: (lineId: string) => void;
@@ -338,6 +339,7 @@ export function mountHere(
       <div class="trip-progress" hidden aria-label="Trip progress"></div>
     </div>
     <p class="ride-cue"></p>
+    <button type="button" class="closer-mode-pill" data-action="switch-closer-mode" hidden></button>
     <div class="strip-lab lab" hidden>Tap your stop to set an alarm</div>
     <div class="strip" style="display:none"></div>
     <div class="here-lower">
@@ -421,6 +423,7 @@ export function mountHere(
   const heroLinesEl = container.querySelector<HTMLElement>('.hero-lines')!;
   const heroSnapEl = container.querySelector<HTMLElement>('.hero-snap')!;
   const rideCueEl = container.querySelector<HTMLElement>('.ride-cue')!;
+  const closerModeBtn = container.querySelector<HTMLButtonElement>('[data-action="switch-closer-mode"]')!;
   const stripLabEl = container.querySelector<HTMLElement>('.strip-lab')!;
   const moreActsEl = container.querySelector<HTMLElement>('.more-acts')!;
   const firstHintEl = container.querySelector<HTMLElement>('.first-hint')!;
@@ -1067,6 +1070,29 @@ export function mountHere(
         ? 'Finding your nearest stop. Takes a few seconds.'
         : 'Start GPS and the app follows your train.');
     rideCueEl.hidden = !rideCueEl.textContent;
+
+    // Cross-network true-nearest check: if the OTHER network has a station physically closer
+    // (e.g. Jogeshwari Local 860m vs Lower Oshiwara Metro 1.0km), offer a 1-tap switch chip.
+    let closerMode: StoreData['rideMode'] | null = null;
+    if (tracker.fix && store.networks === 'both' && r && r.state === 'off') {
+      const otherMode: StoreData['rideMode'] = store.rideMode === 'metro' ? 'local' : 'metro';
+      const curDist = r.nearby[0]?.distM ?? Infinity;
+      const otherNear = nearestStations(idx, tracker.fix.lat, tracker.fix.lng, 1, {
+        includeUpcoming: store.includeUpcoming,
+        includeSuspended: store.includeSuspended,
+        rideMode: otherMode,
+      })[0];
+      if (otherNear && Number.isFinite(otherNear.distM) && otherNear.distM + 40 < curDist) {
+        const stName = idx.stationMap.get(otherNear.stationId)?.name ?? '';
+        const modeLabel = otherMode === 'metro' ? 'Metro' : 'Local';
+        if (stName) {
+          closerMode = otherMode;
+          closerModeBtn.dataset.closerMode = otherMode;
+          setText(closerModeBtn, `Closer on ${modeLabel}: ${stName} (${fmtDist(otherNear.distM)}) →`);
+        }
+      }
+    }
+    closerModeBtn.hidden = !closerMode;
 
     // 4. Metric cells
     cellsEl.hidden = !r;
@@ -1729,6 +1755,12 @@ export function mountHere(
       case 'toggle-gps':
         callbacks.onToggleGps();
         break;
+      case 'switch-closer-mode': {
+        const next = closerModeBtn.dataset.closerMode === 'metro' ? 'metro' : 'local';
+        haptic(8);
+        callbacks.onRideMode?.(next);
+        break;
+      }
       case 'toggle-wake':
         if (wakeSentinel && !wakeSentinel.released) {
           void releaseWakeLock();

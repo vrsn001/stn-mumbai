@@ -97,10 +97,10 @@ export function mountDrawer(
   const prepare = ({ dark, lang = 'en', networks = 'both' }: DrawerState): void => {
       const s = t(lang);
       const choices: [NetworkChoice | 'bus', string][] = [
-        ['both', s.both],
-        ['local', s.local],
         ['metro', s.metro],
+        ['local', s.local],
         ['bus', s.bus],
+        ['both', s.both],
       ];
       morphHtml(
         dialogEl,

@@ -901,6 +901,7 @@ function startCommute(target: 'home' | 'work'): void {
 
 const here = mountHere($('v-here'), idx, {
   onToggleGps: () => (tracker.gpsActive ? stopGpsWatch() : handleGpsAction()),
+  onRideMode: setRideByHand,
   onToggleDemo: toggleDemo,
   onToggleEst: () => {
     tracker = toggleEstimating(tracker);
