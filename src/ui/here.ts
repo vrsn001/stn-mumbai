@@ -1475,10 +1475,12 @@ export function mountHere(
             ${fromName ? `<span class="trip-stop"><span class="sr-only">From </span>${esc(fromName)}</span>` : ''}
             <span class="trip-stop is-end"><span class="sr-only">To </span>${esc(destName)}</span>
           </div>
-          ${isHere ? '' : `<button type="button" class="raised trip-go" data-quick-tile="${target}" data-start-commute aria-label="Start trip to ${name}, ${esc(destName)}">Start${iconArrowRight(18)}</button>`}
+          <div class="trip-actions">
+            ${shareText ? `<button type="button" class="share-eta-btn" data-share-trip="${target}" data-share-text="${esc(shareText)}" aria-label="Share ${name} ETA on WhatsApp">${shareIcon}<span class="sr-only">Share ETA</span></button>` : ''}
+            ${isHere ? '' : `<button type="button" class="raised trip-go" data-quick-tile="${target}" data-start-commute aria-label="Start trip to ${name}, ${esc(destName)}">Start${iconArrowRight(16)}</button>`}
+          </div>
         </div>
         ${time ? `<div class="trip-facts"><b>${time}</b>${facts.length > 0 ? `<span>${esc(facts.join(' · '))}</span>` : ''}</div>` : ''}
-        ${shareText ? `<button type="button" class="share-eta-btn" data-share-trip="${target}" data-share-text="${esc(shareText)}" aria-label="Share ${name} ETA on WhatsApp">${shareIcon}<span>Share ETA</span></button>` : ''}
       </div>`;
     };
     const order: Array<'home' | 'work'> = suggested === 'work' ? ['work', 'home'] : ['home', 'work'];
