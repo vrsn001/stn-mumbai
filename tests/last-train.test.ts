@@ -38,16 +38,16 @@ function makeNoopCallbacks() {
 describe('Live Last-Train Countdown (lastTrain.ts)', () => {
   it('formats crisp countdown copy within 90 min for Metro lines', () => {
     expect(lastTrainCountdown(at(22, 42), [], 'metro')).toBe(
-      'Last train: Metro 2A in 18 min · 7 in 18 min · 1 in 43 min · check board',
+      'Last Metro · L2A 18m · L7 18m · L1 43m',
     );
     expect(lastTrainCountdown(at(22, 0), [], 'metro')).toBe(
-      'Last train: Metro 3 in 30 min · 2A in 60 min · 7 in 60 min · 1 in 85 min · check board',
+      'Last Metro · L3 30m · L2A 60m · L7 60m · L1 85m',
     );
   });
 
   it('includes the exact 90-minute boundary and returns null outside it', () => {
     expect(lastTrainCountdown(at(21, 0), ['L3'], 'metro')).toBe(
-      'Last train: Metro 3 in 90 min · check board',
+      'Last Metro · L3 90m',
     );
     expect(lastTrainCountdown(at(20, 59), ['L3'], 'metro')).toBeNull();
     expect(lastTrainCountdown(at(23, 25), [], 'metro')).toBeNull();
@@ -61,7 +61,7 @@ describe('Live Last-Train Countdown (lastTrain.ts)', () => {
       ['WR', 75],
     ]);
     expect(lastTrainCountdown(at(0, 10), [], 'local')).toBe(
-      'Last train: Central in 30 min · Western in 35 min · check board',
+      'Last train · Central 30m · Western 35m',
     );
     expect(lastTrainCountdown(at(0, 50), [], 'local')).toBeNull();
   });
@@ -72,7 +72,7 @@ describe('Live Last-Train Countdown (lastTrain.ts)', () => {
 
   it('uses countdown on home banner with no tracked line and falls back cleanly otherwise', () => {
     expect(lastTrainBannerWithCountdown(at(22, 42), [], 'metro')).toBe(
-      'Last train: Metro 2A in 18 min · 7 in 18 min · 1 in 43 min · check board',
+      'Last Metro · L2A 18m · L7 18m · L1 43m',
     );
     expect(lastTrainBannerWithCountdown(at(23, 40), [], 'metro')).toMatch(/likely gone/);
     expect(lastTrainBannerWithCountdown(at(23, 45), ['WR'], 'local')).toMatch(
@@ -108,7 +108,7 @@ describe('Here UI: Last-train countdown + WhatsApp ETA share', () => {
     const banner = view.querySelector<HTMLElement>('.here-night')!;
     expect(banner.hidden).toBe(false);
     expect(banner.textContent).toBe(
-      'Last train: Metro 2A in 18 min · 7 in 18 min · 1 in 43 min · check board',
+      'Last Metro · L2A 18m · L7 18m · L1 43m',
     );
 
     here.destroy();

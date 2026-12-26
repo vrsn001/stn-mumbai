@@ -9900,21 +9900,31 @@ button.map-nearby-main:active:not(:disabled),
   background: var(--md-sys-color-surface-container-highest);
   color: var(--ink);
 }
-/* Slim 1-line last-train strip with crisp dot (zero curved side bar) */
+/* Kill outer white card box when live-card is idle (only showing Last Metro strip) */
+#v-here .live-card.is-idle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+/* Slim 1-line last-train strip with crisp dot (zero double box, exact 12px rail) */
 #v-here .night-banner.here-night,
 #v-here .live-card .night-banner.here-night {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 10px 12px 0;
   padding: 10px 14px;
   border-radius: var(--md-sys-shape-corner-large);
-  border: 1px solid color-mix(in srgb, var(--hi) 28%, transparent);
-  background: color-mix(in srgb, var(--hi) 9%, var(--md-sys-color-surface-container-low));
+  border: 1px solid color-mix(in srgb, var(--hi) 30%, var(--md-sys-color-outline-variant));
+  background: color-mix(in srgb, var(--hi) 12%, var(--md-sys-color-surface-container-low));
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--md-sys-typescale-body-small-size);
-  line-height: var(--lh-snug);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
 }
 #v-here .night-banner.here-night::before {
   content: "";
@@ -9924,11 +9934,14 @@ button.map-nearby-main:active:not(:disabled),
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--hi);
 }
-/* Sleek 50px Start GPS CTA aligned to the same 12px rail */
+/* Sleek 50px Start GPS CTA aligned flush to the exact 12px rail */
 #v-here .acts {
   padding: 10px 12px 0;
+  margin: 0;
 }
 #v-here .acts button.inv {
+  width: 100%;
+  margin: 0;
   min-height: 50px;
   padding: 0 20px;
   border-radius: var(--md-sys-shape-corner-full);

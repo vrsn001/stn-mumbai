@@ -111,8 +111,8 @@ export function getLastTrainCountdowns(
 }
 
 /**
- * Formats a concise live countdown when at least one line is within `windowMin` minutes
- * of its typical last train (e.g. `"Last train: Metro 2A in 18 min · 7 in 18 min · 1 in 43 min · check board"`).
+ * Formats a concise 1-line live countdown when at least one line is within `windowMin` minutes
+ * of its typical last train (e.g. `"Last Metro · 2A 18m · L7 18m · L1 43m"`).
  * Returns null outside that window or after all listed last trains have departed.
  */
 export function lastTrainCountdown(
@@ -124,14 +124,14 @@ export function lastTrainCountdown(
   const upcoming = getLastTrainCountdowns(now, lineIds, mode, windowMin);
   if (upcoming.length === 0) return null;
 
-  const firstGroup = LINE_LABELS[upcoming[0].lineId]?.group;
-  const parts = upcoming.map((entry, index) => {
-    const sameGroup = index > 0 && firstGroup === 'metro' && LINE_LABELS[entry.lineId]?.group === 'metro';
-    const name = sameGroup ? entry.shortLabel : entry.label;
-    return `${name} in ${entry.minutesLeft} min`;
+  const allMetro = upcoming.every((entry) => LINE_LABELS[entry.lineId]?.group === 'metro');
+  const prefix = allMetro ? 'Last Metro' : 'Last train';
+  const parts = upcoming.map((entry) => {
+    const name = allMetro ? `L${entry.shortLabel}` : entry.label;
+    return `${name} ${entry.minutesLeft}m`;
   });
 
-  return `Last train: ${parts.join(' · ')} · check board`;
+  return `${prefix} · ${parts.join(' · ')}`;
 }
 
 /** Concise commuter-facing line name for banners and ETA shares (e.g. `L2A` -> `"Metro 2A"`). */
