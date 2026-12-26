@@ -301,7 +301,7 @@ export function mountTicket(
           [
             { id: 'book', label: 'Book', body: bookHtml },
             { id: 'qr', label: 'Metro QR', body: `${waHtml}${renderWalletHtml()}` },
-            { id: 'card', label: 'Card (NFC)', body: renderNfcHtml() },
+            { id: 'card', label: 'NFC Card', body: renderNfcHtml() },
           ],
           tab,
         )}

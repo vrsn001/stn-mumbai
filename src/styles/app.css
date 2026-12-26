@@ -9181,6 +9181,199 @@ details[open]::details-content {
   font-size: var(--md-sys-typescale-label-small-size);
   color: var(--md-sys-color-on-surface-variant);
 }
+/* ===== Final Precision Polish: P0–P3 Padding, Pills, Touch Targets & Type Tokens ===== */
+
+/* P0: Drawer 4-pill selector fits cleanly at 320–360px & in Marathi/Hindi */
+.drawer-card {
+  width: min(340px, 88vw);
+}
+.drawer-seg {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--md-sys-shape-corner-large);
+}
+.drawer-seg button {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 390px) {
+  .drawer-seg {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+}
+
+/* P0: 3-tab Ticket modal never clips on 320–360px phones */
+@media (max-width: 419px) {
+  .ticket-modal {
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .ticket-modal .ticket-card {
+    padding: 18px 16px;
+  }
+}
+.ticket-card [role="tab"] {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* P0: Departure chips wrap cleanly on narrow phones, full-pill on >=390px */
+.sn-dep {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+}
+@media (min-width: 390px) {
+  .sn-dep {
+    flex-wrap: nowrap;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+}
+
+/* P1: Reliable >=40px touch targets across every interactive pill & button */
+.top .gps {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+}
+.top .ticket-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+.sn-ping,
+.bus-spot-btn,
+.closer-mode-pill,
+.recent-chip,
+.map-layer-pill button {
+  min-height: 40px;
+}
+.sn-ping,
+.bus-spot-btn {
+  padding: 8px 18px;
+}
+.closer-mode-pill {
+  padding: 8px 16px;
+}
+.foot-meta .credit-link {
+  min-height: 40px;
+  padding: 4px 6px 4px 2px;
+  margin-block: -6px;
+}
+.drawer-card .credit-link {
+  min-height: 40px;
+  padding: 4px 8px 4px 0;
+}
+.ln-tt:active,
+.bus-sched span:active {
+  transform: none;
+}
+
+/* P2: Multi-line pill radius, zero double-spacing, unified 12px mobile gutter */
+.rain-pill {
+  margin: 10px 12px 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  line-height: var(--lh-snug);
+}
+.ride-cue {
+  margin: 10px 12px 0;
+  padding: 0 2px;
+}
+.closer-mode-pill {
+  margin: 6px 12px 8px;
+}
+.bus-live-row,
+.bus-sched {
+  margin-top: 0;
+}
+.route-live-alert {
+  margin: 10px 12px 0;
+}
+.sheet-next {
+  margin-top: 4px;
+}
+.home-foot {
+  padding: 0 12px 32px;
+}
+@media (min-width: 1024px) {
+  .where-to-pill,
+  .rain-pill,
+  .trips,
+  .page-links,
+  .live-card,
+  .alarm,
+  .closer-mode-pill,
+  .ride-cue {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .home-foot {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+/* P3: Upgrade remaining 8px buttons to full-pill / circular chrome */
+.ticket-modal .ticket-acts button {
+  border-radius: var(--md-sys-shape-corner-full);
+  min-height: 48px;
+}
+.ticket-modal .ticket-hd button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+.ticket-wallet-hd button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+.more-acts button {
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.dir-lines button {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* P3: Tabular numerals on all dynamic counts, clocks, distances & route numbers */
+.bus-dist,
+.bus-no,
+.sum-meta,
+.sum-note,
+.sn-badge,
+.ln-live-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* P3: Tokenized line-height consistency */
+.foot-tagline,
+.alarm.active .alarm-title,
+.nfc-bal {
+  line-height: var(--lh-tight);
+}
+.nfc-msg {
+  line-height: var(--lh-text);
+}
+.tile-badge,
+.status-badge {
+  line-height: var(--lh-snug);
+}
+
+/* Keep non-overlapping bottom-of-file target */
 .veh-pin .veh-cnt {
   fill: var(--bg);
   font-size: var(--md-sys-typescale-label-small-size);
@@ -9389,4 +9582,31 @@ details[open]::details-content {
 .sn-eta {
   color: var(--md-sys-color-on-surface-variant);
   font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+/* Final cascade locks (override Hopper block above cleanly) */
+.sn-ping,
+.bus-spot-btn {
+  min-height: 40px;
+  padding: 8px 18px;
+}
+.bus-sched {
+  margin-top: 0;
+}
+.ln-tt:active,
+.bus-sched span:active {
+  transform: none;
+}
+.sn-dep {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+}
+@media (min-width: 390px) {
+  .sn-dep {
+    flex-wrap: nowrap;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
 }
