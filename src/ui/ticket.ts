@@ -182,13 +182,17 @@ export function mountTicket(
     nfcResult = null;
     nfcState = 'scanning';
     nfcActive = true;
+    let lastScanAt = 0;
     renderDialog();
     void startNfcScan((res) => {
+      const now = Date.now();
+      if (now - lastScanAt < 1800) return;
+      lastScanAt = now;
       haptic(res.status === 'ok' ? [12, 40, 12] : 10);
       nfcResult = res;
       nfcState = 'idle';
-      nfcActive = false;
-      void stopNfcScan();
+      // Keep Reader Mode active while the NFC Card tab stays open so Android
+      // doesn't pop "No supported application for this NFC Tag" right after a read.
       if (isDialogOpen(dialogEl)) renderDialog();
     }).then((out) => {
       if (!out.started) {

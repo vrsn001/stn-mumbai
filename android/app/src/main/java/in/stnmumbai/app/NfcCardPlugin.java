@@ -10,13 +10,15 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.List;
 
 /**
- * Strictly read-only, offline, zero-key ISO 7816-4 / EMV NCMC (RuPay) balance reader.
+ * Strictly read-only, offline, zero-key ISO 7816-4 / EMV NCMC (RuPay qSPARC) balance reader.
  * Privacy guarantee: full PAN is NEVER stored, logged, or sent across the JS bridge —
  * only the masked last 4 digits are returned.
  */
@@ -28,9 +30,13 @@ public class NfcCardPlugin extends Plugin {
         hex("A0000005241010"),
         hex("A0000005241011"),
         hex("A0000005241020"),
+        hex("A0000005241030"),
     };
-    private static final byte[] GET_9F79 = hex("80CA9F7900");
-    private static final byte[] GET_9F5D = hex("80CA9F5D00");
+    private static final int[][] BALANCE_PROBES = new int[][] {
+        { 0x80, 0x9F, 0x79 },
+        { 0x80, 0x9F, 0x5D },
+        { 0x80, 0x9F, 0x50 },
+    };
 
     private volatile boolean scanning;
 
@@ -141,7 +147,7 @@ public class NfcCardPlugin extends Plugin {
         }
 
         try {
-            iso.setTimeout(2500);
+            iso.setTimeout(4000);
             iso.connect();
 
             // 1. Discover RuPay / NCMC AIDs via PPSE first, then fall back to known AIDs.
@@ -154,12 +160,14 @@ public class NfcCardPlugin extends Plugin {
                 if (!containsBytes(candidates, fallback)) candidates.add(fallback);
             }
 
+            byte[] selectedAid = null;
             byte[] selectedResp = null;
             boolean lockedSecurity = false;
             for (byte[] aid : candidates) {
                 byte[] cmd = buildSelectAid(aid);
                 byte[] resp = transceiveSafe(iso, cmd);
                 if (isOk(resp)) {
+                    selectedAid = aid;
                     selectedResp = resp;
                     break;
                 }
@@ -175,48 +183,106 @@ public class NfcCardPlugin extends Plugin {
                 return out;
             }
 
-            // 2. Try reading offline balance tags (9F79, then 9F5D).
             Long balancePaise = null;
             String balanceSource = null;
-            byte[] r79 = transceiveSafe(iso, GET_9F79);
-            if (isOk(r79)) {
-                balancePaise = parseBalanceTag(r79, 0x9F, 0x79);
-                if (balancePaise != null) balanceSource = "9F79";
-            } else if (isSecurityLocked(r79)) {
-                lockedSecurity = true;
-            }
-
-            if (balancePaise == null) {
-                byte[] r5d = transceiveSafe(iso, GET_9F5D);
-                if (isOk(r5d)) {
-                    balancePaise = parseBalanceTag(r5d, 0x9F, 0x5D);
-                    if (balancePaise != null) balanceSource = "9F5D";
-                } else if (isSecurityLocked(r5d)) {
-                    lockedSecurity = true;
-                }
-            }
-
-            // 3. Also peek at standard EMV records (SFI 1 & 2) for masked last 4 digits (and balance tags if missing).
             String last4 = null;
-            int[][] records = new int[][] { { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 } };
+
+            // Check FCI directly for inline balance tags.
+            balancePaise = parseBalanceTag(selectedResp, 0x9F, 0x79);
+            if (balancePaise != null) {
+                balanceSource = "FCI:9F79";
+            } else {
+                balancePaise = parseBalanceTag(selectedResp, 0x9F, 0x5D);
+                if (balancePaise != null) balanceSource = "FCI:9F5D";
+            }
+
+            // 2. Build RuPay qSPARC-accurate zero-amount GPO (80 A8) IMMEDIATELY after SELECT.
+            byte[] pdol = findTlvValue(selectedResp, 0x9F, 0x38);
+            byte[] gpoResp = null;
+            byte[] afl = null;
+            try {
+                byte[] gpoCmd = buildGpoCommand(pdol, (byte) 0x31);
+                gpoResp = transceiveSafe(iso, gpoCmd);
+
+                if (!isOk(gpoResp) && pdol != null) {
+                    byte[] retry = transceiveSafe(iso, buildGpoCommand(pdol, (byte) 0x00));
+                    if (isOk(retry)) gpoResp = retry;
+                    else if (isSecurityLocked(retry)) lockedSecurity = true;
+                }
+
+                if (!isOk(gpoResp)) {
+                    byte[] retry = transceiveSafe(iso, hex("80A8000002830000"));
+                    if (isOk(retry)) gpoResp = retry;
+                    else if (isSecurityLocked(retry)) lockedSecurity = true;
+                }
+            } catch (IOException ignored) {}
+
+            if (isOk(gpoResp)) {
+                afl = extractAfl(gpoResp);
+                if (balancePaise == null) {
+                    balancePaise = parseBalanceTag(gpoResp, 0x9F, 0x79);
+                    if (balancePaise != null) balanceSource = "GPO:9F79";
+                }
+                if (balancePaise == null) {
+                    balancePaise = parseBalanceTag(gpoResp, 0x9F, 0x5D);
+                    if (balancePaise != null) balanceSource = "GPO:9F5D";
+                }
+                last4 = extractMaskedLast4(gpoResp);
+            }
+
+            // 3. Read AFL records immediately after GPO (zero invalid commands in between).
+            List<int[]> records = buildRecordList(afl);
             for (int[] rec : records) {
                 byte sfi = (byte) ((rec[0] << 3) | 4);
                 byte[] readCmd = new byte[] { 0x00, (byte) 0xB2, (byte) rec[1], sfi, 0x00 };
-                byte[] rr = transceiveSafe(iso, readCmd);
+                byte[] rr;
+                try {
+                    rr = transceiveSafe(iso, readCmd);
+                } catch (IOException e) {
+                    break;
+                }
                 if (!isOk(rr)) continue;
                 if (last4 == null) last4 = extractMaskedLast4(rr);
                 if (balancePaise == null) {
                     Long b = parseBalanceTag(rr, 0x9F, 0x79);
                     if (b == null) b = parseBalanceTag(rr, 0x9F, 0x5D);
+                    if (b == null) b = parseBalanceTag(rr, 0x9F, 0x50);
                     if (b != null) {
                         balancePaise = b;
-                        balanceSource = "record";
+                        balanceSource = "REC:" + rec[0] + "." + rec[1];
                     }
                 }
                 if (last4 != null && balancePaise != null) break;
             }
 
-            out.put("cardType", "RuPay / NCMC");
+            // 4. Probe standard offline balance tags (80 CA only — never 00 CA which returns 6E00).
+            if (balancePaise == null) {
+                for (int[] p : BALANCE_PROBES) {
+                    int cla = p[0], t1 = p[1], t2 = p[2];
+                    byte[] cmd = new byte[] { (byte) cla, (byte) 0xCA, (byte) t1, (byte) t2, 0x00 };
+                    byte[] r;
+                    try {
+                        r = transceiveSafe(iso, cmd);
+                    } catch (IOException e) {
+                        break;
+                    }
+                    if (isOk(r)) {
+                        Long b = parseBalanceTag(r, t1, t2);
+                        if (b == null && bodyLen(r) >= 1 && bodyLen(r) <= 6) {
+                            b = decodeBcd(Arrays.copyOf(r, bodyLen(r)));
+                        }
+                        if (b != null) {
+                            balancePaise = b;
+                            balanceSource = String.format("%02X%02X", t1, t2);
+                            break;
+                        }
+                    } else if (isSecurityLocked(r)) {
+                        lockedSecurity = true;
+                    }
+                }
+            }
+
+            out.put("cardType", selectedAid != null && startsWith(selectedAid, hex("A000000524")) ? "RuPay / NCMC" : "EMV card");
             if (last4 != null) out.put("last4", last4);
 
             if (balancePaise != null) {
@@ -370,5 +436,156 @@ public class NfcCardPlugin extends Plugin {
             out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
         }
         return out;
+    }
+
+    private static int bodyLen(byte[] resp) {
+        return resp != null && resp.length >= 2 ? resp.length - 2 : 0;
+    }
+
+    /** Builds a zero-amount read-only GPO APDU matching the card's PDOL (tag 9F38). */
+    private static byte[] buildGpoCommand(byte[] pdol, byte txnType) {
+        if (pdol == null || pdol.length == 0) {
+            return hex("80A8000002830000");
+        }
+        ByteArrayOutputStream dolData = new ByteArrayOutputStream();
+        int i = 0;
+        Calendar cal = Calendar.getInstance();
+        int yy = cal.get(Calendar.YEAR) % 100;
+        int mm = cal.get(Calendar.MONTH) + 1;
+        int dd = cal.get(Calendar.DAY_OF_MONTH);
+        while (i < pdol.length) {
+            int t1 = pdol[i++] & 0xFF;
+            int tag = t1;
+            if ((t1 & 0x1F) == 0x1F && i < pdol.length) {
+                int t2 = pdol[i++] & 0xFF;
+                tag = (t1 << 8) | t2;
+            }
+            if (i >= pdol.length) break;
+            int len = pdol[i++] & 0xFF;
+            byte[] val = new byte[len];
+            if (tag == 0x9F66 && len == 4) {
+                // TTQ: contactless qVSDC / EMV supported, online/offline indicator safe for read-only.
+                val[0] = 0x27; val[1] = 0x00; val[2] = 0x40; val[3] = 0x00;
+            } else if (tag == 0x9F40 && len == 5) {
+                // Additional Terminal Capabilities (standard RuPay contactless terminal).
+                val[0] = (byte) 0xF0; val[1] = 0x00; val[2] = (byte) 0xF0; val[3] = (byte) 0xA0; val[4] = 0x01;
+            } else if (tag == 0xDF3A && len == 5) {
+                // RuPay Additional Terminal Capabilities Extension (qSPARC v2.0).
+                val[0] = 0x00; val[1] = 0x00; val[2] = 0x00; val[3] = 0x00; val[4] = 0x00;
+            } else if (tag == 0x9F09 && len == 2) {
+                // Terminal Application Version (RuPay 0002).
+                val[0] = 0x00; val[1] = 0x02;
+            } else if (tag == 0x9F15 && len == 2) {
+                // Merchant Category Code: 4111 (passenger transit).
+                val[0] = 0x41; val[1] = 0x11;
+            } else if ((tag == 0x9F1A || tag == 0x5F2A) && len == 2) {
+                // India (0356) / INR (0356).
+                val[0] = 0x03; val[1] = 0x56;
+            } else if (tag == 0x9A && len == 3) {
+                val[0] = toBcd(yy); val[1] = toBcd(mm); val[2] = toBcd(dd);
+            } else if (tag == 0x9F21 && len == 3) {
+                val[0] = toBcd(cal.get(Calendar.HOUR_OF_DAY));
+                val[1] = toBcd(cal.get(Calendar.MINUTE));
+                val[2] = toBcd(cal.get(Calendar.SECOND));
+            } else if (tag == 0x9C && len == 1) {
+                val[0] = txnType;
+            } else if (tag == 0x9F37 && len == 4) {
+                val[0] = 0x12; val[1] = 0x34; val[2] = 0x56; val[3] = 0x78;
+            } else if (tag == 0x9F1C && len == 8) {
+                byte[] tid = "00000001".getBytes();
+                System.arraycopy(tid, 0, val, 0, 8);
+            } else if (tag == 0x9F35 && len == 1) {
+                val[0] = 0x22;
+            } else if (tag == 0x9F33 && len == 3) {
+                val[0] = (byte) 0xE0; val[1] = (byte) 0xF8; val[2] = (byte) 0xC8;
+            }
+            dolData.write(val, 0, val.length);
+        }
+        byte[] body = dolData.toByteArray();
+        ByteArrayOutputStream cmd = new ByteArrayOutputStream();
+        cmd.write(0x80);
+        cmd.write(0xA8);
+        cmd.write(0x00);
+        cmd.write(0x00);
+        cmd.write(body.length + 2);
+        cmd.write(0x83);
+        cmd.write(body.length);
+        cmd.write(body, 0, body.length);
+        cmd.write(0x00);
+        return cmd.toByteArray();
+    }
+
+    private static byte toBcd(int v) {
+        return (byte) (((v / 10) << 4) | (v % 10));
+    }
+
+    /** Extracts AFL (tag 94) from GPO Format 1 (tag 80) or Format 2 (tag 77). */
+    private static byte[] extractAfl(byte[] gpoResp) {
+        byte[] afl = findTlvValue(gpoResp, 0x94, -1);
+        if (afl != null && afl.length >= 4 && afl.length % 4 == 0) return afl;
+        byte[] fmt1 = findTlvValue(gpoResp, 0x80, -1);
+        if (fmt1 != null && fmt1.length > 2 && (fmt1.length - 2) % 4 == 0) {
+            return Arrays.copyOfRange(fmt1, 2, fmt1.length);
+        }
+        return null;
+    }
+
+    /** Builds record list from AFL entries, capped at 12 reads, or falls back to SFI 1..3. */
+    private static List<int[]> buildRecordList(byte[] afl) {
+        List<int[]> list = new ArrayList<>();
+        if (afl != null && afl.length >= 4) {
+            for (int i = 0; i + 3 < afl.length && list.size() < 12; i += 4) {
+                int sfi = (afl[i] & 0xFF) >> 3;
+                int first = afl[i + 1] & 0xFF;
+                int last = afl[i + 2] & 0xFF;
+                for (int r = first; r <= last && list.size() < 12; r++) {
+                    list.add(new int[] { sfi, r });
+                }
+            }
+        }
+        if (list.isEmpty()) {
+            int[][] defaults = new int[][] { { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 }, { 3, 1 }, { 3, 2 } };
+            for (int[] d : defaults) list.add(d);
+        }
+        return list;
+    }
+
+    /** Finds a 1-byte (t2 < 0) or 2-byte BER-TLV tag value recursively inside an APDU response. */
+    private static byte[] findTlvValue(byte[] resp, int t1, int t2) {
+        int end = bodyLen(resp);
+        return findTlvValueRec(resp, 0, end, t1, t2, 0);
+    }
+
+    private static byte[] findTlvValueRec(byte[] data, int start, int end, int want1, int want2, int depth) {
+        if (depth > 5) return null;
+        int i = start;
+        while (i < end) {
+            int t1 = data[i++] & 0xFF;
+            if (t1 == 0x00 || t1 == 0xFF) continue;
+            boolean constructed = (t1 & 0x20) != 0;
+            int t2 = -1;
+            if ((t1 & 0x1F) == 0x1F) {
+                if (i >= end) break;
+                t2 = data[i++] & 0xFF;
+            }
+            if (i >= end) break;
+            int len = data[i++] & 0xFF;
+            if ((len & 0x80) != 0) {
+                int numBytes = len & 0x7F;
+                if (numBytes == 0 || numBytes > 2 || i + numBytes > end) break;
+                len = 0;
+                for (int k = 0; k < numBytes; k++) len = (len << 8) | (data[i++] & 0xFF);
+            }
+            if (i + len > end) break;
+            if (t1 == want1 && t2 == want2) {
+                return Arrays.copyOfRange(data, i, i + len);
+            }
+            if (constructed && len > 0) {
+                byte[] nested = findTlvValueRec(data, i, i + len, want1, want2, depth + 1);
+                if (nested != null) return nested;
+            }
+            i += len;
+        }
+        return null;
     }
 }
