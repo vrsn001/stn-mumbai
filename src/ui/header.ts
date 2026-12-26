@@ -63,7 +63,7 @@ export function mountHeader(
       <button type="button" class="menu-btn" aria-label="Open menu">
         ${msr('menu')}
       </button>
-      <div class="brand">STN.</div>
+      <div class="brand">STN<span class="brand-dot">.</span></div>
       <button type="button" class="gps" aria-label="Start live location" title="Tap to start or check live location">
         <span class="dot"></span>
         <md-circular-progress class="gps-spin" indeterminate hidden aria-hidden="true"></md-circular-progress>
@@ -73,9 +73,9 @@ export function mountHeader(
         ${msr('confirmation_number')}<span>Ticket</span>
       </button>
     </div>
-    <div class="ride-switch" data-mode="local" role="group" aria-label="Are you on a local or the metro">
-      <button type="button" data-ride="local" aria-pressed="true">${msr('train')}<span>Local</span></button>
-      <button type="button" data-ride="metro" aria-pressed="false">${msr('directions_subway')}<span>Metro</span></button>
+    <div class="ride-switch" data-mode="metro" role="group" aria-label="Are you on the metro or a local">
+      <button type="button" data-ride="metro" aria-pressed="true">${msr('directions_subway')}<span>Metro</span></button>
+      <button type="button" data-ride="local" aria-pressed="false">${msr('train')}<span>Local</span></button>
     </div>
     <p class="ride-note">Suburban trains. A fast can skip stops.</p>
   `;
@@ -137,7 +137,7 @@ export function mountHeader(
     }, 0);
     const r = switchEl.getBoundingClientRect();
     if (r.width > 0) {
-      const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'metro' : 'local';
+      const next: RideMode = ev.clientX - r.left >= r.width / 2 ? 'local' : 'metro';
       if (switchEl.dataset.mode !== next) {
         callbacks.onRideMode?.(next);
       }

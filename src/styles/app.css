@@ -9585,15 +9585,52 @@ details[open]::details-content {
 }
 
 /* Final cascade locks (override Hopper block above cleanly) */
-/* Compact centered Local | Metro segmented pill */
+/* Tight, modern STN. wordmark with signature transit-yellow dot */
+.top-row {
+  gap: 4px;
+  padding-inline: 6px 12px;
+}
+.top .brand {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  padding: 4px 4px 4px 0;
+  margin-right: auto;
+  font-variation-settings: "ROND" 100;
+}
+.top .brand .brand-dot {
+  color: var(--hi);
+  margin-left: 1px;
+}
+/* Compact centered Metro | Local segmented pill (Metro first/left, Local second/right) */
 .ride-switch {
   max-width: 248px;
   width: calc(100% - 32px);
-  margin: 4px auto 8px;
+  margin: 2px auto 10px;
   padding: 3px;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container-high);
+}
+.ride-switch::before {
+  left: 3px;
+  width: calc(50% - 3px);
+  transform: translate3d(0, 0, 0);
+}
+.ride-switch[data-mode="metro"]::before {
+  left: 3px;
+  transform: translate3d(0, 0, 0);
+}
+.ride-switch[data-mode="local"]::before {
+  left: 3px;
+  transform: translate3d(100%, 0, 0);
+}
+.ride-switch.dragging::before {
+  left: 3px;
+  transform: translate3d(calc(var(--drag-left, 3px) - 3px), 0, 0);
 }
 .ride-switch button {
   min-height: 38px;
