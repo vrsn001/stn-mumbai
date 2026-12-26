@@ -1,5 +1,11 @@
 import { clearTicketQr, loadTicketQr, saveTicketQr, type SavedTicketQr } from '../core/ticketWallet';
-import { closeDialogSafe, esc, isDialogOpen, openDialogSafe } from './dom';
+import {
+  isNfcAvailableOnPlatform,
+  startNfcScan,
+  stopNfcScan,
+  type NfcCardResult,
+} from '../core/nfcCard';
+import { closeDialogSafe, esc, haptic, isDialogOpen, openDialogSafe } from './dom';
 import { iconClose, iconTicket } from './icons';
 import { bindTabs, tabsHtml } from './tabs';
 
@@ -116,11 +122,22 @@ export function mountTicket(
   dialogEl.setAttribute('aria-label', 'Buy ticket in Mumbai One');
   let currentRoute: TicketRoute | null = null;
   let savedQr: SavedTicketQr | null = null;
+  let nfcState: 'idle' | 'scanning' | 'web' | 'no_nfc' | 'disabled' | 'error' = 'idle';
+  let nfcResult: NfcCardResult | null = null;
 
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
-  const close = (): void => closeDialogSafe(dialogEl);
+  const stopNfc = (): void => {
+    void stopNfcScan();
+    if (nfcState === 'scanning') nfcState = 'idle';
+  };
+
+  const close = (): void => {
+    stopNfc();
+    closeDialogSafe(dialogEl);
+  };
   const onClose = (): void => {
+    stopNfc();
     dialogEl.classList.remove('on');
   };
 
@@ -153,9 +170,83 @@ export function mountTicket(
     `;
   };
 
+  const beginNfc = (): void => {
+    if (!isNfcAvailableOnPlatform()) {
+      nfcState = 'web';
+      renderDialog();
+      return;
+    }
+    nfcResult = null;
+    nfcState = 'scanning';
+    renderDialog();
+    void startNfcScan((res) => {
+      haptic(res.status === 'ok' ? [12, 40, 12] : 10);
+      nfcResult = res;
+      nfcState = 'idle';
+      void stopNfcScan();
+      if (isDialogOpen(dialogEl)) renderDialog();
+    }).then((out) => {
+      if (!out.started) {
+        nfcState = out.reason ?? 'error';
+        if (isDialogOpen(dialogEl)) renderDialog();
+      }
+    });
+  };
+
+  const renderNfcHtml = (): string => {
+    const iconSvg =
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8.5a7 7 0 0 1 0 7"/><path d="M9.5 6.5a10 10 0 0 1 0 11"/><path d="M13 4.5a13 13 0 0 1 0 15"/><rect x="16" y="7" width="5" height="10" rx="1.5"/></svg>';
+    if (nfcResult) {
+      const balHtml =
+        nfcResult.status === 'ok' && typeof nfcResult.balanceRupees === 'number'
+          ? `<div class="nfc-bal">₹${nfcResult.balanceRupees.toFixed(2)}</div>`
+          : '';
+      const meta = [nfcResult.cardType, nfcResult.last4 ? `•••• ${nfcResult.last4}` : '']
+        .filter(Boolean)
+        .join(' · ');
+      return `
+        <div class="nfc-panel">
+          <div class="nfc-stage">
+            <div class="nfc-ring">${iconSvg}</div>
+            ${balHtml}
+            ${meta ? `<div class="nfc-meta">${esc(meta)}</div>` : ''}
+            <div class="nfc-msg">${esc(nfcResult.message)}</div>
+            <button type="button" class="nfc-scan-btn" data-ticket-action="nfc-scan">Scan another card</button>
+          </div>
+          <p class="nfc-privacy">100% read-only &amp; offline. Full card number is never stored or sent anywhere.</p>
+        </div>
+      `;
+    }
+    const msg =
+      nfcState === 'scanning'
+        ? 'Hold your NCMC card flat against the back of your phone…'
+        : nfcState === 'web'
+          ? 'Open STN. on an NFC-enabled Android phone to read your Metro card.'
+          : nfcState === 'no_nfc'
+            ? 'This phone does not have NFC hardware.'
+            : nfcState === 'disabled'
+              ? 'Turn on NFC in your phone settings, then tap Scan card.'
+              : 'Check your NCMC / RuPay Metro card offline balance in 1 tap. Legacy Line 1 cards are encrypted.';
+    return `
+      <div class="nfc-panel">
+        <div class="nfc-stage">
+          <div class="nfc-ring${nfcState === 'scanning' ? ' is-scanning' : ''}">${iconSvg}</div>
+          <div class="nfc-msg">${esc(msg)}</div>
+          ${nfcState === 'scanning' ? '<button type="button" class="nfc-scan-btn" data-ticket-action="nfc-stop">Stop scanning</button>' : nfcState !== 'web' && nfcState !== 'no_nfc' ? '<button type="button" class="nfc-scan-btn" data-ticket-action="nfc-scan">Scan NCMC card</button>' : ''}
+        </div>
+        <p class="nfc-privacy">Works offline for Mumbai One, Lines 2A/7/9/3 &amp; BEST NCMC cards. Zero data leaves your phone.</p>
+      </div>
+    `;
+  };
+
   let tab = 'book';
   const unbindTabs = bindTabs(dialogEl, (_group, id) => {
     tab = id;
+    if (id === 'card') {
+      beginNfc();
+    } else {
+      stopNfc();
+    }
   });
 
   const renderDialog = (): void => {
@@ -210,6 +301,7 @@ export function mountTicket(
           [
             { id: 'book', label: 'Book', body: bookHtml },
             { id: 'qr', label: 'Metro QR', body: `${waHtml}${renderWalletHtml()}` },
+            { id: 'card', label: 'Card (NFC)', body: renderNfcHtml() },
           ],
           tab,
         )}
@@ -265,6 +357,11 @@ export function mountTicket(
     if (!btn) return;
     if (btn.dataset.ticketAction === 'close') {
       close();
+    } else if (btn.dataset.ticketAction === 'nfc-scan') {
+      beginNfc();
+    } else if (btn.dataset.ticketAction === 'nfc-stop') {
+      stopNfc();
+      renderDialog();
     } else if (btn.dataset.ticketAction === 'qr-clear') {
       savedQr = null;
       void clearTicketQr().then(() => {

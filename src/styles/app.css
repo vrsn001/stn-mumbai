@@ -9119,6 +9119,68 @@ details[open]::details-content {
   font-size: var(--md-sys-typescale-label-small-size);
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* ===== NFC NCMC Metro Card Balance Reader inside Ticket dialog ===== */
+.nfc-panel {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 4px;
+}
+.nfc-stage {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 14px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+.nfc-ring {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--md-sys-shape-corner-full);
+  display: grid;
+  place-items: center;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.nfc-ring.is-scanning {
+  animation: dot-breathe 1.8s var(--md-sys-motion-easing-standard) infinite;
+}
+.nfc-bal {
+  font-size: var(--md-sys-typescale-headline-large-size);
+  font-weight: var(--md-ref-typeface-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.05;
+}
+.nfc-meta {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.nfc-msg {
+  font-size: var(--md-sys-typescale-body-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+.nfc-scan-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-ref-typeface-weight-medium);
+  cursor: pointer;
+}
+.nfc-privacy {
+  margin: 0;
+  text-align: center;
+  font-size: var(--md-sys-typescale-label-small-size);
+  color: var(--md-sys-color-on-surface-variant);
+}
 .veh-pin .veh-cnt {
   fill: var(--bg);
   font-size: var(--md-sys-typescale-label-small-size);
