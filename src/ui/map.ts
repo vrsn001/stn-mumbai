@@ -146,6 +146,15 @@ function labelAttrs(lp: Station['lp']): { dx: number; dy: number; anchor: string
   }
 }
 
+const LABEL_OVERRIDES: Readonly<Record<string, { dx: number; dy: number; anchor: string }>> = {
+  m2b_chembur: { dx: -12, dy: 5, anchor: 'end' },
+  m2b_mandale: { dx: 0, dy: 26, anchor: 'end' },
+};
+
+function stationLabelAttrs(st: Station): { dx: number; dy: number; anchor: string } {
+  return LABEL_OVERRIDES[st.id] ?? labelAttrs(st.lp);
+}
+
 function pointsAttr(pts: Pt[]): string {
   return pts.map((p) => `${p.x},${p.y}`).join(' ');
 }
@@ -225,7 +234,7 @@ const TERMINUS_BADGE_OFFSETS: Readonly<Record<string, readonly [number, number]>
   'L2A:m2a_dahisareast': [-24, -22],
   'L2A:m2a_andheriwest': [28, -10],
   'L2B:m2b_chembur': [0, 42],
-  'L2B:m2b_mandale': [0, 42],
+  'L2B:m2b_mandale': [26, 0],
   'L3:m3_aareyjvlr': [8, -26],
   'L3:m3_cuffeparade': [0, 24],
   'L4:m4_cadburyjunction': [24, 0],
@@ -432,7 +441,7 @@ export function mountMap(
     return { minX, minY, maxX, maxY };
   })();
 
-  const CORE_BOUNDS = { minX: -180, minY: -805, maxX: 780, maxY: 475 };
+  const CORE_BOUNDS = { minX: -205, minY: -805, maxX: 855, maxY: 475 };
   type FrameMode = 'core' | 'all';
 
   const fitViewFor = (b: { minX: number; minY: number; maxX: number; maxY: number }): View => {
@@ -443,7 +452,7 @@ export function mountMap(
     const topPad = 60;
     const cardH = routeCardEl.hidden ? 0 : routeCardEl.offsetHeight;
     const bottomPad = cardH > 0 ? cardH + 40 : nearbyH + pillH + 46;
-    const sidePad = bw < 480 ? 18 : 32;
+    const sidePad = bw < 480 ? 22 : 32;
     const availW = Math.max(120, bw - sidePad * 2);
     const availH = Math.max(120, bh - topPad - bottomPad);
     const contentW = b.maxX - b.minX;
@@ -523,7 +532,7 @@ export function mountMap(
         continue;
       }
       // Lock strictly to station's authored world coordinate — never shift or flip during pan/zoom.
-      const base = labelAttrs(it.st.lp);
+      const base = stationLabelAttrs(it.st);
       const wx = it.st.mx + base.dx;
       const wy = it.st.my + base.dy;
       const fontWorld = it.major ? majorFontW : minorFontW;
@@ -842,7 +851,7 @@ export function mountMap(
           `<circle class="st st-all${dim ? ' dim' : ''}" data-station="${esc(st.id)}" data-major="false" cx="${st.mx}" cy="${st.my}" r="4.5" stroke-width="1.8"/>`,
         );
       }
-      const la = labelAttrs(st.lp);
+      const la = stationLabelAttrs(st);
       const localSuffix =
         store.showLocalNames && compactLocalName(st.id) ? ` · ${compactLocalName(st.id)}` : '';
       labelHtml.push(

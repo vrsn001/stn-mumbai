@@ -51,8 +51,8 @@ function groups(dark: boolean, lang: UiLang): { title: string; rows: Row[] }[] {
       rows: [
         { id: 'tools', icon: 'notifications_active', label: s.tripTools },
         dark
-          ? { id: 'theme', icon: 'light_mode', label: s.day }
-          : { id: 'theme', icon: 'dark_mode', label: s.night },
+          ? { id: 'theme', icon: 'light_mode', label: lang === 'en' ? 'Light theme' : s.day }
+          : { id: 'theme', icon: 'dark_mode', label: lang === 'en' ? 'Dark theme' : s.night },
         { id: 'settings', icon: 'settings', label: 'Settings' },
         { id: 'about', icon: 'info', label: 'About' },
       ],
@@ -105,7 +105,7 @@ export function mountDrawer(
       morphHtml(
         dialogEl,
         `<nav class="drawer-card" aria-label="Menu">
-          <div class="drawer-hd">STN. Mumbai</div>
+          <div class="drawer-hd">STN<span class="brand-dot">.</span> Mumbai</div>
           <div class="drawer-title" id="drawer-networks">${esc(s.travelBy)}</div>
           <div class="drawer-seg" role="group" aria-labelledby="drawer-networks">
             ${choices

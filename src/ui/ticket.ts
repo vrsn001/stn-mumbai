@@ -1,3 +1,4 @@
+import type { RideMode } from '../core/locate';
 import { clearTicketQr, loadTicketQr, saveTicketQr, type SavedTicketQr } from '../core/ticketWallet';
 import {
   isNfcAvailableOnPlatform,
@@ -54,7 +55,7 @@ export interface TicketCallbacks {
 }
 
 export interface TicketController {
-  open: (route: TicketRoute | null) => void;
+  open: (route: TicketRoute | null, rideMode?: RideMode) => void;
   close: () => void;
   isOpen: () => boolean;
   destroy: () => void;
@@ -121,6 +122,7 @@ export function mountTicket(
   dialogEl.classList.add('ticket-modal');
   dialogEl.setAttribute('aria-label', 'Buy ticket in Mumbai One');
   let currentRoute: TicketRoute | null = null;
+  let currentRideMode: RideMode | undefined = undefined;
   let savedQr: SavedTicketQr | null = null;
   let nfcState: 'idle' | 'scanning' | 'web' | 'no_nfc' | 'disabled' | 'error' = 'idle';
   let nfcResult: NfcCardResult | null = null;
@@ -262,10 +264,10 @@ export function mountTicket(
   const renderDialog = (): void => {
     const route = currentRoute;
     const waOpts = matchingWhatsAppOptions(route?.lineIds);
-    const showRail = route?.hasRail ?? !route;
+    const showRail = route?.hasRail ?? currentRideMode !== 'metro';
     const routeHtml = route
       ? `<div class="ticket-route"><div>${esc(route.fromName)} → ${esc(route.toName)}</div>${route.fareSummary ? `<div class="ticket-fares">${esc(route.fareSummary)}</div>` : ''}</div>`
-      : '<div class="ticket-route">No route planned. Plan one in Route to copy it.</div>';
+      : '<div class="ticket-route">Plan a route first to copy it here.</div>';
 
     const waHtml =
       waOpts.length > 0
@@ -288,7 +290,7 @@ export function mountTicket(
 
     const hintText = showRail
       ? 'STN. does not sell tickets directly. For local trains, book in UTS or Mumbai One before entering the station premises (geofence).'
-      : 'STN. does not sell tickets directly. Book your Metro QR in WhatsApp or Mumbai One — then save it below for offline exit gates.';
+      : 'STN. does not sell tickets directly. Book Metro QR in WhatsApp (Metro QR tab) or Mumbai One — save it offline for zero-signal gates.';
 
     const bookHtml = `
         <div class="ticket-acts">
@@ -319,9 +321,11 @@ export function mountTicket(
     `;
   };
 
-  const open = (route: TicketRoute | null): void => {
+  const open = (route: TicketRoute | null, rideMode?: RideMode): void => {
     currentRoute = route;
-    tab = route && !route.hasRail ? 'qr' : 'book';
+    currentRideMode = rideMode;
+    const isMetroOnly = route?.hasRail === false || (route?.hasRail === undefined && rideMode === 'metro');
+    tab = isMetroOnly ? 'qr' : 'book';
     renderDialog();
     openDialogSafe(dialogEl);
     void loadTicketQr().then((entry) => {

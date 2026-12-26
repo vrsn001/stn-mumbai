@@ -87,8 +87,8 @@ export function mountLines(
     const metroToggles =
       store.rideMode === 'metro'
         ? `<details class="info-fold ln-filter"><summary><span class="info-answer">Upcoming and suspended lines</span></summary><div class="ln-toggles">
-        <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">Show upcoming (Line 4)</button>
-        <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Include suspended (Monorail)</button>
+        <button type="button" data-toggle="upcoming" data-focus-key="toggle-upcoming" class="${store.includeUpcoming ? 'on' : ''}" aria-pressed="${store.includeUpcoming}">Upcoming (Line 4)</button>
+        <button type="button" data-toggle="suspended" data-focus-key="toggle-suspended" class="${store.includeSuspended ? 'on' : ''}" aria-pressed="${store.includeSuspended}">Suspended (Monorail)</button>
       </div></details>`
         : '';
     void syncCommunityCorridorReports();

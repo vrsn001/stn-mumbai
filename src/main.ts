@@ -787,6 +787,7 @@ function openTicket(plan?: RoutePlan | null): void {
           toName: idx.stationMap.get(fallback.toId)?.name ?? fallback.toId,
         }
       : null,
+    store.rideMode,
   );
 }
 

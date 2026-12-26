@@ -5,7 +5,6 @@ import {
   crowdBand,
   fastDecision,
   fasterWalk,
-  lastTrainBanner,
   liveShareText,
   localLabel,
   nightNote,
@@ -14,6 +13,7 @@ import {
   weekdayArmReady,
   type TravelDir,
 } from '../core/everyday';
+import { lastTrainBannerWithCountdown, lineDisplayLabel } from '../core/lastTrain';
 import {
   corridorTagLabel,
   formatNoteAge,
@@ -1071,7 +1071,7 @@ export function mountHere(
           ? (r.nearby[0]?.stationId ?? null)
           : nextId;
     renderHeroCrowd(heroStationId(input, line), nowMs);
-    const nightText = lastTrainBanner(new Date(nowMs), line ? [line.id] : [], store.rideMode);
+    const nightText = lastTrainBannerWithCountdown(new Date(nowMs), line ? [line.id] : [], store.rideMode);
     nightEl.hidden = !nightText;
     if (nightEl.textContent !== (nightText ?? '')) setText(nightEl, nightText ?? '');
     setText(heroLocalEl, store.showLocalNames && localId ? (localLabel(localId) ?? '') : '');
@@ -1422,6 +1422,17 @@ export function mountHere(
         ? suggestedCommute(new Date(nowMs), !hasPlace || isNear(store.home), !hasPlace || isNear(store.work))
         : null;
     const suggested = promoted && store[promoted] ? promoted : null;
+    const formatTripShareEta = (plan: RoutePlan, destName: string): string => {
+      const mins = Math.max(1, Math.round(plan.totalMinutes));
+      const eta = formatClock12(nowMs + mins * 60_000);
+      const firstRide = plan.legs.find((leg): leg is RideLeg => leg.kind === 'ride');
+      const shortLine = firstRide
+        ? (lineDisplayLabel(firstRide.lineId) ?? shortLineName(idx.lineMap.get(firstRide.lineId)?.name ?? firstRide.lineId))
+        : null;
+      return `${shortLine ? `On ${shortLine} · ` : ''}heading to ${destName}, reaching ~${eta} (STN. Mumbai)`;
+    };
+    const shareIcon =
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>';
     /** A saved trip as a card: where from, where to, how long, and one button that starts it. */
     const tripCard = (target: 'home' | 'work'): string => {
       const dest = store[target];
@@ -1449,7 +1460,9 @@ export function mountHere(
         time = `~${mins} min · by ${formatClock12(at.getTime())}`;
       }
       const name = target === 'home' ? 'Home' : 'Work';
+      const destName = idx.stationMap.get(dest)?.name ?? '';
       const fromName = from && !isHere ? idx.stationMap.get(from)?.name : null;
+      const shareText = plan && destName ? formatTripShareEta(plan, destName) : '';
       return `
       <div class="trip-card${target === suggested ? ' is-suggested' : ''}" data-key="${target}" data-trip="${target}">
         <div class="trip-hd">
@@ -1460,11 +1473,12 @@ export function mountHere(
         <div class="trip-main">
           <div class="trip-stops">
             ${fromName ? `<span class="trip-stop"><span class="sr-only">From </span>${esc(fromName)}</span>` : ''}
-            <span class="trip-stop is-end"><span class="sr-only">To </span>${esc(idx.stationMap.get(dest)?.name ?? '')}</span>
+            <span class="trip-stop is-end"><span class="sr-only">To </span>${esc(destName)}</span>
           </div>
-          ${isHere ? '' : `<button type="button" class="raised trip-go" data-quick-tile="${target}" data-start-commute aria-label="Start trip to ${name}, ${esc(idx.stationMap.get(dest)?.name ?? '')}">Start${iconArrowRight(18)}</button>`}
+          ${isHere ? '' : `<button type="button" class="raised trip-go" data-quick-tile="${target}" data-start-commute aria-label="Start trip to ${name}, ${esc(destName)}">Start${iconArrowRight(18)}</button>`}
         </div>
         ${time ? `<div class="trip-facts"><b>${time}</b>${facts.length > 0 ? `<span>${esc(facts.join(' · '))}</span>` : ''}</div>` : ''}
+        ${shareText ? `<button type="button" class="share-eta-btn" data-share-trip="${target}" data-share-text="${esc(shareText)}" aria-label="Share ${name} ETA on WhatsApp">${shareIcon}<span>Share ETA</span></button>` : ''}
       </div>`;
     };
     const order: Array<'home' | 'work'> = suggested === 'work' ? ['work', 'home'] : ['home', 'work'];
@@ -1579,6 +1593,36 @@ export function mountHere(
       dest: destId ? (idx.stationMap.get(destId)?.name ?? null) : null,
       minutes: store.activeTrip?.plan.totalMinutes ?? null,
     });
+  };
+
+  const shareEtaText = async (text: string): Promise<void> => {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (nav && typeof nav.share === 'function') {
+      try {
+        await nav.share({ text });
+        return;
+      } catch (err) {
+        if ((err as { name?: string } | null)?.name === 'AbortError') return;
+      }
+    }
+    if (typeof window !== 'undefined' && typeof window.open === 'function') {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (nav?.clipboard && typeof nav.clipboard.writeText === 'function') {
+      try {
+        await nav.clipboard.writeText(text);
+        callbacks.onToast?.('ETA copied to clipboard');
+        return;
+      } catch {
+        // Fall through to host share callback.
+      }
+    }
+    if (callbacks.onShare) {
+      callbacks.onShare(text);
+      return;
+    }
+    callbacks.onToast?.('Could not share ETA');
   };
 
   const pages = Array.from(container.querySelectorAll<HTMLElement>('.subpage'));
@@ -1702,6 +1746,16 @@ export function mountHere(
     const placeBtn = target.closest<HTMLElement>('[data-set-place]');
     if (placeBtn) {
       callbacks.onSetPlace?.(placeBtn.dataset.setPlace as 'home' | 'work' | 'pin');
+      return;
+    }
+
+    const shareEtaBtn = target.closest<HTMLButtonElement>('[data-share-trip]');
+    if (shareEtaBtn) {
+      const text = shareEtaBtn.dataset.shareText ?? '';
+      if (text) {
+        haptic(8);
+        void shareEtaText(text);
+      }
       return;
     }
 

@@ -639,7 +639,7 @@ describe('Navigation drawer (drawer.ts)', () => {
     const drawer = mountDrawer(el, onSelect);
     drawer.open({ dark: false });
     expect(el.hasAttribute('open')).toBe(true);
-    expect(el.querySelector('[data-drawer="theme"]')?.textContent).toContain('Night');
+    expect(el.querySelector('[data-drawer="theme"]')?.textContent).toContain('Dark theme');
     el.querySelector<HTMLButtonElement>('[data-drawer="settings"]')!.click();
     await vi.waitFor(() => expect(onSelect).toHaveBeenCalledWith('settings'));
     expect(el.hasAttribute('open')).toBe(false);
