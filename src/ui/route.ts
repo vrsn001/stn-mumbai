@@ -20,6 +20,8 @@ import {
 import { coachCount, myCoach } from '../core/coach';
 import { exitTip } from '../core/gates';
 import { lumContrast } from '../core/geo';
+import { nearestStations } from '../core/locate';
+import { searchLandmarks } from '../core/landmarkSearch';
 import { crowdLabel, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { formatPingAge, getLivePings, syncVehiclePings } from '../core/livePings';
 import { missedAndNext } from '../core/timetable';
@@ -621,8 +623,43 @@ export function mountRoute(
         </div>`;
     };
     const shown = entries.slice(0, MAX_PICKER_ROWS);
+    cancelLandmarks();
     if (query) {
       listEl.innerHTML = groupHtml(shown);
+      if (query.length >= 3) {
+        landmarkTimer = setTimeout(() => {
+          const ac = new AbortController();
+          landmarkAbort = ac;
+          void searchLandmarks(query, { signal: ac.signal }).then((hits) => {
+            if (destroyed || ac.signal.aborted || !isDialogOpen(pickerEl)) return;
+            if (inputEl.value.trim() !== query || hits.length === 0) return;
+            const opts = {
+              includeUpcoming: last?.store.includeUpcoming,
+              includeSuspended: last?.store.includeSuspended,
+              rideMode: last ? onlyNetwork(last.store) : undefined,
+            };
+            const rows: string[] = [];
+            const seenSt = new Set<string>();
+            for (const h of hits) {
+              const near = nearestStations(idx, h.lat, h.lng, 1, opts)[0];
+              if (!near) continue;
+              const st = idx.stationMap.get(near.stationId);
+              if (!st || seenSt.has(st.id)) continue;
+              seenSt.add(st.id);
+              const distLabel = near.distM >= 1000 ? `${(near.distM / 1000).toFixed(1)} km` : `${Math.round(near.distM)} m`;
+              rows.push(
+                `<div class="row" role="option" aria-selected="false" tabindex="0" data-station="${esc(st.id)}"><div class="n">${esc(h.name)}<div class="picker-landmark-sub">Nearest: ${esc(st.name)} · ${esc(distLabel)}${h.subtitle ? ` · ${esc(h.subtitle)}` : ''}</div></div><div class="d">Place</div></div>`,
+              );
+            }
+            if (rows.length > 0 && !listEl.querySelector('.picker-landmarks')) {
+              listEl.insertAdjacentHTML(
+                'beforeend',
+                `<div class="picker-sec picker-landmarks" role="presentation">Places in Mumbai</div>${rows.join('')}`,
+              );
+            }
+          });
+        }, 250);
+      }
       return;
     }
     const byLetter = new Map<string, StationEntry[]>();
@@ -657,7 +694,20 @@ export function mountRoute(
       : allHtml;
   };
 
+  let landmarkTimer: ReturnType<typeof setTimeout> | null = null;
+  let landmarkAbort: AbortController | null = null;
+  const cancelLandmarks = (): void => {
+    if (landmarkTimer) {
+      clearTimeout(landmarkTimer);
+      landmarkTimer = null;
+    }
+    if (landmarkAbort) {
+      landmarkAbort.abort();
+      landmarkAbort = null;
+    }
+  };
   const closePicker = (): void => {
+    cancelLandmarks();
     customPickCb = null;
     closeDialogSafe(pickerEl);
   };
@@ -854,6 +904,7 @@ export function mountRoute(
     closePicker,
     destroy: () => {
       destroyed = true;
+      cancelLandmarks();
       container.removeEventListener('click', onContainerClick);
     unbindTabs();
       container.removeEventListener('input', onArrive);

@@ -33,6 +33,7 @@ import { loadRecentRoutes } from '../core/recentRoutes';
 import { planRoute, type RideLeg, type RoutePlan } from '../core/router';
 import { crowdLabel, formatCrowdAge, getStationCrowd, syncStationCrowd } from '../core/stationCrowd';
 import { formatClock12 } from '../core/time';
+import { fetchRainStatus, getCachedRainStatus, type RainStatus } from '../core/weatherAlert';
 import { onlyNetwork, type AlarmMode, type StoreData } from '../core/store';
 import type { TrackerState } from '../core/tracker';
 import { hasMoreRideLegs, isNearStation, type ActiveTrip } from '../core/trip';
@@ -282,6 +283,7 @@ export function mountHere(
         </span>
         <span class="where-to-arrow" aria-hidden="true">${iconArrowRight(18)}</span>
       </button>
+      <div class="rain-pill" hidden role="status" aria-live="polite"><span class="rain-dot" aria-hidden="true"></span><span class="rain-text"></span></div>
       <div class="home-recents" hidden aria-label="Recent trips"></div>
     <div class="first-hint" hidden>
       <span>New here? Tap <strong>Where are you going?</strong> to plan A → B, or <strong>Start GPS</strong> for live tracking.</span>
@@ -451,6 +453,8 @@ export function mountHere(
   const tripProgressEl = container.querySelector<HTMLElement>('.trip-progress')!;
   const coachCardEl = container.querySelector<HTMLElement>('.coach-bar-card')!;
   const homeHeroEl = container.querySelector<HTMLElement>('.home-hero')!;
+  const rainPillEl = container.querySelector<HTMLElement>('.rain-pill')!;
+  const rainTextEl = rainPillEl.querySelector<HTMLElement>('.rain-text')!;
   const heroHelloEl = container.querySelector<HTMLElement>('.hero-hello')!;
   const heroLineEl = container.querySelector<HTMLElement>('.hero-line')!;
   const tripsEl = container.querySelector<HTMLElement>('.trips')!;
@@ -484,7 +488,17 @@ export function mountHere(
     return plan;
   };
   let lastCrowdSig = '';
+  let lastRainSyncAt = 0;
   let destroyed = false;
+  const applyRain = (rain: RainStatus | null): void => {
+    if (!rain || rain.level === 'none') {
+      rainPillEl.hidden = true;
+      return;
+    }
+    rainPillEl.hidden = false;
+    rainPillEl.classList.toggle('is-heavy', rain.level === 'heavy');
+    setText(rainTextEl, `${rain.label} · ${rain.hint}`);
+  };
   let coachFilter: 'all' | 'ladies' | 'senior' | 'divyang' = 'all';
   let lastNearbyKey = '';
   const replay = (el: HTMLElement, cls: string): void => {
@@ -1093,6 +1107,17 @@ export function mountHere(
       }
     }
     closerModeBtn.hidden = !closerMode;
+
+    // Live Mumbai rain check (Open-Meteo, 10-min cache, zero key, silent offline)
+    applyRain(getCachedRainStatus());
+    if (nowMs - lastRainSyncAt > 10 * 60_000) {
+      lastRainSyncAt = nowMs;
+      const lat = tracker.fix?.lat ?? 19.076;
+      const lng = tracker.fix?.lng ?? 72.8777;
+      void fetchRainStatus(lat, lng, nowMs).then((rain) => {
+        if (!destroyed) applyRain(rain);
+      });
+    }
 
     // 4. Metric cells
     cellsEl.hidden = !r;
